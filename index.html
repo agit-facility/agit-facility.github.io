@@ -644,7 +644,8 @@ table.jnT tr.jnLine .jnE { background: transparent; border-radius: 0; margin: 0;
 @media (min-width: 900px) {
   .lvcal .dc .dh { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
   .lvcal .dc .dh .n { flex: none; }
-  .lvcal .dc .dh .nm.vn { display: inline; flex: none; overflow: visible; margin-left: 3px; }
+  .lvcal .dc .dh .nm.vn { display: inline; flex: none; overflow: visible; }
+  .lvcal .dc.lvw .dh { flex-wrap: wrap; row-gap: 0; } /* 공휴일 이름이 길면 배지를 다음 줄로 */
   .lvcal .dc .dh .nm.hn, .lvcal .dc .dh .nm.rc { display: inline; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .lvCalMain { min-width: 0; } .lvCalMain > .card:first-child { margin: 0 !important; }
