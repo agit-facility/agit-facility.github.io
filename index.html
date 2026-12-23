@@ -780,7 +780,21 @@ table.jnT tr.jnBarRow td.bwh, table.jnT tr.jnBarRow td.boh { background: #b6d7a8
   .ofcLine { font-size: 15px; } .ofcLine b { font-size: 18px; }
   #ckOfc { margin-bottom: 12px; } #ckOfc .card { margin: 0; }
 }
+.lite { display: none; }
 @media (max-width: 899px) {
+  /* 자재 검색 목록: 이름·규격 두 줄 + 수량. 나머지는 눌러서 품목 화면에서 */
+  #stockList.liteOn > .row { padding: 11px 14px; margin: 0; border-radius: 0; border-top: 1px solid var(--line); }
+  #stockList.liteOn > .row:first-child { border-top: 0; border-radius: 12px 12px 0 0; }
+  #stockList.liteOn > .row:last-child { border-radius: 0 0 12px 12px; }
+  #stockList.liteOn > .row:only-child { border-radius: 12px; }
+  #stockList.liteOn > .row > :not(.lite) { display: none; }
+  #stockList.liteOn .lite { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; }
+  .lite .lt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .lite .name { line-height: 1.35; }
+  .lite .sp { font-size: 13px; line-height: 1.4; margin-top: 2px; color: #4a525c; }
+  .lite .bd { display: flex; flex-wrap: wrap; gap: 4px; }
+  .lite .lq { flex: none; font-size: 12px; color: var(--sub); text-align: right; }
+  .lite .lq b { font-size: 18px; color: var(--ink); }
   .mSel { display: block; margin-top: 8px; background-color: #fff; }
   .mSel.hide { display: none; }
   #stockCats, .dcTree .dcT, .ckPc { display: none !important; }
@@ -1902,8 +1916,42 @@ table.jnT tr.jnBarRow td.bwh, table.jnT tr.jnBarRow td.boh { background: #b6d7a8
     if (curTab() !== 'tStock' || document.querySelector('#stockSeg button.on').dataset.v !== 'io') return;
     bellMark(bellItems().filter(function (n) { return n.source === '자재' && n.unread; }));
   }
+  /** 휴대폰 목록 이름(12/23 해성: 이름·규격 두 줄). 현장 자재명이 있으면 그대로, 없으면 구매 품명에서 이름만. 표시만 바꾸고 데이터는 그대로 */
+  function liteName(it) {
+    if (it.field) return tidy(it.field);
+    var raw = String(it.name || ''), ko = /[가-힣]/;
+    var s = raw.replace(/\s*\/\s*MOQ.*$/i, '').replace(/_Q?\s*$/, '').replace(/^(\s*\[[^\]]*\])+\s*/, '');
+    var p = s.replace(/(\d),(?=\d{3}(\D|$))/g, '$1\u0001').split(',').map(function (v) { return v.replace(/\u0001/g, ',').trim(); }).filter(Boolean);
+    if (!p.length) return tidy(raw);
+    if (ko.test(p[0]) || p.length < 2) return tidy(p[0]);
+    if (/^\s*\[/.test(raw) && ko.test(p[1])) return tidy(p[1]); // [제조사] 영문, 한글
+    return tidy(p[0] + ', ' + (p.filter(function (v) { return ko.test(v); })[0] || p[1])); // 영문·모델명만으로는 알기 어려워 한 칸 더
+  }
+  /** 휴대폰 목록 규격: 발주·반품 문구와 이름에 이미 있는 내용은 뺌 */
+  function liteSpec(it) {
+    var s = String(it.spec || '').replace(/★?\s*발주배수\s*:?\s*\d*\s*(pcs)?/gi, '').replace(/\*?교환\/?반품불가\*?/g, '')
+      .replace(/\/?\s*MOQ\s*\d+개/gi, '').replace(/\s*\/\s*-(?=\s*(\/|$))/g, '').replace(/^[,\s\/]+|[,\s\/]+$/g, '');
+    var bare = noSp(s.replace(/^(\s*\[[^\]]*\])+/, ''));
+    var nm = noSp(liteName(it));
+    if (!s || s === '0' || s === '시중품') { // 규격 칸이 비면 구매 품명의 나머지(제조사·모델명)로 대신
+      if (it.field) return '';
+      return tidy(it.name).replace(/_Q?$/, '').split(', ').filter(function (v) { return v !== '시중품' && !/발주배수|MOQ/i.test(v) && nm.indexOf(noSp(v.replace(/^(\s*\[[^\]]*\])+/, ''))) < 0; }).join(' · ');
+    }
+    if (bare && nm.indexOf(bare) >= 0) return '';
+    return tidy(s).replace(/(\s*,\s+)+/g, ' · ');
+  }
+  function liteKey(it) { return noSp(liteName(it) + '|' + liteSpec(it)); }
+  function liteRow(it, words, same, badge) {
+    var sp = liteSpec(it), many = it.cur === 99, none = it.cur == null;
+    if (same > 1) sp += (sp ? ' · ' : '') + tidy(it.vendor) + ' #' + (it.num || it.no); // 이름·규격이 똑같은 품목만 번호로 구분
+    var useHit = words.length && usesOf(it.no).some(function (u) { return words.some(function (w) { return hasWords(u, [w]); }); });
+    return '<div class="lite"><div class="lt"><div class="name">' + esc(liteName(it)) + '</div>' +
+      (sp ? '<div class="sp">' + esc(sp) + '</div>' : '') + (useHit ? useLine(it.no, words) : '') + (badge ? '<div class="bd">' + badge + '</div>' : '') +
+      '</div><div class="lq"><b>' + (none ? '–' : many ? '다량' : esc(it.cur)) + '</b>' + (none || many ? '' : ' <span>' + esc(it.unit) + '</span>') + '</div></div>';
+  }
   function renderStock() {
     var mode = document.querySelector('#stockSeg button.on').dataset.v;
+    $('stockList').classList.toggle('liteOn', mode === 'search'); // 휴대폰 「검색」만 간결하게. 차이 현황은 장부·실사가 필요해 그대로
     var io = mode === 'io', noCat = io || mode === 'extra' || mode === 'match' || !stock.length;
     $('stockCats').classList.toggle('hide', noCat); $('stockCatSel').classList.toggle('hide', noCat);
     $('stockIo').classList.toggle('hide', !io); $('stockList').classList.toggle('hide', io); $('stockInfo').classList.toggle('hide', io);
@@ -1935,23 +1983,24 @@ table.jnT tr.jnBarRow td.bwh, table.jnT tr.jnBarRow td.boh { background: #b6d7a8
       return hasWords(it.name + ' ' + it.field + ' ' + it.spec + ' ' + catOf(it) + ' ' + usesOf(it.no).join(' '), words);
     });
     var shown = hits.slice(0, 150);
-    var mgr = isMgr();
+    var mgr = isMgr(), same = {};
+    if (mode === 'search') stock.forEach(function (it) { if (sxOf(it.no).stop && !mgr0) return; var k = liteKey(it); same[k] = (same[k] || 0) + 1; });
     $('stockList').innerHTML = shown.map(function (it) {
       var s = state(it);
       var low = it.min != null && it.cur != null && it.cur !== 99 && it.cur <= it.min;
-      var badge = mgr ? '<span class="badge ' + s[0] + '">실사 ' + s[1] + '</span>' : '';
+      var real = mgr ? '<span class="badge ' + s[0] + '">실사 ' + s[1] + '</span>' : '', badge = '';
       if (low) badge += ' <span class="badge short">최소 이하</span>';
       var sx = sxOf(it.no);
       if (sx.first) badge += ' <span class="badge over">우선 소진</span>';
       if (sx.stop) badge += ' <span class="badge wait">구매 중단</span>';
-      return '<div class="row tap" data-no="' + esc(it.no) + '"><div>' +
+      return '<div class="row tap" data-no="' + esc(it.no) + '">' + (mode === 'search' ? liteRow(it, words, same[liteKey(it)], badge) : '') + '<div>' +
         '<div class="name">' + esc(tidy(it.field || it.name)) + '</div>' +
         (it.field ? '<div class="small">' + esc(tidy(it.name)) + '</div>' : '') +
         useLine(it.no, words) +
         '<div class="meta">' + [it.spec, catOf(it), it.vendor].filter(Boolean).map(function (v) { return '<span>' + esc(tidy(v)) + '</span>'; }).join('') + '<span>#' + esc(it.num || it.no) + '</span></div>' +
         '</div><div class="qty"><div class="big">' + esc(it.cur == null ? '–' : (it.cur === 99 ? '다량' : it.cur)) + '</div>' +
         '<div class="small">' + (mgr ? '장부 ' + esc(it.book || '–') + ' ' : '') + esc(it.unit) + '</div>' +
-        badge + '</div></div>';
+        real + badge + '</div></div>';
     }).join('') || '<div class="muted">검색 결과 없음</div>';
     $('stockList').querySelectorAll('.row.tap').forEach(function (el) { el.onclick = function () { openItem(el.dataset.no); }; });
     lastHits = hits;
