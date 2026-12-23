@@ -357,10 +357,10 @@
   .lvflt button.on { border-color: #d6dde6; background: #f2f4f7; font-weight: 700; }
   .lvflt button:not(.on) { color: var(--sub); }
   .lvflt i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-  /* v0.8 달력 칩: 왼쪽 색 막대 (휴가 노랑 · 근무 파랑 · 파견 초록 · 예정 업무 보라 (v0.9.3)) */
+  /* v0.8 달력 칩: 왼쪽 색 막대 (휴가 빨강(12/23 해성: 기존 일지 시트 색) · 근무 파랑 · 파견 초록 · 예정 업무 보라 (v0.9.3)) */
   .lvcal .nm.sc { background: #efe9ff; border-left: 3px solid #8a63e8; border-radius: 3px; padding: 0 3px; }
   .lvcal .nm.sc.sdone { color: #9a9a94; text-decoration: line-through; }
-  .lvcal .nm.vc { background: #ffef9e; border-left: 3px solid #f2b800; border-radius: 3px; padding: 0 3px; }
+  .lvcal .nm.vc { background: #ffcfc9; border-left: 3px solid #b10202; border-radius: 3px; padding: 0 3px; }
   .lvcal .nm .k { font-size: 10px; color: var(--sub); margin-left: 2px; }
   .lvcal .nm .hf { font-size: 10px; margin-left: 2px; }
   @media (max-width: 899px) {
@@ -644,7 +644,7 @@ table.jnT tr.jnLine .jnE { background: transparent; border-radius: 0; margin: 0;
 }
 .lvwKey { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
 .lvwEx { display: inline-flex; align-items: center; gap: 2px; background: #fff1c9; border-radius: 6px; padding: 3px 6px; }
-.lvwEx b { font-size: 11px; margin-right: 2px; } .lvwEx i { width: 6px; height: 6px; border-radius: 50%; background: #d79b0a; }
+.lvwEx b { font-size: 11px; margin-right: 2px; } .lvwEx i { width: 6px; height: 6px; border-radius: 50%; background: #b10202; }
 .lvCalMain { min-width: 0; } .lvCalMain > .card:first-child { margin: 0 !important; }
 .jnFold { display: flex; gap: 6px; justify-content: flex-end; margin-bottom: 6px; }
 table.jnT { table-layout: fixed; width: 100%; }
@@ -2311,7 +2311,7 @@ table.jnT tr.jnBarRow td.bwh, table.jnT tr.jnBarRow td.boh { background: #b6d7a8
         var work = lvFlt.wk ? wkData[d] || [] : [];
         var events = lvFlt.sch ? (scData[d] || []).filter(function (x) { return x.st !== '취소'; }) : [];
         var pending = lvFlt.vac && pend[d];
-        if (lvFlt.vac && (list.length || pending)) marks.push('#d79b0a');
+        if (lvFlt.vac && (list.length || pending)) marks.push('#b10202');
         if (work.some(function (x) { return x.type !== '파견' && x.type !== '지원'; })) marks.push('#2f6fe4');
         if (work.some(function (x) { return x.type === '파견' || x.type === '지원'; })) marks.push('#1a8551');
         if (events.length) marks.push('#805bbf');
@@ -2937,11 +2937,11 @@ table.jnT tr.jnBarRow td.bwh, table.jnT tr.jnBarRow td.boh { background: #b6d7a8
   }
   function renderCal() {
     var h = '<div class="lvCalWrap"><div class="lvCalMain"><div class="card"><div class="lvhead"><button class="mini" id="lvCp">‹ 이전</button><b id="lvCm">' + ymText(lvCalMonth) + '</b><span class="lvNav"><button class="mini" id="lvCt">오늘</button><button class="mini" id="lvCn">다음 ›</button></span></div>' +
-      '<div class="lvflt" id="lvFlt"><button data-f="vac"' + (lvFlt.vac ? ' class="on"' : '') + '><i class="b" style="background:#f2b800"></i>휴가</button>' +
+      '<div class="lvflt" id="lvFlt"><button data-f="vac"' + (lvFlt.vac ? ' class="on"' : '') + '><i class="b" style="background:#b10202"></i>휴가</button>' +
       (wkOff ? '' : '<button data-f="wk"' + (lvFlt.wk ? ' class="on"' : '') + '><i class="b" style="background:#2f6fe4"></i>근무</button>') +
       (scOff ? '' : '<button data-f="sch"' + (lvFlt.sch ? ' class="on"' : '') + '><i class="b" style="background:#8a63e8"></i>일정</button>') + '</div>' +
       '<div class="lvcal" id="lvCgrid">' + monthGrid(lvCalMonth, 'cal') + '</div>' +
-      '<div class="calkey"><span style="--c:#f2b800">휴가 (연차·대휴·반차)</span><span style="--c:#2f6fe4">휴일·시차출근</span><span class="dot">파견</span><span style="--c:#8a63e8">예정 업무</span></div>' +
+      '<div class="calkey"><span style="--c:#b10202">휴가 (연차·대휴·반차)</span><span style="--c:#2f6fe4">휴일·시차출근</span><span class="dot">파견</span><span style="--c:#8a63e8">예정 업무</span></div>' +
       '<div class="small lvwKey"><span class="lvwEx" aria-hidden="true"><b>12</b><i></i><i></i><i></i></span>휴가 ' + lv.warnAt + '명 이상</div></div>' +
       '<div class="card" id="lvNote" style="margin-top:12px"></div></div>' +
       '<div class="card" id="lvCday"></div></div>' +
