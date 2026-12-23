@@ -292,11 +292,11 @@
   .lvcal .dc.sat .n { color: var(--blue); }
   .lvcal .dc.today .n { display: inline-grid; place-items: center; min-width: 21px; height: 21px; border-radius: 50%; background: var(--ink); color: #fff; } /* 12/23 해성: 오늘은 검정 동그라미. 달력에서 가장 진한 표시 */
   .lvcal .dc.lvw .cnt { background: #b10202; color: #fff; }
-  .lvcal .dc .nm.vn { color: #b10202; font-weight: 700; font-size: 11px; } /* 휴가가 많은 날: 칸을 칠하지 않고 「휴가 3」 배지 */
+  .lvcal .dc .nm.vn { width: fit-content; background: #ffe1dd; color: #b10202; font-weight: 700; font-size: 11px; line-height: 16px; border-radius: 999px; padding: 0 5px; } /* 휴가가 많은 날: 칸을 칠하지 않고 「휴가 3」 배지. 공휴일 이름(얇은 글씨)과 구분 */
   .lvcal .dc.sel { background: var(--blue-soft); border-color: #8eb6f7; }
   .lvcal .dc .nm { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
   .lvcal .dc .nm.pend { color: var(--sub); text-decoration: underline dotted; }
-  .lvcal .dc .nm.hn { color: var(--red); font-weight: 600; font-size: 11px; } /* 12/21 17번: 웹·앱 같은 글씨 */
+  .lvcal .dc .nm.hn { color: var(--red); font-weight: 400; font-size: 11px; } /* 12/21 17번: 웹·앱 같은 글씨 */
   .lvcal .dc .pt { display: block; font-weight: 700; font-size: 10px; margin-top: 2px; }
   .lvcal .dc .cnt { display: inline-block; background: #e4e7ec; color: var(--ink); border-radius: 999px; padding: 0 5px; font-size: 10px; margin-top: 2px; }
   .lvhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
@@ -586,7 +586,7 @@
     #lvCgrid .dc { min-height: 45px; text-align: center; }
     #lvCgrid .nm.hn { font-size: 9px; }
     #lvCgrid .nm.rc { font-size: 9px; }
-    #lvCgrid .nm.vn { font-size: 10px; line-height: 1.3; }
+    #lvCgrid .nm.vn { font-size: 9px; line-height: 14px; padding: 0 5px; margin: 1px auto 0; }
     #lvCgrid .calLines { display: none; }
     .toast { bottom: 90px; }
   }
@@ -643,8 +643,8 @@ table.jnT tr.jnLine .jnE { background: transparent; border-radius: 0; margin: 0;
 @media (min-width: 900px) {
   .lvcal .dc .dh { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
   .lvcal .dc .dh .n { flex: none; }
-  .lvcal .dc .dh .nm.vn { display: inline; flex: none; overflow: visible; }
-  .lvcal .dc.lvw .dh { flex-wrap: wrap; row-gap: 0; } /* 공휴일 이름이 길면 배지를 다음 줄로 */
+  .lvcal .dc .dh .nm.vn { flex: none; margin-left: auto; }
+  .lvcal .dc.lvw .dh { flex-wrap: wrap; gap: 0 3px; } /* 공휴일 이름이 길면 배지를 다음 줄로 */
   .lvcal .dc .dh .nm.hn, .lvcal .dc .dh .nm.rc { display: inline; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .lvCalMain { min-width: 0; } .lvCalMain > .card:first-child { margin: 0 !important; }
