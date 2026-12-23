@@ -3129,7 +3129,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if (el.requestFullscreen && !document.fullscreenElement) { var p = el.requestFullscreen(); if (p && p.catch) p.catch(function () {}); }
   }
   function fsOpen() {
-    fsOn = true; fsPick = ''; $('calFs').classList.remove('hide'); document.body.style.overflow = 'hidden';
+    fsOn = true; fsPick = lv && lvCalPick !== lv.today ? lvCalPick : ''; /* 달력에서 고른 날과 보던 달 그대로 (12/23 해성) */ $('calFs').classList.remove('hide'); document.body.style.overflow = 'hidden';
     fsDraw(); fsNext(); $('fsX').focus({ preventScroll: true });
   }
   function fsClose() {
@@ -3167,7 +3167,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     calRedraw = redraw;
     $('lvFs').onclick = function () {
       if (writing()) { toast('작성 중인 내용을 먼저 저장하거나 닫아 주세요.'); return; } // 쓰다 만 내용이 있으면 자동 갱신이 멈춤
-      $('lvCt').click(); fsOpen(); fsMaxGo();
+      fsOpen(); fsMaxGo();
     };
     function move(n) { lvCalMonth = ymAdd(lvCalMonth, n); redraw(); ensureMonth(lvCalMonth, function () { ensureSched(lvCalMonth, function () { ensureWork(lvCalMonth, redraw); }); }); }
     $('lvCp').onclick = function () { move(-1); };
