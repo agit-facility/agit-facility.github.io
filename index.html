@@ -843,6 +843,8 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   #calFs .fc { min-width: 0; padding: .3em .4em; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); overflow: hidden; }
   #calFs .fc.past { background: #fafafa; } #calFs .fc.past .fl { opacity: .55; }
   #calFs .fc.today { background: #fffbe0; box-shadow: inset 0 0 0 2px var(--ink); }
+  #calFs .fc[data-d] { cursor: pointer; } #calFs .fc[data-d]:hover { background: #f3f6fc; } #calFs .fc.today:hover { background: #fff6c2; }
+  #calFs .fc.pick, #calFs .fc.pick:hover { background: var(--blue-soft); box-shadow: inset 0 0 0 3px var(--blue); } #calFs .fsDay.pick { border: 2px solid var(--blue); } #calFs .fc:focus-visible { outline: 2px solid var(--blue); outline-offset: -5px; } /* 누른 날은 파랑, 오늘은 노랑+검정 */
   #calFs .fh { display: flex; align-items: center; gap: .35em; white-space: nowrap; margin-bottom: .15em; }
   #calFs .fh .n { font-weight: 700; } #calFs .fc.sun .n, #calFs .fc.hol .n, #calFs .fh .hn { color: var(--red); } #calFs .fc.sat .n { color: var(--blue); }
   #calFs .fc.today .n { background: var(--ink); color: #fff; border-radius: 99px; min-width: 1.6em; line-height: 1.6em; text-align: center; }
@@ -1794,7 +1796,6 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       if (lvCalMonth === reDay.slice(0, 7)) lvCalMonth = '';
       lvCalPick = ''; reDay = day;
     }
-    if (fsOn && idle() > RE_EVERY) lvCalMonth = ''; // 띄워 둔 달력: 다른 달을 보다 두면 이번 달로
     if (isMgr()) loadAlerts();
     if (t === 'tHome') {
       loadSched(); loadToday(); loadStock();
@@ -1846,7 +1847,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   setInterval(function () {
     var gap = Date.now() - tickAt; tickAt = Date.now();
     if (gap > 60000) { reWait = 0; reFail = 0; }
-    netBar();
+    netBar(); fsIdle();
     if (!reNight() && (gap > 60000 || idle() > 10000)) reAuto(RE_EVERY);
   }, 5000);
 
@@ -3036,7 +3037,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if ($('lvNoteEdit')) $('lvNoteEdit').onclick = function () { renderNote(true); };
   }
   // ----- 달력 전체 화면 (12/23 해성 1안: 칸은 이름·건수, 오른쪽은 오늘·내일 상세) -----
-  var fsOn = false, fsFull = false;
+  var fsOn = false, fsFull = false, fsPick = ''; // fsPick: 눌러서 보는 날. 비어 있으면 오늘·내일
   function fsLine(color, a, b, cls) { return '<div class="fl' + (cls ? ' ' + cls : '') + '" style="--c:' + color + '">' + esc(a) + (b ? '<small>' + esc(b) + '</small>' : '') + '</div>'; }
   /** 그날 휴가·근무. 띄워 두는 화면은 눌러 볼 수 없으므로 「+3」으로 접지 않고 모두 적음 */
   function fsPeople(d) {
@@ -3047,9 +3048,9 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       }));
   }
   function fsJobs(d) { return (scData[d] || []).filter(function (x) { return x.st !== '취소'; }); }
-  function fsDay(d, name, on) {
+  function fsDay(d, name, cls) {
     var p = fsPeople(d), j = fsJobs(d), hol = lv.holidays[d];
-    return '<div class="fsDay' + (on ? ' on' : '') + '"><h3>' + name + ' ' + esc(md(d)) + (hol ? ' · ' + esc(hol) : '') + '</h3>' +
+    return '<div class="fsDay' + (cls ? ' ' + cls : '') + '"><h3>' + (name ? name + ' ' : '') + esc(md(d)) + (hol ? ' · ' + esc(hol) : '') + '</h3>' +
       (p.length ? '<h4>휴가·근무</h4>' + p.join('') : '') +
       (j.length ? '<h4>예정 업무 ' + j.length + '건</h4>' + j.map(function (x) { // 여럿이 보는 화면이라 업체 전화번호는 넣지 않음
         return fsLine('#8a63e8', [x.type === '이사' ? '이사' : '', x.time, x.vendor, x.text].filter(Boolean).join(' '), SC_ST[x.st] || '', x.st === '완료' ? 'sd' : '');
@@ -3065,7 +3066,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     for (var i = 0; i < start; i++) h += '<div class="fc past"></div>';
     for (var n = 1; n <= last; n++) {
       var d = ym + '-' + ('0' + n).slice(-2), w = (start + n - 1) % 7, c = countOn(d), hol = lv.holidays[d];
-      h += '<div class="fc' + (w === 0 ? ' sun' : w === 6 ? ' sat' : '') + (hol ? ' hol' : '') + (d === today ? ' today' : d < today ? ' past' : '') + '" data-d="' + d + '">' +
+      h += '<div class="fc' + (w === 0 ? ' sun' : w === 6 ? ' sat' : '') + (hol ? ' hol' : '') + (d === today ? ' today' : d < today ? ' past' : '') + (d === fsPick ? ' pick' : '') + '" data-d="' + d + '" role="button" tabindex="0" aria-pressed="' + (d === fsPick) + '">' +
         '<div class="fh"><span class="n">' + n + '</span>' + (hol ? '<span class="hn">' + esc(hol) + '</span>' : '') + (isRec(d) ? '<span class="rc">리커버리 데이</span>' : '') +
         (c >= lv.warnAt ? '<span class="vn">휴가 ' + c + '</span>' : '') + '</div>' + fsPeople(d).join('') +
         scKinds(fsJobs(d)).map(function (k) { return fsLine('#8a63e8', k.type + ' ' + k.n + '건', '', k.done ? 'sd' : ''); }).join('') + '</div>';
@@ -3073,7 +3074,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     for (var e = (start + last) % 7; e && e < 7; e++) h += '<div class="fc past"></div>';
     $('fsMonth').textContent = ymText(ym);
     $('fsGrid').innerHTML = h;
-    $('fsSide').innerHTML = fsDay(today, '오늘', true) + fsDay(dAdd(today, 1), '내일');
+    $('fsSide').innerHTML = fsPick ? fsDay(fsPick, fsPick === dAdd(today, 1) ? '내일' : '', 'pick') + fsDay(today, '오늘', 'on') : fsDay(today, '오늘', 'on') + fsDay(dAdd(today, 1), '내일');
     var g = $('fsGrid'), s = $('fsSide'), base = Math.max(14, Math.min(40, Math.round(window.innerHeight * .0195), Math.round(window.innerWidth * .0125)));
     fsFit(g, base, 10, function () { return g.scrollHeight > g.clientHeight; });
     fsFit(s, base, 11, function () { return [].some.call(s.children, function (x) { return x.scrollHeight > x.clientHeight + 1; }) || s.scrollHeight > s.clientHeight; });
@@ -3087,18 +3088,29 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     $('fsAt').classList.toggle('old', bad);
     $('fsMax').classList.toggle('hide', !!document.fullscreenElement || !document.documentElement.requestFullscreen);
   }
-  /** 말일에는 「내일」이 다음 달이라 그 달도 받아 둠 */
+  /** 말일에는 「내일」이 다음 달이라 그 달도 받아 둠. 눌러 둔 날의 달도 같이 */
   function fsNext() {
     if (!fsOn || !lv) return;
-    var m = dAdd(lv.today, 1).slice(0, 7);
-    ensureMonth(m, function () { ensureSched(m, function () { ensureWork(m, fsDraw); }); });
+    [dAdd(lv.today, 1), fsPick].forEach(function (d) {
+      var m = d.slice(0, 7);
+      if (m) ensureMonth(m, function () { ensureSched(m, function () { ensureWork(m, fsDraw); }); });
+    });
   }
+  /** 날짜를 누르면 오른쪽 위에 그날, 아래에 오늘. 같은 날이나 오늘을 누르면 오늘·내일로 (12/23 해성) */
+  function fsPickDay(d) {
+    fsPick = d === fsPick || d === lv.today ? '' : d;
+    fsDraw();
+    var el = $('fsGrid').querySelector('[data-d="' + d + '"]'); if (el) el.focus({ preventScroll: true });
+  }
+  function fsHome() { fsPick = ''; $('lvCt').click(); }
+  /** 5분 넘게 손대지 않으면 이번 달, 오늘·내일로 */
+  function fsIdle() { if (fsOn && lv && idle() > RE_EVERY && (fsPick || lvCalMonth !== lv.today.slice(0, 7))) fsHome(); }
   function fsMaxGo() { // 브라우저가 막으면 창 크기 그대로 보임
     var el = document.documentElement;
     if (el.requestFullscreen && !document.fullscreenElement) { var p = el.requestFullscreen(); if (p && p.catch) p.catch(function () {}); }
   }
   function fsOpen() {
-    fsOn = true; $('calFs').classList.remove('hide'); document.body.style.overflow = 'hidden';
+    fsOn = true; fsPick = ''; $('calFs').classList.remove('hide'); document.body.style.overflow = 'hidden';
     fsDraw(); fsNext(); $('fsX').focus({ preventScroll: true });
   }
   function fsClose() {
@@ -3111,7 +3123,9 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   $('fsMax').onclick = fsMaxGo;
   $('fsPrev').onclick = function () { $('lvCp').click(); };
   $('fsNextM').onclick = function () { $('lvCn').click(); };
-  $('fsToday').onclick = function () { $('lvCt').click(); };
+  $('fsToday').onclick = fsHome;
+  $('fsGrid').onclick = function (e) { var c = e.target.closest('[data-d]'); if (c) fsPickDay(c.dataset.d); };
+  $('fsGrid').onkeydown = function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.d) { e.preventDefault(); fsPickDay(e.target.dataset.d); } };
   document.addEventListener('fullscreenchange', function () { // Esc로 전체 화면을 끝내면 달력도 닫음
     var was = fsFull; fsFull = !!document.fullscreenElement;
     if (was && !fsFull) fsClose(); else fsDraw();
