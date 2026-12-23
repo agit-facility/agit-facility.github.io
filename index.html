@@ -641,6 +641,12 @@ table.jnT tr.jnLine .jnE { background: transparent; border-radius: 0; margin: 0;
   background: #fafafa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' fill='none' stroke='%231f2329' stroke-width='1.8'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center; } /* 화살표 자리를 양쪽 같게 두어 시간이 박스 한가운데 오게 */
 #jnPreset { margin-bottom: 6px; }
 .jnTip .t { font-weight: 700; margin-bottom: 2px; } .jnTip .x { white-space: pre-wrap; margin-bottom: 4px; }
+/* 12/23 해성: 버튼 딜레이. 누른 느낌은 바로, 서버를 기다리는 버튼은 도는 표시 */
+button:not(:disabled):active { filter: brightness(.92); }
+button.ing { position: relative; color: transparent !important; pointer-events: none; }
+button.ing::after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; box-sizing: border-box; border: 2px solid var(--blue); border-right-color: transparent; border-radius: 50%; animation: reSpin .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { button.ing::after { animation-duration: 2.4s; } }
+.jnE.pend, .jnRow.pend, .jnRes.pend { opacity: .55; }
 .fastWait > * { opacity: .55; transition: opacity .1s; } .fastWait .jnHead { opacity: 1; }
 .lvExpPop { position: absolute; z-index: 80; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.16); padding: 8px 12px; font-size: 13px; line-height: 1.6; max-width: 300px; }
 .lvcal .dc .dh { display: block; }
@@ -1434,11 +1440,21 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
   /** 서버 호출 (Promise) */
   var inflight = 0;
-  function call() {
-    var p = callRaw.apply(null, arguments), done = function () { inflight--; if (!inflight) $('bRe').classList.remove('on'); };
+  function call(fn) {
+    var b = tapBtn && !BG_CALL.test(fn) ? tapBtn : null;
+    var p = callRaw.apply(null, arguments), done = function () { inflight--; if (!inflight) $('bRe').classList.remove('on'); if (b) { b.classList.remove('ing'); b.removeAttribute('aria-busy'); } };
+    if (b) { b.classList.add('ing'); b.setAttribute('aria-busy', 'true'); }
     inflight++; p.then(done, done);
     return p;
   }
+  /** 12/23 버튼 딜레이: 저장·등록 버튼은 서버 답(약 2초)을 받을 때까지 도는 표시를 하고, 그동안 다시 눌리지 않게 함. 뒤에서 받는 조회는 제외 */
+  var tapBtn = null, BG_CALL = /^api(Resume|Links|MyMenus|Logout|Leave(Home|Calendar|Admin|Preview|Person)|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|JournalDay|CheckDay|CheckMonth|CheckSyncNow|DocsList|ListUsers|DemoCount|ClassInit|ClassReview|ClassFails)$/;
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (b && b.classList.contains('ing')) { e.preventDefault(); e.stopPropagation(); return; }
+    tapBtn = b; setTimeout(function () { tapBtn = null; }, 0);
+  }, true);
+  document.addEventListener('touchstart', function () {}, { passive: true }); // 아이폰에서도 누르는 순간 색이 바뀌게
   function callRaw(fn) {
     var args = Array.prototype.slice.call(arguments, 1);
     function failed(m, fail) {
@@ -1560,6 +1576,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   $('meAdmin').onclick = function () { meClose(); go('tAdmin'); };
   $('meInst').onclick = function () { meClose(); if (window.instOpen) window.instOpen(); };
   function enter(u) {
+    if (me && me.id !== u.id) dayClear(); // 다른 계정으로 로그인: 앞 사람 화면을 남기지 않음
     me = u;
     if (u.mustChange) { show('vPw'); return; }
     meFill(u);
@@ -1583,6 +1600,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     loadToday();
     loadSched();
     if (!viewer) setTimeout(function () { if (me === u && token && !lvLoading) loadLeave(); }, 600); // 대휴 탭 미리 받기
+    if (!viewer) setTimeout(function () { if (me === u && token) dayPreload(); }, 2500); // 일지·시설 점검·자료 미리 받기
     if (stockMgr) loadAlerts();
     reTab = {}; reBoot = Date.now(); backPlace(); netBar();
     if (START_ITEM) { openItem(START_ITEM); START_ITEM = ''; }
@@ -1615,9 +1633,10 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   };
 
   $('bLogout').onclick = function () {
+    if (optN()) { toast('저장 중입니다. 잠시 후 다시 눌러 주세요.'); return; }
     meClose();
     call('apiLogout', token).catch(function () {});
-    lvCacheClear(); drClear(); ck = null; ckDraft = {}; jn = null; ckSt.cache = {}; jnSt.cache = {};
+    lvCacheClear(); drClear(); dayClear();
     tokStore.clear(); token = null; me = null; show('vLogin');
     if (IS_GAS) { try { google.script.history.replace(null, {}); } catch (e) {} }
   };
@@ -1678,7 +1697,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     } catch (e) {}
   }
   drClear(Date.now() - 7 * 864e5);
-  /** 입력 창 하나의 보관·복원. isEdit = 기존 기록 수정(그 사이 원본이 바뀌었으면 복원하지 않음). 돌려주는 함수를 저장 성공 때 부름 */
+  /** 입력 창 하나의 보관·복원. isEdit = 기존 기록 수정(그 사이 원본이 바뀌었으면 복원하지 않음). 돌려주는 함수를 저장할 때 부름(보관을 지우고, 실패하면 되살릴 내용을 돌려줌) */
   function panelDraft(pn, key, isEdit, get, set) {
     var init = JSON.stringify(get()), saved = drGet(key), note = null;
     if (saved && saved.v !== init && (!isEdit || saved.base === init)) {
@@ -1697,7 +1716,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       }, 0);
     }
     ['input', 'change', 'click'].forEach(function (k) { pn.addEventListener(k, keep); });
-    return function () { pn.drDone = true; pn.drKeep = false; drDel(key); };
+    return function () { var s = { key: key, base: init, v: JSON.stringify(get()) }; pn.drDone = true; pn.drKeep = false; drDel(key); return s; };
   }
   /** 시설 점검 O/X: 저장 전 표시도 보관. 이미 서버와 같은 값은 버림 */
   function ckDraftGet(d) {
@@ -1829,7 +1848,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   function reWriting() {
     if (!layersOpen().length) layDirty = false;
     var pn = $('jnPanelEl');
-    return layDirty || !!(pn && pn.drKeep) || typed() || (curTab() === 'tCal' && calView === 'check' && Object.keys(ckDraft).length > 0);
+    return optN() > 0 || layDirty || !!(pn && pn.drKeep) || typed() || (curTab() === 'tCal' && calView === 'check' && Object.keys(ckDraft).length > 0);
   }
   function reOn() { return document.visibilityState === 'visible' && navigator.onLine && token && me && !$('main').classList.contains('hide'); }
   function reAuto(min) {
@@ -1847,7 +1866,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   setInterval(function () {
     var gap = Date.now() - tickAt; tickAt = Date.now();
     if (gap > 60000) { reWait = 0; reFail = 0; }
-    netBar(); fsIdle();
+    netBar(); fsIdle(); optReopen();
     if (!reNight() && (gap > 60000 || idle() > 10000)) reAuto(RE_EVERY);
   }, 5000);
 
@@ -2669,7 +2688,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       .then(function (r) {
         toast(r.status === '승인' ? '제출·승인 완료' : '제출 완료 · 승인 대기');
         lvSel = {}; lvManual = null; lvPrev = null;
-        loadLeave().then(function () { closeReq(); lvGo('mine'); });
+        renderReq(); closeReq(); lvGo('mine'); loadLeave(); // 창은 바로 닫고 목록은 뒤에서 새로 받음
       })
       .catch(function (e) { $('lvRerr').textContent = e.message; $('lvRsubmit').disabled = false; });
   }
@@ -3745,7 +3764,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   // 12/23 해성: 일지 작성에서 고르는 점검 13개 (기존 일지 표기). 시설 점검 화면의 구역과는 별개. 「/」로 끝나는 것은 이어서 위치·결과를 적음
   var JN_PRESETS = ['오전 온도, 습도 점검', '오후 온도, 습도 점검', '오피스 점검 (내부, 캔틴, 자동문)', '리프레시존 점검 (리커버리, 수면실, 샤워실)', '지하 식당 점검', '저층부 가구 점검',
     '지하 1, 3, 4, 5층 창고 점검', '승강기 점검', '야외 테라스 점검', '화장실 점검', '임원실 온도 점검', '오전 B.IOT / 현장 점검 Biot /', '오후 B.IOT / 현장 점검 Biot /'];
-  var calView = 'day', jn = null, jnDate = '', jnPart = '', jnBusy = false, jnEarly = false, jnLate = false, jnTeam = false;
+  var calView = 'day', jn = null, jnDate = '', jnPart = '', jnEarly = false, jnLate = false, jnTeam = false;
   var JN_FROM = 8, JN_TO = 19; // 기본으로 펼쳐 보이는 시간 칸 (8시~20시). 7시와 20~23시는 접어 두고 필요할 때 펼침
   document.querySelectorAll('#jnSeg button').forEach(function (b) { b.onclick = function () { calView = b.dataset.v; setSeg('jnSeg', calView); loadCal(); }; });
   function loadCal() {
@@ -3782,34 +3801,93 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   /** 12/22 해성: 날짜 좌우 버튼이 느림 → 오늘 달력처럼 바로 넘김.
    *  본 날은 기억해 두고 바로 그린 뒤 뒤에서 새로 받아 바뀐 것만 다시 그림. 앞뒤 날은 미리 받아 둠. 빨리 여러 번 눌러도 마지막 날만 그림 */
   function fastDay(o) {
-    var key = o.date || '', seq = ++o.st.seq, hit = key && o.st.cache[key];
-    if (hit) o.show(hit);
+    var st = o.st, key = o.date || '', seq = ++st.seq;
+    if (!key && st.cache[kDay()]) key = kDay(); // 로그인 뒤 미리 받아 둔 오늘
+    var hit = key && st.cache[key], was = hit && JSON.stringify(hit);
+    if (hit) o.show(optView(st, hit));
     else if (o.cur() && key) { o.wait(key); }
     else if (!o.cur()) $(o.body).innerHTML = '<div class="loadIl"><img src="assets/illust/loading.png" alt="" width="40" height="40"><span class="muted">불러오는 중…</span></div>';
-    o.st.busy[key] = 1;
-    call(o.fn, token, key).then(function (d) {
-      delete o.st.busy[key];
-      var same = o.st.cache[d.date] && JSON.stringify(o.st.cache[d.date]) === JSON.stringify(d);
-      o.st.cache[d.date] = d;
-      if (seq !== o.st.seq) return;
-      if (!same || !hit) o.show(d, !!hit);
+    dayGet(st, o.fn, key).then(function (d) {
+      if (seq !== st.seq) return;
+      if (!hit || was !== JSON.stringify(d)) o.show(optView(st, d), !!hit);
       fastPre(o, d);
-    }).catch(function (e) { delete o.st.busy[key]; if (seq === o.st.seq && !hit) o.fail(e); });
+    }).catch(function (e) { if (seq === st.seq && !hit) o.fail(e); });
+  }
+  /** 하루치 받기. 같은 날을 이미 받는 중이면 함께 기다림. 받는 사이에 그날을 저장했으면 저장 뒤의 내용을 씀 */
+  function dayGet(st, fn, key) {
+    if (st.busy[key]) return st.busy[key];
+    var n0 = st.wn, ss = token, end = function () { if (st.busy[key] === p) delete st.busy[key]; };
+    var p = call(fn, ss, key).then(function (d) {
+      if (ss !== token) return d;
+      if ((st.wrote[d.date] || 0) > n0) return st.cache[d.date];
+      return (st.cache[d.date] = d);
+    });
+    st.busy[key] = p; p.then(end, end);
+    return p;
   }
   function fastPre(o, d) {
     [jnAdd(d.date, -1)].concat(d.date < d.today ? [jnAdd(d.date, 1)] : []).forEach(function (k) {
-      if (o.st.cache[k] || o.st.busy[k]) return;
-      o.st.busy[k] = 1;
-      call(o.fn, token, k).then(function (x) { o.st.cache[x.date] = x; }).catch(function () {}).then(function () { delete o.st.busy[k]; });
+      if (!o.st.cache[k]) dayGet(o.st, o.fn, k).catch(function () {});
     });
   }
+  function daySt() { return { cache: {}, busy: {}, seq: 0, ops: [], tail: Promise.resolve(), wrote: {}, wn: 0 }; }
+  function dayClear() {
+    [jnSt, ckSt].forEach(function (st) { st.cache = {}; st.busy = {}; st.ops = []; st.wrote = {}; st.seq++; });
+    jn = null; ck = null; ckDraft = {}; optFails = [];
+  }
+  function dayPreload() {
+    if (document.querySelector('#nav button[data-t="tCal"]:not(.menuOff)')) {
+      if (!jn) dayGet(jnSt, 'apiJournalDay', '').catch(function () {});
+      if (!ck) dayGet(ckSt, 'apiCheckDay', '').catch(function () {});
+    }
+    if (!dc && document.querySelector('#nav button[data-t="tDocs"]:not(.menuOff)')) docsGet().catch(function () {});
+  }
+  /** 12/23 해성: 저장 버튼 딜레이. 누르면 바로 화면에 넣고(흐리게) 서버 저장은 뒤에서 차례로. st.cache에는 서버 내용만 두고 저장 중인 것은 볼 때 덧씌움
+   *  op = {date, apply(하루치), send(), ok(), fail(오류), keep()}. keep = 저장 못 한 내용을 기기에 보관 */
+  function optView(st, d) {
+    d = JSON.parse(JSON.stringify(d));
+    st.ops.forEach(function (op) { if (op.date === d.date) op.apply(d); });
+    return d;
+  }
+  function optN() { return jnSt.ops.length + ckSt.ops.length; }
+  function optRun(st, op) {
+    st.ops.push(op); st.draw(op.date);
+    st.tail = st.tail.then(function () {
+      if (st.ops.indexOf(op) < 0) return;
+      var late, wait = new Promise(function (ok, no) { late = setTimeout(function () { no(new Error('서버 응답 없음 · 저장됐는지 화면에서 먼저 확인해 주세요.')); }, 60000); });
+      return Promise.race([op.send(), wait]).then(function (r) {
+        clearTimeout(late);
+        if (st.ops.indexOf(op) < 0) return;
+        st.ops.splice(st.ops.indexOf(op), 1);
+        st.cache[r.date] = r; st.wrote[r.date] = ++st.wn;
+        st.draw(r.date); op.ok();
+      }, function (e) {
+        clearTimeout(late);
+        if (st.ops.indexOf(op) < 0) return;
+        st.ops.splice(st.ops.indexOf(op), 1);
+        if (op.keep) op.keep();
+        st.draw(op.date); op.fail(e);
+        if (token) dayGet(st, st.fn, op.date).then(function () { st.draw(op.date); }).catch(function () {}); // 답만 못 받고 저장된 경우를 화면에 보임
+      });
+    }).catch(function (e) { if (window.console) console.error(e); });
+  }
+  /** 저장 실패한 창을 적은 내용 그대로 다시 엶. 다른 것을 적는 중이면 끝날 때까지 기다림 */
+  var optFails = [];
+  function optReopen(fn) {
+    if (fn) optFails.push(fn);
+    if (optFails.length && token && me && !$('main').classList.contains('hide') && !layersOpen().length && !typed()) optFails.shift()();
+  }
+  window.addEventListener('beforeunload', function (e) { if (optN()) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('pagehide', function () { [jnSt, ckSt].forEach(function (st) { st.ops.forEach(function (op) { if (op.keep) { op.keep(); op.kept = true; } }); }); });
   function fastWait(body, key) { // 아직 못 받은 날: 날짜만 먼저 바꾸고 내용은 흐리게
     var b = $(body); if (!b) return;
     b.classList.add('fastWait');
     var t = b.querySelector('.jnDate'); if (t && t.firstChild) t.firstChild.nodeValue = jnDayTxt(key);
     var pk = b.querySelector('input[type="date"]'); if (pk) pk.value = key;
   }
-  var jnSt = { cache: {}, busy: {}, seq: 0 };
+  var jnSt = daySt();
+  jnSt.fn = 'apiJournalDay';
+  jnSt.draw = function (date) { if (jn && jn.date === date && jnDate === date && jnSt.cache[date]) { jn = optView(jnSt, jnSt.cache[date]); renderJournal(); } };
   function loadJournal(date) {
     jnDate = date || jnDate;
     fastDay({ st: jnSt, fn: 'apiJournalDay', date: date || '', body: 'jnBody', cur: function () { return jn; },
@@ -3860,7 +3938,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   function jnStartBadge(p) { return p.bar && p.bar.length && !p.status.some(function (s) { return s.kind === '시차출근'; }) ? '<span class="jnBadge st">' + esc(p.start) + '시 출근</span>' : ''; }
   function jnEntryHtml(e, owner) {
     // 칸 크기만큼만 보이게 자름(시트의 줄바꿈 「자르기」). 전체 내용은 마우스를 올리면 말풍선
-    return '<button class="jnE ' + jnPpl(e) + '" data-e="' + esc(e.id) + '">' + esc(String(e.text).split('\n')[0]) + '</button>';
+    return '<button class="jnE ' + jnPpl(e) + (e.pend ? ' pend' : '') + '" data-e="' + esc(e.id) + '">' + esc(String(e.text).split('\n')[0]) + '</button>';
   }
   function jnTip(b, e) {
     var old = document.getElementById('jnTipEl'); if (old) old.remove();
@@ -3872,7 +3950,6 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     p.style.left = Math.max(8, x) + 'px'; p.style.top = (r.bottom + window.scrollY + 4) + 'px';
   }
   function renderJournal() {
-    if (jn && jn.date) jnSt.cache[jn.date] = jn;
     var d = jn; if (!d) return;
     var people = d.people.filter(function (p) { return !jnPart || p.part === jnPart; });
     var byPerson = {}, mineP = d.people.filter(function (p) { return p.id === d.me.id; })[0];
@@ -3920,7 +3997,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
         '<div class="jnStrip" aria-hidden="true">' + d.hours.map(function (h) { var bc = jnBarCls(p, Number(h)); return '<i' + (bc ? ' class="b' + bc + '"' : '') + '></i>'; }).join('') + '</div>' +
         (es.length ? es.map(function (e) {
           var others = e.who.filter(function (n) { return n !== p.nick; });
-          return '<div class="jnRow"><span class="t">' + esc(jnHour(e.time, e.end)) + '</span><span class="jnDot ' + jnPpl(e) + '"></span><span class="x">' + esc(e.text) +
+          return '<div class="jnRow' + (e.pend ? ' pend' : '') + '"><span class="t">' + esc(jnHour(e.time, e.end)) + '</span><span class="jnDot ' + jnPpl(e) + '"></span><span class="x">' + esc(e.text) +
             (others.length ? ' <span class="small" style="color:var(--blue)">+' + esc(others.join('·')) + '</span>' : '') + '</span></div>';
         }).join('') : (off ? '' : '<div class="jnEmpty">아직 적은 업무가 없어요</div>')) +
         (p.id === d.me.id ? '<button class="jnFix" data-fix="1">급할 때만 · 추가/수정</button>' : '') + '</div>';
@@ -3952,11 +4029,9 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     document.querySelectorAll('#jnBody .jnLunch').forEach(function (b) {
       b.onclick = function (ev) {
         ev.stopPropagation();
-        if (jnBusy) return;
-        var p = d.people.filter(function (x) { return x.id === b.dataset.lunch; })[0];
-        jnBusy = true; b.disabled = true;
-        call('apiJournalLunch', token, d.date, p.id, !p.lunchOut).then(function (r) { jn = r; renderJournal(); })
-          .catch(function (er) { toast(er.message); b.disabled = false; }).then(function () { jnBusy = false; });
+        var p = d.people.filter(function (x) { return x.id === b.dataset.lunch; })[0], out = !p.lunchOut;
+        optRun(jnSt, { date: d.date, apply: function (x) { x.people.forEach(function (q) { if (q.id === p.id) q.lunchOut = out; }); },
+          send: function () { return call('apiJournalLunch', token, d.date, p.id, out); }, ok: function () {}, fail: function (er) { toast(er.message); } });
       };
     });
   }
@@ -3980,7 +4055,8 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
   /** 적기·고치기 창. e = 고칠 업무(없으면 새로), pre = {time, ids} */
   function jnOpen(e, pre) {
-    var d = jn; pre = pre || {};
+    if (e && e.pend) { toast('저장 중입니다. 잠시 후 다시 눌러 주세요.'); return; }
+    var d = (pre && pre.day) || jn; pre = pre || {}; // pre.day: 저장 실패로 다시 열 때 그 날짜
     var nowH = ('0' + Math.min(23, Math.max(7, new Date(Date.now() + 9 * 36e5).getUTCHours()))).slice(-2);
     var time = e ? (e.time || '08') : (pre.time || (d.date === d.today ? nowH : '09')), end = e ? (e.end || time) : time, sel = {};
     (e ? e.ids : (pre.ids || [d.me.id])).forEach(function (id) { sel[id] = 1; });
@@ -4017,22 +4093,30 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     });
     setTimeout(function () { var t = $('jnText'); if (t) t.focus(); }, 50);
     $('jnSave').onclick = function () {
-      if (jnBusy) return;
       var ids = Array.prototype.map.call(pn.querySelectorAll('.jnWho button.on'), function (b) { return b.dataset.id; });
       var o = { id: e ? e.id : '', date: d.date, time: $('jnTime').value, end: $('jnEnd').value, text: $('jnText').value, ids: ids };
       if (!o.text.trim()) { $('jnErr').textContent = '업무 내용을 입력해 주세요.'; return; }
       if (!ids.length) { $('jnErr').textContent = '작업자를 한 명 이상 선택해 주세요.'; return; }
-      jnBusy = true; this.disabled = true; $('jnErr').textContent = '';
-      var btn = this;
-      call('apiJournalSave', token, o).then(function (r) { jnDr(); jn = r; jnDate = r.date; jnClose(); renderJournal(); toast('저장했습니다.'); })
-        .catch(function (er) { $('jnErr').textContent = er.message; btn.disabled = false; }).then(function () { jnBusy = false; });
+      var dr = jnDr(), tmp = 'tmp' + Date.now(), nk = me ? me.nick : '';
+      var again = { day: d, time: pre.time, ids: pre.ids };
+      jnClose();
+      optRun(jnSt, { date: d.date, apply: function (x) {
+        var y = o.id ? x.entries.filter(function (q) { return q.id === o.id; })[0] : null;
+        if (o.id && !y) return;
+        if (!y) { y = { id: tmp, date: d.date, by: nk, at: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16).replace('T', ' ') }; x.entries.push(y); }
+        y.time = o.time; y.end = o.end; y.text = o.text.trim(); y.ids = ids.slice(); y.pend = true;
+        y.who = x.people.filter(function (p) { return ids.indexOf(p.id) >= 0; }).map(function (p) { return p.nick; });
+      }, send: function () { return call('apiJournalSave', token, o); },
+        keep: function () { drPut(dr.key, { base: dr.base, v: dr.v }); },
+        ok: function () { if (this.kept) drDel(dr.key); toast('저장했습니다.'); },
+        fail: function (er) { toast('일지 저장 실패 · 적은 내용은 보관했습니다.'); optReopen(function () { jnOpen(e, again); $('jnErr').textContent = '저장 실패: ' + er.message; }); } });
     };
     if ($('jnDel')) $('jnDel').onclick = function () {
       var b = this;
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 삭제됩니다'; return; }
-      if (jnBusy) return; jnBusy = true; b.disabled = true;
-      call('apiJournalDel', token, e.id).then(function (r) { jnDr(); jn = r; jnClose(); renderJournal(); toast('삭제했습니다.'); })
-        .catch(function (er) { $('jnErr').textContent = er.message; b.disabled = false; }).then(function () { jnBusy = false; });
+      jnDr(); jnClose();
+      optRun(jnSt, { date: d.date, apply: function (x) { x.entries = x.entries.filter(function (q) { return q.id !== e.id; }); },
+        send: function () { return call('apiJournalDel', token, e.id); }, ok: function () { toast('삭제했습니다.'); }, fail: function (er) { toast('삭제 실패: ' + er.message); } });
     };
   }
   /** 일지 검색: 올해 기록에서 업무 내용·사람·위치로 */
@@ -4057,8 +4141,10 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   // ===== 일지 · 시설 점검 (v0.9.7, 일지 통합 PRD 3단계) =====
   // 기존 점검표처럼 구역마다 항목에 O/X. 그날 할 항목(일일·금요일 주간·마지막 평일 월간)이 먼저, 「전체 항목」으로 나머지도.
   // X를 누르면 특이사항(일자·층·위치·내용·조치자·조치결과)을 바로 적을 수 있다. 휴대폰에서도 입력한다(현장 점검).
-  var ck = null, ckDate = '', ckZone = '', ckAll = false, ckDraft = {}, ckBusy = false;
-  var ckSt = { cache: {}, busy: {}, seq: 0 };
+  var ck = null, ckDate = '', ckZone = '', ckAll = false, ckDraft = {};
+  var ckSt = daySt();
+  ckSt.fn = 'apiCheckDay';
+  ckSt.draw = function (date) { if (ck && ck.date === date && ckDate === date && ckSt.cache[date]) { ck = optView(ckSt, ckSt.cache[date]); renderCheck(); } };
   function loadCheck(date) {
     ckDate = date || ckDate;
     fastDay({ st: ckSt, fn: 'apiCheckDay', date: date || '', body: 'ckBody', cur: function () { return ck; },
@@ -4092,7 +4178,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
   function renderCheck() {
     var d = ck; if (!d) return;
-    if (d.date) { ckSt.cache[d.date] = d; ckDraftPut(d); }
+    if (d.date) ckDraftPut(d);
     renderOfc();
     if (!d.imported) { $('ckBody').innerHTML = '<div class="card"><div class="muted">점검 항목이 아직 없어요. Apps Script 편집기에서 ckImportItems를 한 번 실행하면 점검표 파일의 항목이 들어와요.</div></div>'; return; }
     if (!ckZone || !d.zones.some(function (z) { return z.zone === ckZone; })) ckZone = d.zones[0].zone;
@@ -4133,7 +4219,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     var notes = d.notes.filter(function (n) { return n.zone === z.zone; });
     html += '<div class="card"><div class="jnHead"><b class="jnDate" style="font-size:16px">특이사항 · 이달</b><button class="jnBtn y" id="ckNoteAdd">+ 적기</button></div>' +
       (notes.length ? notes.map(function (n) {
-        return '<div class="jnRes" data-n="' + esc(n.id) + '"><div class="d">' + esc(jnDayTxt(n.date)) + ' · ' + esc(n.by) + (n.floor ? ' · ' + esc(n.floor) : '') + (n.place ? ' ' + esc(n.place) : '') + '</div>' + esc(n.text) +
+        return '<div class="jnRes' + (n.pend ? ' pend' : '') + '" data-n="' + esc(n.id) + '"><div class="d">' + esc(jnDayTxt(n.date)) + ' · ' + esc(n.by) + (n.floor ? ' · ' + esc(n.floor) : '') + (n.place ? ' ' + esc(n.place) : '') + '</div>' + esc(n.text) +
           (n.result ? '<div class="small" style="color:var(--green)">→ ' + esc(n.result) + (n.fixer ? ' (' + esc(n.fixer) + ')' : '') + '</div>' : '<div class="small" style="color:var(--red)">조치 전</div>') + '</div>';
       }).join('') : '<div class="muted">이달 특이사항이 없어요</div>') + '</div>';
     $('ckBody').innerHTML = html;
@@ -4155,10 +4241,16 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     $('ckAllO').onclick = function () { var dr = ckDraft[z.zone] = ckDraft[z.zone] || {}, cr = ckRes(z); z.dueIds.forEach(function (id) { if (!cr[id]) dr[id] = 'O'; }); renderCheck(); };
     $('ckAllT').onclick = function () { ckAll = !ckAll; renderCheck(); };
     $('ckSave').onclick = function () {
-      if (ckBusy) return; ckBusy = true; this.disabled = true;
-      var res = ckRes(z), btn = this;
-      call('apiCheckSave', token, d.date, z.zone, res).then(function (nd) { ck = nd; delete ckDraft[z.zone]; renderCheck(); toast('저장했어요'); })
-        .catch(function (e) { $('ckErr').textContent = e.message; btn.disabled = false; }).then(function () { ckBusy = false; });
+      var res = ckRes(z), sent = ckDraft[z.zone] || {}, nk = me ? me.nick : '';
+      delete ckDraft[z.zone];
+      optRun(ckSt, { date: d.date, apply: function (x) { x.zones.forEach(function (y) { if (y.zone === z.zone) { y.res = res; y.by = nk; y.at = '저장 중'; } }); },
+        send: function () { return call('apiCheckSave', token, d.date, z.zone, res); },
+        keep: function () { // 못 보낸 표시를 「저장 전」으로 되돌림. 그 뒤에 새로 누른 표시가 있으면 새것이 우선
+          var here = ck && ck.date === d.date, all = here ? ckDraft : ((drGet('c|' + d.date) || {}).v || {}), t = all[z.zone] = all[z.zone] || {};
+          Object.keys(sent).forEach(function (id) { if (!(id in t)) t[id] = sent[id]; });
+          drPut('c|' + d.date, { v: all });
+        }, ok: function () { toast('저장했어요'); },
+        fail: function (e) { toast(z.zone + ' 점검 저장 실패 · 표시한 내용은 남아 있습니다. ' + e.message); } });
     };
     $('ckMonth').onclick = function () { ckMonthOpen(z.zone, d.date.slice(0, 7)); };
     // 12/22 해성: 원본 점검표 파일은 매일 밤 자동으로 채워지고, 급할 때 관리자가 바로 반영 (Check.gs v0.9.8)
@@ -4185,10 +4277,11 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     document.querySelectorAll('#ckBody .jnRes[data-n]').forEach(function (el) { el.onclick = function () { ckNoteOpen(d.notes.filter(function (n) { return n.id === el.dataset.n; })[0]); }; });
   }
   /** 특이사항 창: 기존 순번 표 칸 그대로 */
-  function ckNoteOpen(n, text) {
-    var d = ck;
+  function ckNoteOpen(n, text, re) {
+    if (n && n.pend) { toast('저장 중입니다. 잠시 후 다시 눌러 주세요.'); return; }
+    var d = re ? re.day : ck, zone = n ? n.zone : re ? re.zone : ckZone; // re: 저장 실패로 다시 열 때
     var f = function (id, label, v, ph) { return '<label for="' + id + '">' + label + '</label><input class="in" id="' + id + '" value="' + esc(v || '') + '" placeholder="' + esc(ph || '') + '">'; };
-    var pn = jnPanel('<h3>특이사항 · ' + esc(n ? n.zone : ckZone) + ' · ' + esc(jnDayTxt(n ? n.date : d.date)) + '</h3>' +
+    var pn = jnPanel('<h3>특이사항 · ' + esc(zone) + ' · ' + esc(jnDayTxt(n ? n.date : d.date)) + '</h3>' +
       '<div class="fRow"><div>' + f('ckFl', '층', n && n.floor, '예: A동 7층') + '</div><div>' + f('ckPl', '위치', n && n.place, '예: F호기 앞') + '</div></div>' +
       '<label for="ckTx">내용</label><textarea class="in" id="ckTx">' + esc(ckSp(n ? n.text : text)) + '</textarea>' +
       '<div class="fRow"><div>' + f('ckFx', '조치자', n && n.fixer) + '</div><div>' + f('ckRs', '조치결과', n && n.result, '예: 12/22 조치완료') + '</div></div>' +
@@ -4199,22 +4292,35 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     ckSpace(pn); pn.querySelectorAll('input.in').forEach(function (x) { x.value = ckSp(x.value); });
     if ($('ckNX')) $('ckNX').onclick = jnClose;
     var CKF = { x: 'ckTx', fl: 'ckFl', pl: 'ckPl', fx: 'ckFx', rs: 'ckRs', mm: 'ckMm' };
-    var ckDr = panelDraft(pn, 'n|' + d.date + '|' + (n ? n.id : ckZone + '|' + (text || '')), !!n, function () {
+    var ckDr = panelDraft(pn, 'n|' + d.date + '|' + (n ? n.id : zone + '|' + (text || '')), !!n, function () {
       var v = {}; Object.keys(CKF).forEach(function (k) { v[k] = $(CKF[k]).value; }); return v;
     }, function (v) { Object.keys(CKF).forEach(function (k) { $(CKF[k]).value = v[k]; }); });
-    var send = function (o, btn) {
-      if (ckBusy) return; ckBusy = true; btn.disabled = true;
-      call('apiCheckNote', token, o).then(function (nd) { ckDr(); var keep = ckDraft; ck = nd; ckDraft = keep; jnClose(); renderCheck(); toast(o.del ? '지웠어요' : '저장했어요'); })
-        .catch(function (e) { $('ckNErr').textContent = e.message; btn.disabled = false; }).then(function () { ckBusy = false; });
+    var send = function (o) {
+      var dr = ckDr(), tmp = 'tmp' + Date.now(), nk = me ? me.nick : '';
+      jnClose();
+      optRun(ckSt, { date: d.date, apply: function (x) {
+        if (o.del) { x.notes = x.notes.filter(function (q) { return q.id !== o.id; }); return; }
+        var y = o.id ? x.notes.filter(function (q) { return q.id === o.id; })[0] : null;
+        if (o.id && !y) return;
+        if (!y) { y = { id: tmp, date: d.date, zone: zone, by: nk }; x.notes.push(y); }
+        ['floor', 'place', 'text', 'fixer', 'result', 'memo'].forEach(function (k) { y[k] = o[k]; }); y.pend = true;
+      }, send: function () { return call('apiCheckNote', token, o); },
+        keep: o.del ? null : function () { drPut(dr.key, { base: dr.base, v: dr.v }); },
+        ok: function () { if (this.kept) drDel(dr.key); toast(o.del ? '지웠어요' : '저장했어요'); },
+        fail: function (e) {
+          if (o.del) { toast('지우기 실패: ' + e.message); return; }
+          toast('특이사항 저장 실패 · 적은 내용은 보관했습니다.');
+          optReopen(function () { ckNoteOpen(n, text, { day: d, zone: zone }); $('ckNErr').textContent = '저장 실패: ' + e.message; });
+        } });
     };
     $('ckNSave').onclick = function () {
-      var o = { id: n ? n.id : '', date: d.date, zone: n ? n.zone : ckZone, floor: $('ckFl').value, place: ckSp($('ckPl').value), text: ckSp($('ckTx').value), fixer: $('ckFx').value, result: ckSp($('ckRs').value), memo: ckSp($('ckMm').value) };
+      var o = { id: n ? n.id : '', date: d.date, zone: zone, floor: $('ckFl').value, place: ckSp($('ckPl').value), text: ckSp($('ckTx').value), fixer: $('ckFx').value, result: ckSp($('ckRs').value), memo: ckSp($('ckMm').value) };
       if (!o.text.trim()) { $('ckNErr').textContent = '내용을 적어 주세요.'; return; }
-      send(o, this);
+      send(o);
     };
     if ($('ckNDel')) $('ckNDel').onclick = function () {
       if (this.dataset.sure !== '1') { this.dataset.sure = '1'; this.textContent = '한 번 더 누르면 지워요'; return; }
-      send({ id: n.id, del: true }, this);
+      send({ id: n.id, del: true });
     };
   }
   /** 이달 표: 기존 점검표처럼 항목 × 날짜 */
@@ -4465,9 +4571,16 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   var dc = null, dcSel = { cat: '', sub: '' }, dcPick = '', dcShowOld = false, DC_FAV = 'fa_docfav';
   function dcFav() { try { return JSON.parse(localStorage.getItem(DC_FAV) || '{}'); } catch (e) { return {}; } }
   function dcFavSet(id) { var f = dcFav(); if (f[id]) delete f[id]; else f[id] = 1; try { localStorage.setItem(DC_FAV, JSON.stringify(f)); } catch (e) {} }
+  var dcGet = null;
+  function docsGet() {
+    if (dcGet) return dcGet;
+    var end = function () { dcGet = null; };
+    dcGet = call('apiDocsList', token).then(function (d) { return dc || (dc = d); }); dcGet.then(end, end);
+    return dcGet;
+  }
   function loadDocs() {
     if (dc) { renderDocs(); return; }
-    call('apiDocsList', token).then(function (d) { dc = d; renderDocs(); })
+    docsGet().then(function () { renderDocs(); })
       .catch(function (e) { $('dcList').innerHTML = '<div class="card"><div class="muted" style="margin-bottom:10px">' + esc(offMsg(e) ? OFF_TXT : e.message) + '</div><a class="chip" href="' + esc(oldLink()) + '" target="_blank">기존 앱 열기</a></div>'; });
   }
   $('dcQ').addEventListener('input', function () { if (dc) renderDocs(); });
