@@ -4061,9 +4061,8 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     var time = e ? (e.time || '08') : (pre.time || (d.date === d.today ? nowH : '09')), end = e ? (e.end || time) : time, sel = {};
     (e ? e.ids : (pre.ids || [d.me.id])).forEach(function (id) { sel[id] = 1; });
     var pn = jnPanel('<h3>' + (e ? '일지 수정' : '일지 작성') + ' · ' + esc(jnDayTxt(d.date)) + '</h3>' +
-      '<label for="jnTime">시간대</label><div class="jnRange"><select class="in" id="jnTime">' +
-      d.hours.map(function (h) { return '<option value="' + h + '"' + (h === time ? ' selected' : '') + '>' + jnHH(Number(h)) + '</option>'; }).join('') + '</select><span>~</span>' +
-      '<select class="in" id="jnEnd" aria-label="끝 시간대">' + d.hours.map(function (h) { return '<option value="' + h + '"' + (h === end ? ' selected' : '') + '>' + jnHH(Number(h) + 1) + '</option>'; }).join('') + '</select></div>' +
+      '<label for="jnTime">시간대</label><div class="jnRange"><select class="in" id="jnTime"></select><span>~</span>' +
+      '<select class="in" id="jnEnd" aria-label="끝 시간대"></select></div>' +
       '<label for="jnText">업무 내용</label><select class="in" id="jnPreset" aria-label="자주 쓰는 업무"><option value="">직접 입력</option>' +
       JN_PRESETS.map(function (z) { return '<option>' + esc(z) + '</option>'; }).join('') + '</select>' +
       '<textarea class="in" id="jnText" maxlength="' + (d.textMax || 500) + '" placeholder="예: A동 4층 회의실 조명 교체 완료">' + esc(e ? e.text : '') + '</textarea>' +
@@ -4079,8 +4078,28 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     };
     pn.querySelectorAll('.jnWho button').forEach(function (b) { b.onclick = function () { b.classList.toggle('on'); pplNote(); }; });
     pplNote();
-    $('jnTime').onchange = function () { if ($('jnEnd').value < this.value) $('jnEnd').value = this.value; };
-    $('jnEnd').onchange = function () { if (this.value < $('jnTime').value) $('jnTime').value = this.value; };
+    // 12/23 해성: 시간 목록은 평소 08:00~20:00만(표에서 펼친 시간대 포함). 맨 아래 「다른 시간 보기」를 고르면 전체. 이미 고른 시간은 범위 밖이어도 목록에 남김
+    var hAll = false, hKeep = {}, hCur = {};
+    var setHours = function (t, en) {
+      hCur = { t: t, en: en }; hKeep[t] = hKeep[en] = 1;
+      var hs = d.hours.filter(function (h) { var n = Number(h); return hAll || hKeep[h] || (n >= JN_FROM && n <= JN_TO) || (jnEarly && n < JN_FROM) || (jnLate && n > JN_TO); });
+      [['jnTime', 0, t], ['jnEnd', 1, en]].forEach(function (x) {
+        $(x[0]).innerHTML = hs.map(function (h) { return '<option value="' + h + '">' + jnHH(Number(h) + x[1]) + '</option>'; }).join('') + (hs.length < d.hours.length ? '<option value="more">다른 시간 보기</option>' : '');
+        $(x[0]).value = x[2];
+      });
+    };
+    var hourPick = function (sel, isEnd) {
+      if (sel.value === 'more') {
+        hAll = true; setHours(hCur.t, hCur.en);
+        try { sel.showPicker(); } catch (er) {} // 되는 브라우저는 전체 목록을 바로 다시 엶
+        return;
+      }
+      var v = sel.value;
+      if (isEnd) setHours(v < hCur.t ? v : hCur.t, v); else setHours(v, hCur.en < v ? v : hCur.en);
+    };
+    setHours(time, end);
+    $('jnTime').onchange = function () { hourPick(this, false); };
+    $('jnEnd').onchange = function () { hourPick(this, true); };
     $('jnPreset').onchange = function () { if (this.value) { var t = $('jnText'); t.value = this.value + (/\/$/.test(this.value) ? ' ' : ''); t.focus(); t.setSelectionRange(t.value.length, t.value.length); } };
     clrWrap($('jnText'), 'clrTa', '업무 내용 지우기');
     $('jnText').addEventListener('input', function () { if (!this.value) $('jnPreset').value = ''; }); // 비우면 고른 점검도 「직접 입력」으로
@@ -4088,7 +4107,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     var jnDr = panelDraft(pn, 'j|' + d.date + '|' + (e ? e.id : (pre.time || '') + '|' + (pre.ids || [d.me.id]).join(',')), !!e, function () {
       return { x: $('jnText').value, t: $('jnTime').value, en: $('jnEnd').value, ids: Array.prototype.map.call(pn.querySelectorAll('.jnWho button.on'), function (b) { return b.dataset.id; }) };
     }, function (v) {
-      $('jnText').value = v.x; $('jnTime').value = v.t; $('jnEnd').value = v.en;
+      $('jnText').value = v.x; setHours(v.t, v.en);
       pn.querySelectorAll('.jnWho button').forEach(function (b) { b.classList.toggle('on', v.ids.indexOf(b.dataset.id) >= 0); }); pplNote();
     });
     setTimeout(function () { var t = $('jnText'); if (t) t.focus(); }, 50);
