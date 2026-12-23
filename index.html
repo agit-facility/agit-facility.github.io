@@ -290,14 +290,15 @@
   .lvcal .dc .n { display: block; font-weight: 700; font-size: 12px; }
   .lvcal .dc.sun .n, .lvcal .dc.hol .n { color: var(--red); }
   .lvcal .dc.sat .n { color: var(--blue); }
-  .lvcal .dc.today .n { display: inline-grid; place-items: center; min-width: 21px; height: 21px; border-radius: 50%; background: #fff1a3; color: var(--ink); }
-  .lvcal .dc.lvw { background: #fde8e5; } /* 휴가가 많은 날: 옅은 빨강 */
+  .lvcal .dc.today .n { display: inline-grid; place-items: center; min-width: 21px; height: 21px; border-radius: 50%; background: var(--ink); color: #fff; } /* 12/23 해성: 오늘은 검정 동그라미. 달력에서 가장 진한 표시 */
+  .lvcal .dc.lvw .cnt { background: #b10202; color: #fff; }
+  .lvcal .dc .nm.vn { color: #b10202; font-weight: 700; font-size: 11px; } /* 휴가가 많은 날: 칸을 칠하지 않고 「휴가 3」 배지 */
   .lvcal .dc.sel { background: var(--blue-soft); border-color: #8eb6f7; }
   .lvcal .dc .nm { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
   .lvcal .dc .nm.pend { color: var(--sub); text-decoration: underline dotted; }
   .lvcal .dc .nm.hn { color: var(--red); font-weight: 600; font-size: 11px; } /* 12/21 17번: 웹·앱 같은 글씨 */
   .lvcal .dc .pt { display: block; font-weight: 700; font-size: 10px; margin-top: 2px; }
-  .lvcal .dc .cnt { display: inline-block; background: var(--ink); color: #fff; border-radius: 999px; padding: 0 5px; font-size: 10px; margin-top: 2px; }
+  .lvcal .dc .cnt { display: inline-block; background: #e4e7ec; color: var(--ink); border-radius: 999px; padding: 0 5px; font-size: 10px; margin-top: 2px; }
   .lvhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .lvnote { background: #fff1c9; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin: 6px 0; }
   .lvnote.info { background: #eef3fd; }
@@ -586,6 +587,7 @@
     #lvCgrid .dc { min-height: 45px; text-align: center; }
     #lvCgrid .nm.hn { font-size: 9px; }
     #lvCgrid .nm.rc { font-size: 9px; }
+    #lvCgrid .nm.vn { font-size: 10px; line-height: 1.3; }
     #lvCgrid .calLines { display: none; }
     .toast { bottom: 90px; }
   }
@@ -642,10 +644,9 @@ table.jnT tr.jnLine .jnE { background: transparent; border-radius: 0; margin: 0;
 @media (min-width: 900px) {
   .lvcal .dc .dh { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
   .lvcal .dc .dh .n { flex: none; }
+  .lvcal .dc .dh .nm.vn { display: inline; flex: none; overflow: visible; margin-left: 3px; }
   .lvcal .dc .dh .nm.hn, .lvcal .dc .dh .nm.rc { display: inline; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
-.lvwKey { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
-.lvwEx { display: inline-block; width: 22px; height: 14px; background: #fde8e5; border: 1px solid #f3c6c0; border-radius: 4px; }
 .lvCalMain { min-width: 0; } .lvCalMain > .card:first-child { margin: 0 !important; }
 .jnFold { display: flex; gap: 6px; justify-content: flex-end; margin-bottom: 6px; }
 table.jnT { table-layout: fixed; width: 100%; }
@@ -2297,12 +2298,14 @@ table.jnT tr.jnBarRow td.bwh, table.jnT tr.jnBarRow td.boh { background: #b6d7a8
       if (dow === 0) cls.push('sun'); if (dow === 6) cls.push('sat');
       if (lv.holidays[d]) cls.push('hol');
       if (d === lv.today) cls.push('today');
-      if (cnt >= lv.warnAt && (mode === 'req' || lvFlt.vac)) cls.push('lvw');
+      var many = cnt >= lv.warnAt && (mode === 'req' || lvFlt.vac);
+      if (many) cls.push('lvw');
       if (mode === 'req' && lvSel[d]) cls.push('sel');
       if (mode === 'cal' && d === lvCalPick) cls.push('sel');
       // 공휴일·리커버리 데이: 웹은 날짜 옆, 모바일은 날짜 밑
       var inner = '<span class="dh"><span class="n">' + dd + '</span>' + (lv.holidays[d] ? '<span class="nm hn">' + esc(lv.holidays[d]) + '</span>' : '') +
-        (isRec(d) ? '<span class="nm rc">리커버리 데이</span>' : '') + '</span>';
+        (isRec(d) ? '<span class="nm rc">리커버리 데이</span>' : '') +
+        (many && mode === 'cal' ? '<span class="nm vn">휴가 ' + cnt + '</span>' : '') + '</span>';
       if (isRec(d)) cls.push('rec');
       if (mode === 'req') {
         if (lvSel[d]) inner += '<span class="pt">' + esc(lvSel[d]) + '</span>';
@@ -2334,7 +2337,7 @@ table.jnT tr.jnBarRow td.bwh, table.jnT tr.jnBarRow td.boh { background: #b6d7a8
           marks.map(function (color) { return '<i style="--mark:' + color + '"></i>'; }).join('') +
           (total > 1 ? '<small>' + total + '</small>' : '') + '</span>';
         h += '<button type="button" class="' + cls.join(' ') + '" data-d="' + d + '" aria-label="' +
-          esc(md(d) + (lv.holidays[d] ? ' ' + lv.holidays[d] : '') + (isRec(d) ? ' 리커버리 데이' : '') + (total ? ' 일정 ' + total + '건' : '')) +
+          esc(md(d) + (lv.holidays[d] ? ' ' + lv.holidays[d] : '') + (isRec(d) ? ' 리커버리 데이' : '') + (many ? ' 휴가 ' + cnt + '명' : '') + (total ? ' 일정 ' + total + '건' : '')) +
           '" aria-pressed="' + (d === lvCalPick) + '"' + (d === lv.today ? ' aria-current="date"' : '') + '>' + inner + '</button>';
         continue;
       }
@@ -2941,8 +2944,7 @@ table.jnT tr.jnBarRow td.bwh, table.jnT tr.jnBarRow td.boh { background: #b6d7a8
       (wkOff ? '' : '<button data-f="wk"' + (lvFlt.wk ? ' class="on"' : '') + '><i class="b" style="background:#2f6fe4"></i>근무</button>') +
       (scOff ? '' : '<button data-f="sch"' + (lvFlt.sch ? ' class="on"' : '') + '><i class="b" style="background:#8a63e8"></i>일정</button>') + '</div>' +
       '<div class="lvcal" id="lvCgrid">' + monthGrid(lvCalMonth, 'cal') + '</div>' +
-      '<div class="calkey"><span style="--c:#b10202">휴가</span><span style="--c:#2f6fe4">주말 근무</span><span style="--c:#f2b800">출근 변경</span><span class="dot">파견</span><span style="--c:#8a63e8">예정 업무</span></div>' +
-      '<div class="small lvwKey"><span class="lvwEx" aria-hidden="true"></span>휴가 ' + lv.warnAt + '명 이상인 날</div></div>' +
+      '<div class="calkey"><span style="--c:#b10202">휴가</span><span style="--c:#2f6fe4">주말 근무</span><span style="--c:#f2b800">출근 변경</span><span class="dot">파견</span><span style="--c:#8a63e8">예정 업무</span></div></div>' +
       '<div class="card" id="lvNote" style="margin-top:12px"></div></div>' +
       '<div class="card" id="lvCday"></div></div>' +
       '<div class="lvDim hide" id="lvCdim"></div>';
