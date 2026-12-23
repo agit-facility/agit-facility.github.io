@@ -486,7 +486,11 @@
   .clrBox input { width: 100%; padding-right: 44px; }
   .clrBox input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
   .clrBox input:placeholder-shown + .clrX { display: none; }
+  .clrTa { position: relative; display: block; }
+  .clrTa textarea { display: block; padding-right: 44px; }
+  .clrTa textarea:placeholder-shown + .clrX { display: none; }
   .clrX { position: absolute; right: 0; top: 0; bottom: 0; width: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; }
+  .clrTa .clrX { bottom: auto; height: 44px; }
   .clrX svg { width: 20px; height: 20px; }
   .drNote { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff8d6; border-radius: 10px; padding: 8px 10px; font-size: 13px; margin-bottom: 8px; }
   @media (prefers-reduced-motion: reduce) { .reBtn.on .svi { animation: none; opacity: .4; } }
@@ -1605,11 +1609,11 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
 
   // ===== 기본 편의 기능 (12/23) =====
-  /** 검색창 지우기(×): 글자가 있을 때만 보임(CSS placeholder-shown) */
-  function clrWrap(inp) {
+  /** 입력칸 지우기(×): 글자가 있을 때만 보임(CSS placeholder-shown). 검색창이 아닌 칸은 cls를 따로 줌 (clrBox는 「작성 중」 판단에서 빠지므로) */
+  function clrWrap(inp, cls, label) {
     var box = document.createElement('span'), b = document.createElement('button');
-    box.className = 'clrBox'; box.style.cssText = inp.style.cssText; inp.style.cssText = '';
-    b.type = 'button'; b.className = 'clrX'; b.setAttribute('aria-label', '검색어 지우기');
+    box.className = cls || 'clrBox'; box.style.cssText = inp.style.cssText; inp.style.cssText = '';
+    b.type = 'button'; b.className = 'clrX'; b.setAttribute('aria-label', label || '검색어 지우기');
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#aeb4bd"/><path d="m8.5 8.5 7 7m0-7-7 7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
     inp.parentNode.insertBefore(box, inp); box.appendChild(inp); box.appendChild(b);
     b.onclick = function () { inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); };
@@ -3858,6 +3862,8 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     $('jnTime').onchange = function () { if ($('jnEnd').value < this.value) $('jnEnd').value = this.value; };
     $('jnEnd').onchange = function () { if (this.value < $('jnTime').value) $('jnTime').value = this.value; };
     $('jnPreset').onchange = function () { if (this.value) { var t = $('jnText'); t.value = this.value + (/\/$/.test(this.value) ? ' ' : ''); t.focus(); t.setSelectionRange(t.value.length, t.value.length); } };
+    clrWrap($('jnText'), 'clrTa', '업무 내용 지우기');
+    $('jnText').addEventListener('input', function () { if (!this.value) $('jnPreset').value = ''; }); // 비우면 고른 점검도 「직접 입력」으로
     if ($('jnX')) $('jnX').onclick = jnClose;
     var jnDr = panelDraft(pn, 'j|' + d.date + '|' + (e ? e.id : (pre.time || '') + '|' + (pre.ids || [d.me.id]).join(',')), !!e, function () {
       return { x: $('jnText').value, t: $('jnTime').value, en: $('jnEnd').value, ids: Array.prototype.map.call(pn.querySelectorAll('.jnWho button.on'), function (b) { return b.dataset.id; }) };
