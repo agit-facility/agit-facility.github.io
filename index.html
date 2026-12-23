@@ -612,7 +612,6 @@
 table.jnT th { text-align: center; vertical-align: middle; font-size: 12px; }
 table.jnT td.who { vertical-align: middle; text-align: center; }
 .stats .stat { text-align: center; }
-.ckMore { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 6px; }
 .ckMoreM { display: flex; align-items: center; gap: 8px; } .ckMoreM.hide { display: none; }
 #ckMoreB { padding: 2px 10px; color: var(--sub); }
 /* 오늘 예정 업무: 날짜·시간은 작게 업무 위로, 업무는 넓게 한 줄 */
@@ -667,15 +666,7 @@ table.jnT th { vertical-align: middle; }
 table.jnT td.who { vertical-align: middle; }
 table.jnT td.c { vertical-align: top; height: 48px; }
 /* ===== 일지 · 시설 점검 (v0.9.7) ===== */
-.ckZones button.done { margin: 0; }
-.ckZones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.ckZoneSel { display: none; margin-top: 10px; }
-@media (max-width: 899px) { .ckZones { display: none; } .ckZoneSel { display: block; } }
-.ckZones button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 11px; font-size: 13px; cursor: pointer; }
-.ckZones button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
-.ckZones button.done:not(.on) { border-color: #6aa84f; }
-.ckZones .n { font-size: 11px; opacity: .75; } .ckZones .xn { font-size: 11px; color: var(--red); font-weight: 700; }
-.ckZones button.on .xn { color: #ffb4ae; }
+.ckZoneSel { margin-top: 10px; }
 .ckSect { font-size: 12px; font-weight: 700; color: var(--sub); margin: 12px 0 4px; }
 .ckRow { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .ckTx { flex: 1; font-size: 15px; line-height: 1.4; }
@@ -691,6 +682,46 @@ table.ckM td { text-align: center; min-width: 26px; padding: 4px 2px; }
 table.jnT.ckM th.who, table.jnT.ckM td.who { text-align: left; width: 280px; min-width: 280px; white-space: normal; word-break: keep-all; line-height: 1.4; }
 table.ckM th:not(.who) { padding: 6px 2px; min-width: 26px; }
 table.ckM th.we { color: var(--red); } table.ckM td.mo { color: var(--green); font-weight: 700; } table.ckM td.mx { color: #fff; background: var(--red); font-weight: 700; }
+/* 12/23 해성 확정: PC 시설 점검 = 왼쪽 구역 목록 + 이번 주 표 (휴대폰은 오늘 항목만, 그대로) */
+#ckOfc:empty { display: none; }
+.cwH { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.cwH .jnDate { font-size: 18px; font-weight: 700; } .cwH .s { font-size: 13px; color: var(--sub); }
+.cwH .ofc { margin-left: auto; } .cwH .ofc span, .cwH .ofc b { font-size: 14px; } .cwH .ofc span { color: var(--sub); }
+.cwH .jnBtn, .cwC .jnBtn { min-width: 36px; height: 36px; font-size: 14px; padding: 0 12px; }
+.cwH .jnBtn:disabled, .cwC .jnBtn:disabled { opacity: .4; cursor: default; }
+a.jnBtn { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }
+.cwG { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 14px; align-items: start; }
+.cwG .card { margin: 0; } .cwC + .cwC { margin-top: 14px !important; }
+.cwZ { padding: 8px !important; }
+.cwZ .t { display: flex; justify-content: space-between; font-size: 12px; color: var(--sub); padding: 6px 10px 8px; }
+.cwZ button { display: flex; align-items: center; width: 100%; min-height: 37px; border: 0; background: none; border-radius: 8px; padding: 4px 10px; font-size: 14px; text-align: left; word-break: keep-all; }
+.cwZ button:hover { background: var(--bg); } .cwZ button.on { background: var(--blue-soft); color: var(--blue); font-weight: 700; }
+.cwZ .n { margin-left: auto; padding-left: 6px; font-size: 12px; color: var(--sub); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cwZ .on .n { color: var(--blue); } .cwZ .n.fin { color: var(--green); font-weight: 700; }
+.cwZ .xn { margin-left: 6px; font-size: 12px; font-weight: 700; color: var(--red); }
+.cwT { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+.cwT col.cy { width: 64px; } .cwT col.dy { width: 62px; } .cwT col.now { width: 112px; }
+.cwT th { height: 36px; padding: 0 10px; font-size: 12px; font-weight: 600; color: var(--sub); background: #fafbfc; text-align: left; border-bottom: 1px solid var(--line); }
+.cwT td { height: 42px; padding: 4px 10px; border-bottom: 1px solid #eef0f3; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+.cwT tr.sec td { height: 30px; padding-top: 10px; font-size: 12px; font-weight: 700; color: var(--sub); }
+.cwT .d { text-align: center; padding-left: 2px; padding-right: 2px; }
+.cwT th.d button { width: 100%; min-height: 34px; border: 0; background: none; padding: 0; font-size: 12px; font-weight: 600; color: inherit; } .cwT th.d button:hover { text-decoration: underline; }
+.cwT th.hol { color: var(--red); } .cwT td.off { background: #f7f8f9; } .cwT td.cwW { color: #b5b9c0; }
+.cwT td.o { color: var(--green); font-weight: 700; } .cwT td.x { color: var(--red); font-weight: 700; }
+.cwT .now { background: #fffbe3; } .cwT th.now { background: #fff3a8; color: var(--ink); font-weight: 700; }
+.cwT .ckSw { gap: 5px; } .cwT .ckOX { width: 36px; height: 30px; border-radius: 7px; border-width: 1px; font-size: 14px; color: #8a9099; }
+.cwT .ckOX.on { color: #fff; }
+.cwT .ckSw.opt { opacity: .35; } .cwT tr:hover .ckSw.opt, .cwT .ckSw.opt:focus-within { opacity: 1; }
+.cwT .ckNoteIn { padding: 2px 0 0; font-weight: 400; text-align: left; }
+.cwF { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; } .cwF .s { margin-right: auto; font-size: 13px; color: var(--sub); }
+.cwF .jnBtn.go { background: var(--y); border-color: var(--y); font-weight: 700; }
+.cwN tr[data-n] { cursor: pointer; } .cwN tr[data-n]:hover td { background: var(--bg); } .cwN tr.pend { opacity: .5; }
+.cwN col.a { width: 74px; } .cwN col.b { width: 130px; } .cwN col.c { width: 76px; } .cwN col.e { width: 190px; }
+@media (max-width: 1199px) {
+  .cwG { grid-template-columns: 168px minmax(0, 1fr); gap: 10px; }
+  .cwT col.cy { width: 52px; } .cwT col.dy { width: 40px; } .cwT col.now { width: 86px; } .cwT th, .cwT td { padding-left: 5px; padding-right: 5px; }
+  .cwT .ckSw { gap: 3px; } .cwN col.a { width: 50px; } .cwN col.b { width: 84px; } .cwN col.c { width: 50px; } .cwN col.e { width: 110px; }
+}
 /* ===== 일지 · 일일 업무 (v0.9.5) ===== */
 .jnHead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .jnHead .jnDate { font-size: 17px; font-weight: 700; margin-right: auto; }
@@ -2334,7 +2365,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   function applyCalX() { if (!lv || !calX) return; Object.keys(calX.holidays || {}).forEach(function (k) { lv.holidays[k] = calX.holidays[k]; }); }
   function loadCalExtra() {
     if (calX) return;
-    call('apiCalExtra', token).then(function (x) { calX = x; applyCalX(); calRefresh(); }).catch(function () {});
+    call('apiCalExtra', token).then(function (x) { calX = x; applyCalX(); calRefresh(); if (ck && ckPc() && curTab() === 'tCal' && calView === 'check') renderCheck(); }).catch(function () {});
   }
   function isRec(d) { return !!(calX && calX.recovery && calX.recovery.indexOf(d) >= 0); }
   function lastFri(ym) { var d = dAdd(ymAdd(ym, 1) + '-01', -1); while (dObj(d).getUTCDay() !== 5) d = dAdd(d, -1); return d; }
@@ -2881,6 +2912,11 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     var checks = (scInfo && scInfo.checks) || [], day = ckDate || (scInfo && scInfo.today) || '';
     var dow = day ? dObj(day).getUTCDay() : 0, t = dow >= 1 && dow <= 5 ? checks[dow - 1] : '';
     var rest = ck && ck.date === day && ck.due && !Object.keys(ck.due).length; // 쉬는 날
+    if ($('ckOfcT')) { // PC: 날짜 줄 안에 한 줄로
+      $('ckOfc').innerHTML = '';
+      $('ckOfcT').innerHTML = t && !rest ? '<span>오피스 점검</span> <b>' + esc(ofcTxt(t)) + '</b>' : '';
+      return;
+    }
     $('ckOfc').innerHTML = t && !rest ? '<div class="card"><div class="ofcLine"><span>' + '일월화수목금토'.charAt(dow) + '요일 오피스 점검</span><b>' + esc(ofcTxt(t)) + '</b></div></div>' : '';
   }
   function loadSched() {
@@ -3833,7 +3869,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   function daySt() { return { cache: {}, busy: {}, seq: 0, ops: [], tail: Promise.resolve(), wrote: {}, wn: 0 }; }
   function dayClear() {
     [jnSt, ckSt].forEach(function (st) { st.cache = {}; st.busy = {}; st.ops = []; st.wrote = {}; st.seq++; });
-    jn = null; ck = null; ckDraft = {}; optFails = [];
+    jn = null; ck = null; ckDraft = {}; ckWkAt = {}; ckWkBad = {}; optFails = [];
   }
   function dayPreload() {
     if (document.querySelector('#nav button[data-t="tCal"]:not(.menuOff)')) {
@@ -4170,6 +4206,88 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       wait: function (k) { fastWait('ckBody', k); renderOfc(); },
       show: function (d, again) { if (!(again && ck && ck.date === d.date)) ckDraft = ckDraftGet(d); ck = d; ckDate = d.date; $('ckBody').classList.remove('fastWait'); renderCheck(); },
       fail: ckFail });
+    ckWeekGet(ckDate || kDay());
+  }
+  // ----- PC: 이번 주 표 (12/23 해성 확정: 휴대폰은 오늘, PC는 이번 주) -----
+  var ckMq = window.matchMedia('(min-width: 900px)'), ckWkAt = {}, ckWkBad = {};
+  function ckPc() { return ckMq.matches; }
+  /** 그 날짜가 든 주의 월~금. 토·일을 보고 있으면 그날도 끝에 붙임 */
+  function ckWeekDays(date) {
+    var w = dObj(date).getUTCDay(), mon = jnAdd(date, -((w + 6) % 7)), a = [0, 1, 2, 3, 4].map(function (i) { return jnAdd(mon, i); });
+    if (w === 0 || w === 6) a.push(date);
+    return a;
+  }
+  /** 같은 주의 다른 날 기록을 받아 표를 채움. 하루치에 모든 구역이 들어 있어 구역을 바꿀 때는 다시 받지 않음 */
+  function ckWeekGet(date) {
+    if (!ckPc()) return;
+    var now = Date.now(), today = kDay(), ss = token, chg = false;
+    var need = ckWeekDays(date).filter(function (k) { return k !== date && k <= today && !(ckSt.cache[k] && now - (ckWkAt[k] || 0) < 300000); });
+    if (!need.length) return;
+    Promise.all(need.map(function (k) {
+      var was = JSON.stringify(ckSt.cache[k] || null);
+      return dayGet(ckSt, 'apiCheckDay', k).then(function (d) { ckWkAt[k] = now; if (ckWkBad[k] || JSON.stringify(d) !== was) chg = true; delete ckWkBad[k]; },
+        function () { if (!ckSt.cache[k]) { ckWkBad[k] = 1; chg = true; } });
+    })).then(function () {
+      if (chg && ss === token && ck && ckPc() && ckWeekDays(ck.date).indexOf(need[0]) >= 0) renderCheck();
+    });
+  }
+  if (ckMq.addEventListener) ckMq.addEventListener('change', function () { if (ck) { renderCheck(); ckWeekGet(ck.date); } });
+  /** 저장한 뒤 넘어갈 구역: 목록 순서로 아직 할 항목이 남은 다음 구역 */
+  function ckNext(d, zone) {
+    var i = d.zones.map(function (x) { return x.zone; }).indexOf(zone);
+    return d.zones.slice(i + 1).concat(d.zones.slice(0, i)).filter(function (x) { var c = ckCount(x); return c.done < c.total; })[0];
+  }
+  function ckPcHtml(d, z, r, fileUrl, dueTxt) {
+    var hol = (lv && lv.holidays) || (calX && calX.holidays) || {}, tot = 0, fin = 0, sect = '', nx = ckNext(d, z.zone), dirty = Object.keys(ckDraft[z.zone] || {}).length;
+    d.zones.forEach(function (x) { var c = ckCount(x); tot += c.total; fin += c.done; });
+    var days = ckWeekDays(d.date).map(function (k) {
+      var o = k === d.date ? d : ckSt.cache[k] ? optView(ckSt, ckSt.cache[k]) : null;
+      var zz = o && (o.zones || []).filter(function (x) { return x.zone === z.zone; })[0];
+      return { k: k, now: k === d.date, z: zz, fut: k > d.today };
+    });
+    var notes = d.notes.filter(function (n) { return n.zone === z.zone; });
+    var ox = function (it, v, due) {
+      return '<span class="ckSw' + (due || v ? '' : ' opt') + '">' + [['O', 'o', '정상'], ['X', 'x', '이상']].map(function (b) {
+        return '<button class="ckOX ' + b[1] + (v === b[0] ? ' on' : '') + '" data-i="' + esc(it.id) + '" data-v="' + b[0] + '" aria-label="' + esc(it.text) + ' ' + b[2] + '" aria-pressed="' + (v === b[0]) + '">' + b[0] + '</button>';
+      }).join('') + '</span>';
+    };
+    var head = days.map(function (x) {
+      var t = (x.k === d.today ? '오늘' : '일월화수목금토'.charAt(dObj(x.k).getUTCDay())) + ' ' + Number(x.k.slice(8)), h = hol[x.k];
+      return '<th class="d' + (x.now ? ' now' : '') + (h ? ' hol' : '') + '"' + (h ? ' title="' + esc(h) + '"' : '') + '>' + (x.now || x.fut ? t : '<button data-day="' + x.k + '" title="이 날 점검 보기·고치기">' + t + '</button>') + (h ? '<br>' + esc(h) : '') + '</th>';
+    }).join('');
+    var rows = z.items.map(function (it) {
+      var sec = it.sect !== sect ? '<tr class="sec"><td colspan="' + (days.length + 2) + '">' + esc(it.sect || '') + '</td></tr>' : ''; sect = it.sect;
+      var note = r[it.id] === 'X' ? '<br><button class="ckNoteIn" data-i="' + esc(it.id) + '">+ 특이사항 적기</button>' : '';
+      return sec + '<tr><td><span class="ckCyc c' + esc(it.cycle) + '">' + esc(it.cycle) + '</span></td><td>' + esc(it.text) + note + '</td>' + days.map(function (x) {
+        if (x.now) return '<td class="d now">' + ox(it, r[it.id] || '', z.dueIds.indexOf(it.id) >= 0) + '</td>';
+        if (x.fut) return '<td class="d' + (hol[x.k] ? ' off' : '') + '"></td>';
+        if (!x.z) return '<td class="d cwW"' + (ckWkBad[x.k] ? ' title="불러오지 못했습니다">!' : '>…') + '</td>';
+        var v = (x.z.res || {})[it.id] || '';
+        return '<td class="d' + (v === 'O' ? ' o' : v === 'X' ? ' x' : x.z.dueIds.indexOf(it.id) < 0 ? ' off' : '') + '">' + esc(v) + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+    return '<div class="cwH"><button class="jnBtn" id="ckPrev" aria-label="이전 날">‹</button><span class="jnDate">' + esc(jnDayTxt(d.date)) + '</span>' +
+      '<button class="jnBtn" id="ckNext" aria-label="다음 날"' + (d.date >= d.today ? ' disabled' : '') + '>›</button>' +
+      '<input type="date" class="jnBtn" id="ckPick" value="' + esc(d.date) + '" max="' + esc(d.today) + '" aria-label="날짜 고르기">' +
+      (d.past ? '<button class="jnBtn" id="ckToday">오늘로</button>' : '') + '<span class="s">' + (d.past ? '지난 날' : '오늘') + ' · ' + esc(dueTxt) + '</span>' +
+      '<span class="ofc" id="ckOfcT"></span><button class="jnBtn" id="ckMonth">이달 표 보기</button>' +
+      // 기존 점검표 연결은 관리자만 (매달 1번 확인용)
+      (d.canSync ? '<a class="jnBtn' + (fileUrl ? '' : ' hide') + '" id="ckFileLink" href="' + esc(fileUrl) + '" target="_blank" rel="noopener">기존 점검표 ↗</a><button class="jnBtn' + (fileUrl ? ' hide' : '') + '" id="ckSyncOpen">기존 점검표 반영 후 열기 ↗</button>' +
+        '<button class="jnBtn" id="ckMoreB" aria-label="관리자 메뉴" aria-expanded="false">⋯</button><span class="ckMoreM hide" id="ckMoreM"><button class="jnBtn" id="ckSync">기존 점검표에 지금 반영</button></span>' : '') + '</div>' +
+      '<div class="cwG"><div class="card cwZ"><div class="t"><span>점검 구역</span><span>' + (tot ? fin + '/' + tot : '') + '</span></div>' + d.zones.map(function (x) {
+        var c = ckCount(x), all = c.total && c.done === c.total;
+        return '<button data-z="' + esc(x.zone) + '"' + (x.zone === z.zone ? ' class="on" aria-current="true"' : '') + '>' + esc(x.zone) + (c.x ? '<span class="xn">X' + c.x + '</span>' : '') +
+          '<span class="n' + (all ? ' fin' : '') + '">' + (all ? '완료' : c.total ? c.done + '/' + c.total : '') + '</span></button>';
+      }).join('') + '</div><div><div class="card cwC"><div class="jnHead"><b class="jnDate" style="font-size:16px">' + esc(z.zone) + (z.by ? '<span class="jnPast">점검 ' + esc(z.by) + ' · ' + esc(z.at) + '</span>' : '') + '</b>' +
+      '<button class="jnBtn" id="ckWkP">‹ 지난주</button><button class="jnBtn" id="ckWkN"' + (days.some(function (x) { return x.k >= d.today; }) ? ' disabled' : '') + '>다음 주 ›</button></div>' +
+      '<table class="cwT" style="margin-top:8px"><colgroup><col class="cy"><col>' + days.map(function (x) { return '<col class="' + (x.now ? 'now' : 'dy') + '">'; }).join('') + '</colgroup><thead><tr><th>주기</th><th>점검 내용</th>' + head + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="cwF"><span class="s">' + (dirty ? '저장 전 ' + dirty + '건' : '') + '</span><button class="jnBtn" id="ckAllO">남은 항목 모두 O</button>' +
+      '<button class="jnBtn go" id="ckSave"' + (dirty || nx ? '' : ' disabled') + '>' + (nx ? (dirty ? '저장하고 다음 구역 ›' : '다음 구역 ›') : '저장') + '</button></div></div>' +
+      '<div class="card cwC"><div class="jnHead"><b class="jnDate" style="font-size:16px">이달 특이사항</b><button class="jnBtn" id="ckNoteAdd">+ 적기</button></div>' +
+      (notes.length ? '<table class="cwT cwN" style="margin-top:8px"><colgroup><col class="a"><col class="b"><col><col class="c"><col class="e"></colgroup><thead><tr><th>일자</th><th>위치</th><th>내용</th><th>점검자</th><th>조치</th></tr></thead><tbody>' + notes.map(function (n) {
+        return '<tr data-n="' + esc(n.id) + '"' + (n.pend ? ' class="pend"' : '') + '><td>' + Number(n.date.slice(5, 7)) + '/' + Number(n.date.slice(8)) + '</td><td>' + esc([n.floor, n.place].filter(String).join(' ')) + '</td><td>' + esc(n.text) + '</td><td>' + esc(n.by) + '</td>' +
+          '<td style="color:var(--' + (n.result ? 'green' : 'red') + ')">' + (n.result ? esc(n.result) + (n.fixer ? ' (' + esc(n.fixer) + ')' : '') : '조치 전') + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<div class="muted" style="margin-top:8px">이달 특이사항이 없어요</div>') + '</div></div></div>';
   }
   function ckFail(e) {
     $('ckBody').classList.remove('fastWait');
@@ -4195,24 +4313,12 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   function ckFileUrl(date) {
     try { var o = JSON.parse(localStorage.getItem(CK_FILE) || 'null'); return o && o.ym === date.slice(0, 7) && /^https:\/\/docs\.google\.com\//.test(o.url) ? o.url : ''; } catch (e) { return ''; }
   }
-  function renderCheck() {
-    var d = ck; if (!d) return;
-    if (d.date) ckDraftPut(d);
-    renderOfc();
-    if (!d.imported) { $('ckBody').innerHTML = '<div class="card"><div class="muted">점검 항목이 아직 없어요. Apps Script 편집기에서 ckImportItems를 한 번 실행하면 점검표 파일의 항목이 들어와요.</div></div>'; return; }
-    if (!ckZone || !d.zones.some(function (z) { return z.zone === ckZone; })) ckZone = d.zones[0].zone;
-    var z = d.zones.filter(function (x) { return x.zone === ckZone; })[0], r = ckRes(z);
-    var zc = ckCount(z), fileUrl = ckFileUrl(d.date);
-    var dueTxt = Object.keys(d.due).join('·') || '쉬는 날';
+  /** 휴대폰: 그날 할 항목만. 이달 표·기존 점검표 연결은 PC에만 */
+  function ckMobHtml(d, z, r, zc, dueTxt) {
     var html = '<div class="card"><div class="jnHead"><div class="jnDate">' + esc(jnDayTxt(d.date)) + (d.past ? '<span class="jnPast">지난 날</span>' : ' · 오늘') + '<span class="jnPast">' + esc(dueTxt) + '</span></div>' +
       '<button class="jnBtn" id="ckPrev" aria-label="이전 날">‹</button><input type="date" class="jnBtn" id="ckPick" value="' + esc(d.date) + '" max="' + esc(d.today) + '" aria-label="날짜 고르기">' +
       '<button class="jnBtn" id="ckNext" aria-label="다음 날"' + (d.date >= d.today ? ' disabled' : '') + '>›</button>' + (d.past ? '<button class="jnBtn" id="ckToday">오늘로</button>' : '') + '</div>' +
-      '<div class="ckZones">' + d.zones.map(function (x) {
-        var c = ckCount(x);
-        return '<button data-z="' + esc(x.zone) + '" class="' + (x.zone === ckZone ? 'on ' : '') + (c.total && c.done === c.total ? 'done' : '') + '">' + esc(x.zone) +
-          (c.total ? ' <span class="n">' + c.done + '/' + c.total + '</span>' : '') + (c.x ? ' <span class="xn">X' + c.x + '</span>' : '') + '</button>';
-      }).join('') + '</div>' +
-      // 12/22 해성: 휴대폰은 자리가 없어 구역을 드롭다운으로 (웹은 버튼 그대로)
+      // 12/22 해성: 휴대폰은 자리가 없어 구역을 드롭다운으로
       '<select class="in ckZoneSel" id="ckZoneSel" aria-label="점검 구역">' + d.zones.map(function (x) {
         var c = ckCount(x);
         return '<option value="' + esc(x.zone) + '"' + (x.zone === ckZone ? ' selected' : '') + '>' + esc(x.zone) + (c.total ? ' (' + c.done + '/' + c.total + ')' : '') + (c.x ? ' X' + c.x : '') + '</option>';
@@ -4232,23 +4338,34 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
           '<button class="ckOX x' + (v === 'X' ? ' on' : '') + '" data-i="' + esc(it.id) + '" data-v="X" aria-label="이상" aria-pressed="' + (v === 'X') + '">X</button></span></div>';
       }).join('') : '<div class="muted">오늘 할 항목이 없어요. 「전체 항목」으로 볼 수 있어요.</div>') +
       '<div class="err" id="ckErr"></div>' +
-      // 12/22 해성: 관리자·원청 보고용이라 숨김 메뉴(⋯)에만. 12/23: PC에서만, 파일 열기는 ⋯를 열면 바로 보임
-      (d.canSync ? '<div class="ckMore ckPc"><button class="jnBtn" id="ckMoreB" aria-label="관리자 메뉴" aria-expanded="false">⋯</button><div class="ckMoreM hide" id="ckMoreM"><button class="mini" id="ckSync">점검표 파일에 지금 반영</button><a class="mini' + (fileUrl ? '' : ' hide') + '" id="ckFileLink" href="' + esc(fileUrl) + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">점검표 파일 열기</a><button class="mini' + (fileUrl ? ' hide' : '') + '" id="ckSyncOpen">점검표 파일에 반영 후 열기</button></div></div>' : '') +
-      '<div class="jnAct ckSaveBar"><button class="btn gray ckPc" id="ckMonth">이달 표 보기</button><button class="btn" id="ckSave"' + (ckDraft[z.zone] ? '' : ' disabled') + '>저장</button></div></div>';
+      '<div class="jnAct ckSaveBar"><button class="btn" id="ckSave"' + (ckDraft[z.zone] ? '' : ' disabled') + '>저장</button></div></div>';
     var notes = d.notes.filter(function (n) { return n.zone === z.zone; });
     html += '<div class="card"><div class="jnHead"><b class="jnDate" style="font-size:16px">특이사항 · 이달</b><button class="jnBtn y" id="ckNoteAdd">+ 적기</button></div>' +
       (notes.length ? notes.map(function (n) {
         return '<div class="jnRes' + (n.pend ? ' pend' : '') + '" data-n="' + esc(n.id) + '"><div class="d">' + esc(jnDayTxt(n.date)) + ' · ' + esc(n.by) + (n.floor ? ' · ' + esc(n.floor) : '') + (n.place ? ' ' + esc(n.place) : '') + '</div>' + esc(n.text) +
           (n.result ? '<div class="small" style="color:var(--green)">→ ' + esc(n.result) + (n.fixer ? ' (' + esc(n.fixer) + ')' : '') + '</div>' : '<div class="small" style="color:var(--red)">조치 전</div>') + '</div>';
       }).join('') : '<div class="muted">이달 특이사항이 없어요</div>') + '</div>';
+    return html;
+  }
+  function renderCheck() {
+    var d = ck; if (!d) return;
+    if (d.date) ckDraftPut(d);
+    if (!d.imported) { $('ckBody').innerHTML = '<div class="card"><div class="muted">점검 항목이 아직 없어요. Apps Script 편집기에서 ckImportItems를 한 번 실행하면 점검표 파일의 항목이 들어와요.</div></div>'; renderOfc(); return; }
+    if (!ckZone || !d.zones.some(function (z) { return z.zone === ckZone; })) ckZone = d.zones[0].zone;
+    var z = d.zones.filter(function (x) { return x.zone === ckZone; })[0], r = ckRes(z);
+    var zc = ckCount(z), fileUrl = ckFileUrl(d.date);
+    var dueTxt = Object.keys(d.due).join('·') || '쉬는 날';
+    var pc = ckPc();
+    var html = pc ? ckPcHtml(d, z, r, fileUrl, dueTxt) : ckMobHtml(d, z, r, zc, dueTxt);
     $('ckBody').innerHTML = html;
     ckSpace($('ckBody'));
-    $('ckZoneSel').onchange = function () { ckZone = this.value; renderCheck(); };
+    renderOfc();
+    if ($('ckZoneSel')) $('ckZoneSel').onchange = function () { ckZone = this.value; renderCheck(); };
     $('ckPrev').onclick = function () { loadCheck(jnAdd(ckDate || d.date, -1)); };
     $('ckNext').onclick = function () { var t = ckDate || d.date; if (t < d.today) loadCheck(jnAdd(t, 1)); };
     $('ckPick').onchange = function () { if (this.value) loadCheck(this.value > d.today ? d.today : this.value); };
     if ($('ckToday')) $('ckToday').onclick = function () { loadCheck(d.today); };
-    document.querySelectorAll('#ckBody .ckZones button').forEach(function (b) { b.onclick = function () { ckZone = b.dataset.z; renderCheck(); }; });
+    document.querySelectorAll('#ckBody .cwZ button').forEach(function (b) { b.onclick = function () { ckZone = b.dataset.z; renderCheck(); }; });
     document.querySelectorAll('#ckBody .ckOX').forEach(function (b) {
       b.onclick = function () {
         var cur = ckRes(z)[b.dataset.i] || '', nv = cur === b.dataset.v ? '' : b.dataset.v;
@@ -4258,8 +4375,16 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       };
     });
     $('ckAllO').onclick = function () { var dr = ckDraft[z.zone] = ckDraft[z.zone] || {}, cr = ckRes(z); z.dueIds.forEach(function (id) { if (!cr[id]) dr[id] = 'O'; }); renderCheck(); };
-    $('ckAllT').onclick = function () { ckAll = !ckAll; renderCheck(); };
+    if ($('ckAllT')) $('ckAllT').onclick = function () { ckAll = !ckAll; renderCheck(); };
+    document.querySelectorAll('#ckBody [data-day]').forEach(function (b) { b.onclick = function () { loadCheck(b.dataset.day); }; });
+    if ($('ckWkP')) {
+      $('ckWkP').onclick = function () { loadCheck(jnAdd(ckDate || d.date, -7)); };
+      $('ckWkN').onclick = function () { var t = jnAdd(ckDate || d.date, 7); loadCheck(t > d.today ? d.today : t); };
+    }
     $('ckSave').onclick = function () {
+      var nx = pc && ckNext(d, z.zone);
+      if (nx) ckZone = nx.zone;
+      if (!ckDraft[z.zone]) { renderCheck(); return; }
       var res = ckRes(z), sent = ckDraft[z.zone] || {}, nk = me ? me.nick : '';
       delete ckDraft[z.zone];
       optRun(ckSt, { date: d.date, apply: function (x) { x.zones.forEach(function (y) { if (y.zone === z.zone) { y.res = res; y.by = nk; y.at = '저장 중'; } }); },
@@ -4271,7 +4396,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
         }, ok: function () { toast('저장했어요'); },
         fail: function (e) { toast(z.zone + ' 점검 저장 실패 · 표시한 내용은 남아 있습니다. ' + e.message); } });
     };
-    $('ckMonth').onclick = function () { ckMonthOpen(z.zone, d.date.slice(0, 7)); };
+    if ($('ckMonth')) $('ckMonth').onclick = function () { ckMonthOpen(z.zone, d.date.slice(0, 7)); };
     // 12/22 해성: 원본 점검표 파일은 매일 밤 자동으로 채워지고, 급할 때 관리자가 바로 반영 (Check.gs v0.9.8)
     if ($('ckMoreB')) $('ckMoreB').onclick = function () { var m = $('ckMoreM'), open = m.classList.toggle('hide'); this.setAttribute('aria-expanded', String(!open)); };
     var ckSync = function (b, open) {
@@ -4293,7 +4418,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       b.onclick = function () { var it = z.items.filter(function (x) { return x.id === b.dataset.i; })[0]; ckNoteOpen(null, it ? it.text : ''); };
     });
     $('ckNoteAdd').onclick = function () { ckNoteOpen(null, ''); };
-    document.querySelectorAll('#ckBody .jnRes[data-n]').forEach(function (el) { el.onclick = function () { ckNoteOpen(d.notes.filter(function (n) { return n.id === el.dataset.n; })[0]); }; });
+    document.querySelectorAll('#ckBody [data-n]').forEach(function (el) { el.onclick = function () { ckNoteOpen(d.notes.filter(function (n) { return n.id === el.dataset.n; })[0]); }; });
   }
   /** 특이사항 창: 기존 순번 표 칸 그대로 */
   function ckNoteOpen(n, text, re) {
