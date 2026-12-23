@@ -626,10 +626,10 @@ table.lvLed tr.tap { cursor: pointer; }
 /* 일지: 시간당 3줄, 인원수 색 (원본 시트와 같은 색), 칸 크기만큼 자르기 */
 table.jnT tr.jnLine td.c { height: 26px; padding: 0; vertical-align: middle; border-bottom: 1px solid #f0f1f3; }
 table.jnT tr.jnLine.l2 td.c { border-bottom: 1px solid var(--line); }
-table.jnT tr.jnLine td.c.f.p1 { background: #e6b8af; } table.jnT tr.jnLine td.c.f.p2 { background: #ffff00; } table.jnT tr.jnLine td.c.f.p3 { background: #00ffff; }
+table.jnT tr.jnLine td.c.f.p1 { background: #f4cccc; } table.jnT tr.jnLine td.c.f.p2 { background: #ffff00; } table.jnT tr.jnLine td.c.f.p3 { background: #00ffff; }
 table.jnT tr.jnLine .jnE { background: transparent; border-radius: 0; margin: 0; padding: 0 6px; height: 26px; line-height: 26px; white-space: nowrap; overflow: hidden; text-overflow: clip; text-align: left; }
 .jnDot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; flex: none; }
-.jnDot.p1 { background: #e6b8af; } .jnDot.p2 { background: #ffff00; border: 1px solid #e0d000; } .jnDot.p3 { background: #00ffff; }
+.jnDot.p1 { background: #f4cccc; border: 1px solid #e2a9a9; } .jnDot.p2 { background: #ffff00; border: 1px solid #e0d000; } .jnDot.p3 { background: #00ffff; }
 .jnRange { display: flex; align-items: center; gap: 8px; } .jnRange select { flex: 1; }
 #jnPreset { margin-bottom: 6px; }
 .jnTip .t { font-weight: 700; margin-bottom: 2px; } .jnTip .x { white-space: pre-wrap; margin-bottom: 4px; }
@@ -684,13 +684,20 @@ table.ckM th.we { color: var(--red); } table.ckM td.mo { color: var(--green); fo
 .jnHead .jnPast { font-size: 12px; color: var(--sub); font-weight: 400; margin-left: 6px; }
 .jnBtn { min-width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 14px; padding: 0 10px; color: var(--ink); cursor: pointer; }
 .jnBtn.y { background: var(--y); border-color: var(--y); color: var(--blue); font-weight: 700; }
+/* 단추 글자는 가로·세로 가운데, 줄바꿈 없이 (.pcOnly의 display:flex가 단추 안 글자를 두 줄·위쪽으로 밀던 문제) */
+button.jnBtn { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; }
+button.jnBtn.pcOnly { display: none; }
+@media (min-width: 900px) { button.jnBtn.pcOnly { display: inline-flex; } .jnBtn .pcOnly { display: inline; margin-left: 5px; } }
+@media (min-width: 1100px) { .jnHead .jnBtn { font-size: 15px; padding: 0 14px; } }
 .jnFlt { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .jnFlt button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
 .jnFlt button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .jnNote { font-size: 13px; color: var(--sub); margin-top: 6px; }
 .jnBadge { display: inline-block; font-size: 12px; border-radius: 6px; padding: 2px 7px; margin-left: 4px; background: var(--blue-soft); color: var(--blue); white-space: nowrap; }
-.jnBadge.k휴가 { background: #fff3c4; color: #6b5200; }
-.jnBadge.k파견 { background: #e6f4ea; color: var(--green); }
+/* 12/23 해성: 상태 색은 기존 일지 시트 「근무 구분」 목록 색 그대로. 파견·지연 출근 등은 시트의 「기타」 회색 */
+.jnBadge.sOff { background: #ffcfc9; color: #b10202; } .jnBadge.sAm { background: #ffe5a0; color: #473821; }
+.jnBadge.sPmX { background: #bfe1f6; color: #0a53a8; } .jnBadge.sPm { background: #e6cff2; color: #5a3286; }
+.jnBadge.sEtc { background: #e6e6e6; color: #3d3d3d; }
 .jnBadge.part { background: #f1f2f4; color: var(--sub); }
 .jnTblWrap { overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
 table.jnT { border-collapse: collapse; min-width: 100%; font-size: 13px; }
@@ -702,6 +709,14 @@ table.jnT td.c { min-width: 120px; max-width: 200px; cursor: pointer; }
 table.jnT td.c.mine:hover { background: #fffbe0; }
 table.jnT tr.off td { background: #f7f7f8; color: var(--sub); }
 table.jnT tr.jnMe td.who { font-weight: 700; }
+/* 이름 칸: 시트처럼 출근시간 → 이름 → 근무 구분을 가운데로 쌓음 */
+table.jnT:not(.ckM) th.who, table.jnT:not(.ckM) td.who { text-align: center; }
+table.jnT:not(.ckM) thead th { padding: 7px 2px; }
+@media (max-width: 1599px) { table.jnT:not(.ckM) thead th:not(.who) { font-size: 11px; letter-spacing: -.2px; } }
+.jnWhoC { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.jnWhoC > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+.jnWhoC .nm { font-size: 16px; line-height: 1.25; }
+.jnWhoC .jnBadge, .jnWhoC .jnLunch { margin: 0; font-size: 11px; line-height: 15px; padding: 1px 6px; }
 .jnE { display: block; width: 100%; text-align: left; border: 0; background: #f4f7fd; border-radius: 6px; padding: 4px 6px; margin-bottom: 3px; font-size: 13px; line-height: 1.35; color: var(--ink); cursor: pointer; word-break: keep-all; }
 .jnE .w { color: var(--blue); font-size: 12px; }
 .jnE .ed { color: var(--sub); font-size: 11px; }
@@ -729,15 +744,14 @@ table.jnT tr.jnMe td.who { font-weight: 700; }
 .jnAct .btn { flex: 1; }
 .jnRes { border-bottom: 1px solid var(--line); padding: 10px 0; cursor: pointer; }
 .jnRes .d { font-size: 12px; color: var(--sub); }
-/* 근무시간 바 (기존 일지 시트 색): 근무 초록, 파견 파랑, 반 칸은 연한 색 */
+/* 근무시간 바 (기존 일지 시트 색): 근무·파견 모두 초록, 반 칸은 연한 색 */
 table.jnT tr.jnBarRow td:not(.who) { padding: 0; height: 9px; border-bottom: 0; border-right: 1px solid #fff; }
-table.jnT tr.jnBarRow td.bw { background: #6aa84f; } table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; }
-table.jnT tr.jnBarRow td.bo { background: #4a86e8; } table.jnT tr.jnBarRow td.boh { background: #a4c2f4; }
-.jnBadge.st { background: #e6f4ea; color: var(--green); }
+table.jnT tr.jnBarRow td.bw, table.jnT tr.jnBarRow td.bo { background: #6aa84f; }
+table.jnT tr.jnBarRow td.bwh, table.jnT tr.jnBarRow td.boh { background: #b6d7a8; }
+.jnBadge.st { background: #d4edbc; color: #11734b; }
 .jnStrip { display: grid; grid-template-columns: repeat(17, 1fr); gap: 1px; margin: 6px 0 4px; }
 .jnStrip i { height: 6px; background: #eceef1; border-radius: 1px; }
-.jnStrip i.bw { background: #6aa84f; } .jnStrip i.bwh { background: #b6d7a8; }
-.jnStrip i.bo { background: #4a86e8; } .jnStrip i.boh { background: #a4c2f4; }
+.jnStrip i.bw, .jnStrip i.bo { background: #6aa84f; } .jnStrip i.bwh, .jnStrip i.boh { background: #b6d7a8; }
 .jnLunch { margin-left: 4px; border: 1px dashed #c9b26a; background: #fff; color: #6b5200; border-radius: 6px; padding: 1px 7px; font-size: 12px; cursor: pointer; }
 .jnLunch.on { border-style: solid; background: #fff3c4; font-weight: 700; }
 #nav button.menuOff{display:none !important}
@@ -3591,11 +3605,26 @@ table.jnT tr.jnBarRow td.bo { background: #4a86e8; } table.jnT tr.jnBarRow td.bo
       $('jnBody').innerHTML = '<div class="card"><div class="muted">' + esc(m) + '</div></div>';
     })();
   }
-  function jnBadges(p) {
-    return (p.part ? '<span class="jnBadge part">' + esc(p.part) + '</span>' : '') +
-      p.status.map(function (s) { return '<span class="jnBadge k' + esc(s.kind) + '">' + esc(s.text) + '</span>'; }).join('') +
+  /** 기존 일지 시트 「근무 구분」 색: 연차·대휴 빨강, 오전 반차 노랑, 오후 반차 점심 제외 파랑·포함 보라, 출근시간 초록, 그 밖(파견 등) 회색 */
+  function jnStCls(p, s) {
+    if (s.kind === '시차출근') return 'st';
+    if (s.kind !== '휴가') return 'sEtc';
+    var t = String(s.text || '');
+    if (t.indexOf('오전') >= 0) return 'sAm';
+    if (t.indexOf('오후') >= 0 || (p.pmHalf && t.indexOf('반차') >= 0)) return p.lunchOut ? 'sPmX' : 'sPm';
+    return 'sOff';
+  }
+  function jnPart1(p) { return p.part ? '<span class="jnBadge part">' + esc(p.part) + '</span>' : ''; }
+  function jnBadges(p) { return jnPart1(p) + jnStatus(p); }
+  function jnStatus(p) {
+    return p.status.map(function (s) { return '<span class="jnBadge ' + jnStCls(p, s) + '">' + esc(s.text) + '</span>'; }).join('') +
       // 12/22 해성: 오후 반차는 원칙이 점심 포함, 이날만 일지에서 점심 제외를 고를 수 있음
       (p.pmHalf ? '<button class="jnLunch' + (p.lunchOut ? ' on' : '') + '" data-lunch="' + esc(p.id) + '" aria-pressed="' + (p.lunchOut ? 'true' : 'false') + '">' + (p.lunchOut ? '점심 제외 ✓' : '점심 제외') + '</button>' : '');
+  }
+  /** PC 표의 이름 칸 */
+  function jnWhoCell(p) {
+    var top = jnStartBadge(p) + jnPart1(p), st = jnStatus(p);
+    return '<div class="jnWhoC">' + (top ? '<div>' + top + '</div>' : '') + '<span class="nm">' + esc(p.nick) + '</span>' + (st ? '<div>' + st + '</div>' : '') + '</div>';
   }
   function jnOff(p) { return p.status.some(function (s) { return s.off; }); }
   /** 시간 칸 h(시)가 근무시간 바와 얼마나 겹치는지: 'w'/'wh'(근무 한 칸·반 칸), 'o'/'oh'(파견) */
@@ -3645,7 +3674,7 @@ table.jnT tr.jnBarRow td.bo { background: #4a86e8; } table.jnT tr.jnBarRow td.bo
     var hrs = d.hours.filter(function (h) { var n = Number(h); return (n >= JN_FROM && n <= JN_TO) || (jnEarly && n < JN_FROM) || (jnLate && n > JN_TO); });
     var pc = '<div class="jnPc"><div class="jnFold"><button class="jnBtn" id="jnEarlyT">' + (jnEarly ? '07:00 접기' : '07:00 펼치기' + (cntIn(early) ? ' · ' + cntIn(early) + '건' : '')) + '</button>' +
       '<button class="jnBtn" id="jnLateT">' + (jnLate ? '20:00~24:00 접기' : '20:00~24:00 펼치기' + (cntIn(late) ? ' · ' + cntIn(late) + '건' : '')) + '</button></div>' +
-      '<div class="jnTblWrap"><table class="jnT"><colgroup><col class="cw">' + hrs.map(function () { return '<col>'; }).join('') + '</colgroup><thead><tr><th class="who">이름</th>' +
+      '<div class="jnTblWrap"><table class="jnT" style="min-width:' + (150 + hrs.length * 82) + 'px"><colgroup><col class="cw">' + hrs.map(function () { return '<col>'; }).join('') + '</colgroup><thead><tr><th class="who">이름</th>' +
       hrs.map(function (h) { return '<th>' + jnHour(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       people.map(function (p) {
         var es = byPerson[p.id] || [];
@@ -3653,7 +3682,7 @@ table.jnT tr.jnBarRow td.bo { background: #4a86e8; } table.jnT tr.jnBarRow td.bo
         // 기존 시트처럼 이름 위에 근무시간 바 한 줄, 아래에 업무 줄
         // 원본 시트처럼 이름 옆 첫 줄은 근무시간 바, 아래는 시간당 3줄
         var L = jnLines(es, d.hours);
-        return '<tr class="jnBarRow ' + rc + '"><td class="who" rowspan="4">' + esc(p.nick) + jnStartBadge(p) + jnBadges(p) + '</td>' +
+        return '<tr class="jnBarRow ' + rc + '"><td class="who" rowspan="4">' + jnWhoCell(p) + '</td>' +
           hrs.map(function (h) { var bc = jnBarCls(p, Number(h)); return '<td' + (bc ? ' class="b' + bc + '"' : '') + '></td>'; }).join('') + '</tr>' +
           [0, 1, 2].map(function (i) {
             return '<tr class="jnLine l' + i + ' ' + rc + '">' + hrs.map(function (h) {
