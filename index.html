@@ -178,6 +178,7 @@
     .pad { padding: 0; }
     .card { padding: 16px 18px; }
     .row { padding: 14px 18px; }
+    #stockList .badge { white-space: nowrap; } #stockList .qty { flex: none; }
     .row.tap:hover { background: var(--blue-soft); }
     #homeCard { display: none; } /* 휴대폰 홈 화면 설정은 PC에서 숨김 */
     #tHome .pad { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
@@ -523,42 +524,28 @@
     .clWrap, .clGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
     .clWrap > *, .clGrid > .card { margin: 0 !important; }
     .clGrid > .stats { grid-column: 1 / -1; }
-    /* 12/24 해성: 자료 PC 화면 = 분류 | 표. 상세 칸은 자료를 골랐을 때만 */
-    #tDocs .top .clrBox { max-width: 500px; }
-    .dcWrap { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; }
-    .dcWrap.has { grid-template-columns: 200px minmax(0, 1fr) clamp(320px, 32vw, 620px); }
+    /* 12/25 해성: 자료 PC 화면을 자재와 같은 틀로 (검색 줄 → 분류 칩 → 카드). 상세 칸은 자료를 골랐을 때만 */
+    #dcTree { display: none; }
+    .dcWrap.has { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 32vw, 620px); gap: 16px; align-items: start; }
     .dcWrap .card { margin: 0; }
     .dcWrap:not(.has) .dcDetail { display: none; }
-    .dcTree, .dcDetail { position: sticky; top: 196px; max-height: calc(100vh - 212px); overflow-y: auto; }
-    .dcTree { padding: 12px; } .dcDetail { overflow-wrap: anywhere; }
+    .dcDetail { position: sticky; top: 238px; max-height: calc(100vh - 254px); overflow-y: auto; overflow-wrap: anywhere; }
     .dcHead { display: flex !important; justify-content: space-between; align-items: center; padding: 0 0 10px; }
-    .dcPv { height: max(340px, calc(100vh - 480px)); }
-    #dcList .dcBox { padding: 4px 0 0; }
-    .dcTb { font-size: 14px; }
-    .dcTb th, .dcTb td { padding: 11px 10px; white-space: nowrap; }
-    .dcTb th { color: var(--sub); font-size: 13px; font-weight: 600; padding: 4px 10px; }
-    .dcTb th button { border: 0; background: none; padding: 6px 0; font: inherit; color: inherit; cursor: pointer; }
-    .dcTb th[aria-sort] button { color: var(--ink); font-weight: 700; }
-    .dcTb td { color: var(--sub); }
-    .dcTb td.x1 { white-space: normal; min-width: 110px; }
-    .dcTb tr:last-child td { border-bottom: 0; }
-    .dcTb tbody tr { cursor: pointer; }
-    .dcTb tbody tr:hover, .dcTb tr.on { background: var(--blue-soft); }
-    .dcTb .nm { width: 100%; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
-    .dcTb .nm button { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
-    .dcTb .st { padding: 0 0 0 10px; }
-    .dcTb .st button { border: 0; background: none; width: 32px; height: 32px; padding: 0; font-size: 17px; color: #aeb4bd; cursor: pointer; }
-    .dcTb .st button[aria-pressed="true"] { color: var(--ink); }
-    .dcTb a { color: var(--blue); font-weight: 600; text-decoration: none; }
-    .dcWrap.has .dcTb .x2 { display: none; }
+    .dcPv { height: max(340px, calc(100vh - 540px)); }
+    .dcInfo { display: flex; align-items: center; gap: 14px; margin: 0 0 8px; }
+    .dcInfo .chk { margin: 0 0 0 auto; font-size: 13px; }
+    .dcInfo select { border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; padding: 5px 8px; }
+    .dcG { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .dcG > .row { margin: 0; }
+    .dcG .name button { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; word-break: keep-all; overflow-wrap: anywhere; cursor: pointer; }
+    .dcG .row.on { background: var(--blue-soft); }
+    .dcG .qty { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 4px; white-space: nowrap; }
+    .dcG .st { border: 0; background: none; width: 32px; height: 28px; margin: -4px -8px 0 0; padding: 0; font-size: 18px; line-height: 1; color: #aeb4bd; cursor: pointer; }
+    .dcG .st[aria-pressed="true"] { color: var(--ink); }
+    .dcG a { color: var(--blue); font-weight: 600; text-decoration: none; margin-right: 8px; }
   }
-  @media (min-width: 900px) and (max-width: 1299px) {
-    .dcWrap { grid-template-columns: 170px minmax(0, 1fr); }
-    .dcWrap.has { grid-template-columns: 170px minmax(0, 1fr) minmax(280px, 36%); }
-    .dcWrap .dcTb .x2 { display: none; }
-  }
-  @media (min-width: 900px) and (max-width: 1599px) { .dcWrap.has .dcTb .x1 { display: none; } }
-  @media (min-width: 900px) and (max-width: 1099px) { .dcWrap.has { grid-template-columns: minmax(0, 1fr) minmax(300px, 46%); } .dcWrap.has .dcTree { display: none; } }
+  @media (min-width: 1280px) { .dcWrap:not(.has) .dcG { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1680px) { .dcWrap:not(.has) .dcG { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dcWrap.has .dcG { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   /* 12/24 해성: 관리 화면 규칙 = 같은 줄 카드는 같은 폭·같은 높이, 버튼은 카드 맨 아래 */
   .adSec.hide { display: none; }
   .adF2 .btn { width: 100%; }
@@ -741,15 +728,11 @@ table.ckM th.we { color: var(--red); } table.ckM td.mo { color: var(--green); fo
 .cwH .jnBtn, .cwC .jnBtn { min-width: 36px; height: 36px; font-size: 14px; padding: 0 12px; }
 .cwH .jnBtn:disabled, .cwC .jnBtn:disabled { opacity: .4; cursor: default; }
 a.jnBtn { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }
-.cwG { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 14px; align-items: start; }
-.cwG .card { margin: 0; } .cwC + .cwC { margin-top: 14px !important; }
-.cwZ { padding: 8px !important; }
-.cwZ .t { display: flex; justify-content: space-between; font-size: 12px; color: var(--sub); padding: 6px 10px 8px; }
-.cwZ button { display: flex; align-items: center; width: 100%; min-height: 37px; border: 0; background: none; border-radius: 8px; padding: 4px 10px; font-size: 14px; text-align: left; word-break: keep-all; }
-.cwZ button:hover { background: var(--bg); } .cwZ button.on { background: var(--blue-soft); color: var(--blue); font-weight: 700; }
-.cwZ .n { margin-left: auto; padding-left: 6px; font-size: 12px; color: var(--sub); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cwZ .on .n { color: var(--blue); } .cwZ .n.fin { color: var(--green); font-weight: 700; }
-.cwZ .xn { margin-left: 6px; font-size: 12px; font-weight: 700; color: var(--red); }
+/* 12/25 해성: 가운데 여백 제거. 구역은 자재 분류와 같은 칩, 점검표 폭은 글 길이에 맞추고 특이사항을 오른쪽에 */
+.cwG { display: grid; grid-template-columns: minmax(0, 920px) minmax(320px, 1fr); gap: 14px; align-items: start; }
+.cwZ { margin: 0 0 12px; } .cwZ button.fin span { color: var(--green); font-weight: 700; } .cwZ button .xn { color: var(--red); font-weight: 700; }
+.cwS { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 24px; align-items: start; margin-top: 8px; }
+.cwG .card { margin: 0; }
 .cwT { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
 .cwT col.cy { width: 64px; } .cwT col.dy { width: 62px; } .cwT col.now { width: 112px; }
 .cwT th { height: 36px; padding: 0 10px; font-size: 12px; font-weight: 600; color: var(--sub); background: #fafbfc; text-align: left; border-bottom: 1px solid var(--line); }
@@ -766,12 +749,16 @@ a.jnBtn { display: inline-flex; align-items: center; text-decoration: none; whit
 .cwT .ckNoteIn { padding: 2px 0 0; font-weight: 400; text-align: left; }
 .cwF { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; } .cwF .s { margin-right: auto; font-size: 13px; color: var(--sub); }
 .cwF .jnBtn.go { background: var(--y); border-color: var(--y); font-weight: 700; }
-.cwN tr[data-n] { cursor: pointer; } .cwN tr[data-n]:hover td { background: var(--bg); } .cwN tr.pend { opacity: .5; }
-.cwN col.a { width: 74px; } .cwN col.b { width: 130px; } .cwN col.c { width: 76px; } .cwN col.e { width: 190px; }
+.cwN { margin-top: 8px; }
+.cwN button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; width: 100%; border: 0; border-top: 1px solid #eef0f3; background: none; padding: 10px 4px; font: inherit; font-size: 14px; text-align: left; color: inherit; cursor: pointer; word-break: keep-all; overflow-wrap: anywhere; }
+.cwN button:hover { background: var(--bg); } .cwN button.pend { opacity: .5; }
+.cwN .t { font-weight: 600; } .cwN .m { grid-column: 1; font-size: 12px; color: var(--sub); }
+.cwN .r { max-width: 170px; text-align: right; font-size: 13px; grid-row: 1 / 3; grid-column: 2; } .cwN .r.dn { color: var(--green); } .cwN .r.nd { color: var(--red); }
+@media (min-width: 2200px) { .cwG { grid-template-columns: minmax(0, 1fr) 520px; } .cwS.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1199px) {
-  .cwG { grid-template-columns: 168px minmax(0, 1fr); gap: 10px; }
+  .cwG { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .cwT col.cy { width: 52px; } .cwT col.dy { width: 40px; } .cwT col.now { width: 86px; } .cwT th, .cwT td { padding-left: 5px; padding-right: 5px; }
-  .cwT .ckSw { gap: 3px; } .cwN col.a { width: 50px; } .cwN col.b { width: 84px; } .cwN col.c { width: 50px; } .cwN col.e { width: 110px; }
+  .cwT .ckSw { gap: 3px; }
 }
 /* ===== 일지 · 일일 업무 (v0.9.5) ===== */
 .jnHead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -890,7 +877,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   .lite .lq b { font-size: 18px; color: var(--ink); }
   .mSel { display: block; margin-top: 8px; background-color: #fff; }
   .mSel.hide { display: none; }
-  #stockCats, .dcTree .dcT, .ckPc { display: none !important; }
+  #stockCats, #dcCats, #dcNewP, .dcTree .dcT, .ckPc { display: none !important; }
   .dcTree .mSel { margin: 0; flex: 1 0 100%; }
   .dcTree .chk { margin: 2px auto 0 2px !important; align-self: center; }
   .dcTree #dcNew { width: auto; margin: 2px 0 0 !important; padding: 8px 14px; }
@@ -1137,7 +1124,8 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
 
     <!-- 자료·분류 -->
     <div id="tDocs" class="tab hide">
-      <div class="top"><h2>자료</h2><input class="search" id="dcQ" placeholder="자료명·분류·위치" style="margin-top:10px" type="search"></div>
+      <div class="top"><h2>자료</h2><div class="searchRow" style="margin-top:10px"><input class="search" id="dcQ" placeholder="자료명·분류·위치" type="search"><button class="scanBtn hide" id="dcNewP">+ 자료 등록</button></div>
+        <div class="catRow" id="dcCats"></div></div>
       <div class="pad"><div class="dcWrap" id="dcWrap">
         <div class="card dcTree" id="dcTree"></div>
         <div id="dcList"><div class="loadIl"><img src="assets/illust/loading.png" alt="" width="40" height="40"><span class="muted">불러오는 중…</span></div></div>
@@ -2167,7 +2155,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     lastHits = hits;
     $('stockInfo').textContent = (stockCat ? stockCat + ' · ' : '') + '전체 ' + stock.length + '개 중 ' + hits.length + '개' +
       (hits.length > shown.length ? ' (상위 ' + shown.length + '개 표시)' : '') +
-      ($('stockInfo').dataset.net ? ' · 서버 ' + $('stockInfo').dataset.net : (stockLoaded ? '' : ' · 최신 데이터 받는 중'));
+      (stockLoaded ? '' : ' · 최신 데이터 받는 중');
   }
   $('stockQ').addEventListener('input', function () {
     if (document.querySelector('#stockSeg button.on').dataset.v === 'io') setSeg('stockSeg', 'search'); // 입출고 화면에서 검색하면 검색으로
@@ -4275,6 +4263,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
   // ----- PC: 이번 주 표 (12/23 해성 확정: 휴대폰은 오늘, PC는 이번 주) -----
   var ckMq = window.matchMedia('(min-width: 900px)'), ckWkAt = {}, ckWkBad = {};
+  var ckMqW = window.matchMedia('(min-width: 2200px)');
   function ckPc() { return ckMq.matches; }
   /** 그 날짜가 든 주의 월~금. 토·일을 보고 있으면 그날도 끝에 붙임 */
   function ckWeekDays(date) {
@@ -4296,6 +4285,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       if (chg && ss === token && ck && ckPc() && ckWeekDays(ck.date).indexOf(need[0]) >= 0) renderCheck();
     });
   }
+  if (ckMqW.addEventListener) ckMqW.addEventListener('change', function () { if (ck && ckPc()) renderCheck(); });
   if (ckMq.addEventListener) ckMq.addEventListener('change', function () { if (ck) { renderCheck(); ckWeekGet(ck.date); } });
   /** 저장한 뒤 넘어갈 구역: 목록 순서로 아직 할 항목이 남은 다음 구역 */
   function ckNext(d, zone) {
@@ -4320,7 +4310,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       var t = (x.k === d.today ? '오늘' : '일월화수목금토'.charAt(dObj(x.k).getUTCDay())) + ' ' + Number(x.k.slice(8)), h = hol[x.k];
       return '<th class="d' + (x.now ? ' now' : '') + (h ? ' hol' : '') + '"' + (h ? ' title="' + esc(h) + '"' : '') + '>' + (x.now || x.fut ? t : '<button data-day="' + x.k + '" title="이 날 점검 보기·고치기">' + t + '</button>') + (h ? '<br>' + esc(h) : '') + '</th>';
     }).join('');
-    var rows = z.items.map(function (it) {
+    var table = function (items) { sect = ''; var rows = items.map(function (it) {
       var sec = it.sect !== sect ? '<tr class="sec"><td colspan="' + (days.length + 2) + '">' + esc(it.sect || '') + '</td></tr>' : ''; sect = it.sect;
       var note = r[it.id] === 'X' ? '<br><button class="ckNoteIn" data-i="' + esc(it.id) + '">+ 특이사항 적기</button>' : '';
       return sec + '<tr><td><span class="ckCyc c' + esc(it.cycle) + '">' + esc(it.cycle) + '</span></td><td>' + esc(it.text) + note + '</td>' + days.map(function (x) {
@@ -4331,28 +4321,34 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
         return '<td class="d' + (v === 'O' ? ' o' : v === 'X' ? ' x' : x.z.dueIds.indexOf(it.id) < 0 ? ' off' : '') + '">' + esc(v) + '</td>';
       }).join('') + '</tr>';
     }).join('');
+      return '<table class="cwT"><colgroup><col class="cy"><col>' + days.map(function (x) { return '<col class="' + (x.now ? 'now' : 'dy') + '">'; }).join('') + '</colgroup><thead><tr><th>주기</th><th>점검 내용</th>' + head + '</tr></thead><tbody>' + rows + '</tbody></table>';
+    };
+    // 큰 모니터(2200px 이상)에서는 육안점검 | 작동 및 기능 점검을 나란히
+    var sects = z.items.map(function (it) { return it.sect || ''; }).filter(function (v, i, a) { return a.indexOf(v) === i; }), two = ckMqW.matches && sects.length === 2;
+    var tables = two ? sects.map(function (v) { return table(z.items.filter(function (it) { return (it.sect || '') === v; })); }).join('') : table(z.items);
     return '<div class="cwH"><button class="jnBtn" id="ckPrev" aria-label="이전 날">‹</button><span class="jnDate">' + esc(jnDayTxt(d.date)) + '</span>' +
       '<button class="jnBtn" id="ckNext" aria-label="다음 날"' + (d.date >= d.today ? ' disabled' : '') + '>›</button>' +
       '<input type="date" class="jnBtn" id="ckPick" value="' + esc(d.date) + '" max="' + esc(d.today) + '" aria-label="날짜 고르기">' +
-      (d.past ? '<button class="jnBtn" id="ckToday">오늘로</button>' : '') + '<span class="s">' + (d.past ? '지난 날' : '오늘') + ' · ' + esc(dueTxt) + '</span>' +
+      (d.past ? '<button class="jnBtn" id="ckToday">오늘로</button>' : '') + '<span class="s">' + (d.past ? '지난 날' : '오늘') + ' · ' + esc(dueTxt) + (tot ? ' · 전체 ' + fin + '/' + tot : '') + '</span>' +
       '<span class="ofc" id="ckOfcT"></span><button class="jnBtn" id="ckMonth">이달 표 보기</button>' +
       // 기존 점검표 연결은 관리자만 (매달 1번 확인용)
       (d.canSync ? '<a class="jnBtn' + (fileUrl ? '' : ' hide') + '" id="ckFileLink" href="' + esc(fileUrl) + '" target="_blank" rel="noopener">기존 점검표 ↗</a><button class="jnBtn' + (fileUrl ? ' hide' : '') + '" id="ckSyncOpen">기존 점검표 반영 후 열기 ↗</button>' +
         '<button class="jnBtn" id="ckMoreB" aria-label="관리자 메뉴" aria-expanded="false">⋯</button><span class="ckMoreM hide" id="ckMoreM"><button class="jnBtn" id="ckSync">기존 점검표에 지금 반영</button></span>' : '') + '</div>' +
-      '<div class="cwG"><div class="card cwZ"><div class="t"><span>점검 구역</span><span>' + (tot ? fin + '/' + tot : '') + '</span></div>' + d.zones.map(function (x) {
+      '<div class="catRow cwZ" role="group" aria-label="점검 구역">' + d.zones.map(function (x) {
         var c = ckCount(x), all = c.total && c.done === c.total;
-        return '<button data-z="' + esc(x.zone) + '"' + (x.zone === z.zone ? ' class="on" aria-current="true"' : '') + '>' + esc(x.zone) + (c.x ? '<span class="xn">X' + c.x + '</span>' : '') +
-          '<span class="n' + (all ? ' fin' : '') + '">' + (all ? '완료' : c.total ? c.done + '/' + c.total : '') + '</span></button>';
-      }).join('') + '</div><div><div class="card cwC"><div class="jnHead"><b class="jnDate" style="font-size:16px">' + esc(z.zone) + (z.by ? '<span class="jnPast">점검 ' + esc(z.by) + ' · ' + esc(z.at) + '</span>' : '') + '</b>' +
+        return '<button data-z="' + esc(x.zone) + '" class="' + (x.zone === z.zone ? 'on' : '') + (all ? ' fin' : '') + '"' + (x.zone === z.zone ? ' aria-current="true"' : '') + '>' + esc(x.zone) + (c.x ? '<span class="xn">X' + c.x + '</span>' : '') +
+          (all ? '<span>완료</span>' : c.total ? '<span>' + c.done + '/' + c.total + '</span>' : '') + '</button>';
+      }).join('') + '</div><div class="cwG"><div class="card cwC"><div class="jnHead"><b class="jnDate" style="font-size:16px">' + esc(z.zone) + (z.by ? '<span class="jnPast">점검 ' + esc(z.by) + ' · ' + esc(z.at) + '</span>' : '') + '</b>' +
       '<button class="jnBtn" id="ckWkP">‹ 지난주</button><button class="jnBtn" id="ckWkN"' + (days.some(function (x) { return x.k >= d.today; }) ? ' disabled' : '') + '>다음 주 ›</button></div>' +
-      '<table class="cwT" style="margin-top:8px"><colgroup><col class="cy"><col>' + days.map(function (x) { return '<col class="' + (x.now ? 'now' : 'dy') + '">'; }).join('') + '</colgroup><thead><tr><th>주기</th><th>점검 내용</th>' + head + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="cwS' + (two ? ' two' : '') + '">' + tables + '</div>' +
       '<div class="cwF"><span class="s">' + (dirty ? '저장 전 ' + dirty + '건' : '') + '</span><button class="jnBtn" id="ckAllO">남은 항목 모두 O</button>' +
       '<button class="jnBtn go" id="ckSave"' + (dirty || nx ? '' : ' disabled') + '>' + (nx ? (dirty ? '저장하고 다음 구역 ›' : '다음 구역 ›') : '저장') + '</button></div></div>' +
       '<div class="card cwC"><div class="jnHead"><b class="jnDate" style="font-size:16px">이달 특이사항</b><button class="jnBtn" id="ckNoteAdd">+ 적기</button></div>' +
-      (notes.length ? '<table class="cwT cwN" style="margin-top:8px"><colgroup><col class="a"><col class="b"><col><col class="c"><col class="e"></colgroup><thead><tr><th>일자</th><th>위치</th><th>내용</th><th>점검자</th><th>조치</th></tr></thead><tbody>' + notes.map(function (n) {
-        return '<tr data-n="' + esc(n.id) + '"' + (n.pend ? ' class="pend"' : '') + '><td>' + Number(n.date.slice(5, 7)) + '/' + Number(n.date.slice(8)) + '</td><td>' + esc([n.floor, n.place].filter(String).join(' ')) + '</td><td>' + esc(n.text) + '</td><td>' + esc(n.by) + '</td>' +
-          '<td style="color:var(--' + (n.result ? 'green' : 'red') + ')">' + (n.result ? esc(n.result) + (n.fixer ? ' (' + esc(n.fixer) + ')' : '') : '조치 전') + '</td></tr>';
-      }).join('') + '</tbody></table>' : '<div class="muted" style="margin-top:8px">이달 특이사항이 없어요</div>') + '</div></div></div>';
+      (notes.length ? '<div class="cwN">' + notes.map(function (n) {
+        return '<button data-n="' + esc(n.id) + '"' + (n.pend ? ' class="pend"' : '') + '><span class="t">' + esc(n.text) + '</span>' +
+          '<span class="r ' + (n.result ? 'dn' : 'nd') + '">' + (n.result ? esc(n.result) + (n.fixer ? ' (' + esc(n.fixer) + ')' : '') : '조치 전') + '</span>' +
+          '<span class="m">' + esc([Number(n.date.slice(5, 7)) + '/' + Number(n.date.slice(8)), [n.floor, n.place].filter(String).join(' '), n.by].filter(Boolean).join(' · ')) + '</span></button>';
+      }).join('') + '</div>' : '<div class="muted" style="margin-top:8px">이달 특이사항이 없어요</div>') + '</div></div>';
   }
   function ckFail(e) {
     $('ckBody').classList.remove('fastWait');
@@ -4798,6 +4794,14 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     var cnt = {};
     dc.list.forEach(function (x) { if (x.old && !dcShowOld) return; cnt[x.cat] = (cnt[x.cat] || 0) + 1; cnt[x.cat + '|' + x.sub] = (cnt[x.cat + '|' + x.sub] || 0) + 1; });
     var favN = dc.list.filter(function (x) { return fav[x.id]; }).length;
+    var rows = dc.list.filter(function (x) {
+      if (x.old && !dcShowOld) return false;
+      if (dcSel.cat === '★') { if (!fav[x.id]) return false; }
+      else if (dcSel.cat && (x.cat !== dcSel.cat || (dcSel.sub && x.sub !== dcSel.sub))) return false;
+      var hay = (x.name + ' ' + x.cat + ' ' + x.sub + ' ' + x.loc).toLowerCase();
+      return !q || q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+    });
+    if (dcPc.matches) { $('dcTree').innerHTML = ''; dcCards(rows, fav, cnt, favN); if (dcShown !== dcPick) dcDetail(); return; } // 검색·정렬 때는 보던 상세·적던 양식을 그대로 둠
     var t = '<div class="dcT' + (!dcSel.cat ? ' on' : '') + '" data-c="" data-s="">전체 <span>' + dc.list.filter(function (x) { return !x.old || dcShowOld; }).length + '</span></div>' +
       '<div class="dcT' + (dcSel.cat === '★' ? ' on' : '') + '" data-c="★" data-s="">★ 즐겨찾기 <span>' + favN + '</span></div>';
     dc.cats.forEach(function (c) {
@@ -4819,47 +4823,42 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     $('dcTree').querySelectorAll('.dcT').forEach(function (el) { el.onclick = function () { dcSel = { cat: el.dataset.c, sub: el.dataset.s }; renderDocs(); }; });
     $('dcOld').onchange = function () { dcShowOld = $('dcOld').checked; renderDocs(); };
     if ($('dcNew')) $('dcNew').onclick = function () { dcForm(null); };
-    var rows = dc.list.filter(function (x) {
-      if (x.old && !dcShowOld) return false;
-      if (dcSel.cat === '★') { if (!fav[x.id]) return false; }
-      else if (dcSel.cat && (x.cat !== dcSel.cat || (dcSel.sub && x.sub !== dcSel.sub))) return false;
-      var hay = (x.name + ' ' + x.cat + ' ' + x.sub + ' ' + x.loc).toLowerCase();
-      return !q || q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
-    });
-    if (dcPc.matches) { dcTable(rows, fav); if (dcShown !== dcPick) dcDetail(); return; } // 검색·정렬 때는 보던 상세·적던 양식을 그대로 둠
     $('dcList').innerHTML = rows.map(function (x) {
       return '<div class="row tap dcR' + (x.id === dcPick ? ' on' : '') + '" data-id="' + esc(x.id) + '"><div><div class="name">' + (fav[x.id] ? '★ ' : '') + esc(x.name) + (x.old ? ' <span class="badge wait">구자료</span>' : '') + '</div>' +
         '<div class="small">' + esc([x.cat, x.sub].filter(Boolean).join(' · ')) + '</div></div><div class="qty small">' + esc(x.ver) + (x.loc ? '<div>' + esc(x.loc) + '</div>' : '') + '</div></div>';
     }).join('') || '<div class="card muted">검색 결과 없음</div>';
     $('dcList').querySelectorAll('.dcR').forEach(function (el) { el.onclick = function () { dcPick = el.dataset.id; renderDocs(); dcDetail(); }; });
   }
-  /** PC 목록: 한 줄에 1건, 제목을 누르면 정렬. 처음에는 왼쪽 분류 순서 → 자료명 순 */
-  var dcPc = window.matchMedia('(min-width: 900px)'), dcSort = { k: '', d: 1 }, dcShown = '';
+  /** PC 목록: 자재 「검색」과 같은 틀. 처음에는 분류 순서 → 자료명 순 */
+  var dcPc = window.matchMedia('(min-width: 900px)'), dcSort = 'cat', dcShown = '';
   dcPc.addEventListener('change', function () { dcCloseDetail(); if (dc) renderDocs(); });
-  function dcTable(rows, fav) {
-    var has = function (k) { return dc.list.some(function (x) { return x[k]; }); };
-    var cols = [['name', '자료명', 'nm'], ['cat', '분류', ''], ['sub', '구분', 'x2'], ['loc', '위치', 'x1'], ['ver', '버전', 'x2'], ['at', '등록일', 'x2']]
-      .filter(function (c) { return c[0] === 'name' || has(c[0]); });
-    var cmp = function (a, b, k) {
-      if (k === 'cat') return dc.cats.indexOf(a.cat) - dc.cats.indexOf(b.cat);
-      if (!a[k] !== !b[k]) return (a[k] ? -1 : 1) * dcSort.d; // 빈칸은 항상 뒤로
-      return String(a[k] || '').localeCompare(String(b[k] || ''), 'ko', { numeric: true });
-    };
-    rows = rows.slice().sort(function (a, b) { return cmp(a, b, dcSort.k || 'cat') * dcSort.d || cmp(a, b, 'name') * (dcSort.k === 'name' ? dcSort.d : 1); });
-    var link = has('link');
-    $('dcList').innerHTML = rows.length ? '<div class="card dcBox"><table class="dcTb"><thead><tr><th></th>' + cols.map(function (c) {
-      var on = dcSort.k === c[0];
-      return '<th class="' + c[2] + '"' + (on ? ' aria-sort="' + (dcSort.d > 0 ? 'ascending' : 'descending') + '"' : '') + '><button data-k="' + c[0] + '">' + c[1] + (on ? (dcSort.d > 0 ? ' ▲' : ' ▼') : '') + '</button></th>';
-    }).join('') + (link ? '<th></th>' : '') + '</tr></thead><tbody>' + rows.map(function (x) {
-      return '<tr class="dcR' + (x.id === dcPick ? ' on' : '') + '" data-id="' + esc(x.id) + '"><td class="st"><button data-fv="' + esc(x.id) + '" aria-label="즐겨찾기" aria-pressed="' + !!fav[x.id] + '">' + (fav[x.id] ? '★' : '☆') + '</button></td>' +
-        cols.map(function (c) {
-          var v = esc(c[0] === 'at' ? String(x.at || '').slice(0, 10) : x[c[0]]);
-          return '<td class="' + c[2] + '">' + (c[0] === 'name' ? '<button>' + v + '</button>' + (x.old ? ' <span class="badge wait">구자료</span>' : '') : v) + '</td>';
-        }).join('') + (link ? '<td>' + (x.link ? '<a href="' + esc(x.link) + '" target="_blank" rel="noopener">열기</a>' : '') + '</td>' : '') + '</tr>';
-    }).join('') + '</tbody></table></div>' : '<div class="card muted">검색 결과 없음</div>';
-    $('dcList').querySelectorAll('th button').forEach(function (b) {
-      b.onclick = function () { dcSort = { k: b.dataset.k, d: dcSort.k === b.dataset.k ? -dcSort.d : 1 }; renderDocs(); };
+  function dcCards(rows, fav, cnt, favN) {
+    var all = dc.list.filter(function (x) { return !x.old || dcShowOld; }).length;
+    var chip = function (c, s, t, n) { return '<button data-c="' + esc(c) + '" data-s="' + esc(s) + '"' + ((dcSel.cat || '') === c && (dcSel.sub || '') === s ? ' class="on"' : '') + '>' + esc(t) + '<span>' + n + '</span></button>'; };
+    var subsOf = function (c) { return dc.subs.filter(function (s) { return cnt[c + '|' + s]; }); };
+    $('dcCats').innerHTML = chip('', '', '전체', all) + chip('★', '', '★ 즐겨찾기', favN) + dc.cats.map(function (c) {
+      var sub = dcSel.cat === c ? subsOf(c) : [];
+      return chip(c, '', c, cnt[c] || 0) + (sub.length > 1 || dcSel.sub ? sub.map(function (s) { return chip(c, s, c + ' · ' + s, cnt[c + '|' + s]); }).join('') : '');
+    }).join('');
+    $('dcCats').querySelectorAll('button').forEach(function (b) { b.onclick = function () { dcSel = { cat: b.dataset.c, sub: b.dataset.s }; renderDocs(); }; });
+    $('dcNewP').classList.toggle('hide', !dc.canEdit); $('dcNewP').onclick = function () { dcForm(null); };
+    var cmp = function (a, b, k) { return String(a[k] || '').localeCompare(String(b[k] || ''), 'ko', { numeric: true }); };
+    rows = rows.slice().sort(function (a, b) {
+      return (dcSort === 'at' ? cmp(b, a, 'at') : dcSort === 'cat' ? dc.cats.indexOf(a.cat) - dc.cats.indexOf(b.cat) : 0) || cmp(a, b, 'name');
     });
+    var manySub = dc.list.some(function (x) { return x.sub !== dc.list[0].sub; }); // 구분이 모두 같으면(예: 공통) 표시하지 않음
+    $('dcList').innerHTML = '<div class="small dcInfo"><span>' + esc(dcSel.cat ? (dcSel.cat === '★' ? '즐겨찾기' : dcSel.cat) + ' · ' : '') + '전체 ' + all + '개 중 ' + rows.length + '개</span>' +
+      '<label class="chk"><input type="checkbox" id="dcOldP"' + (dcShowOld ? ' checked' : '') + '>구자료 포함</label>' +
+      '<select id="dcSortP" aria-label="정렬">' + [['cat', '분류순'], ['name', '이름순'], ['at', '최근 등록순']].map(function (o) { return '<option value="' + o[0] + '"' + (dcSort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+      (rows.length ? '<div class="dcG">' + rows.map(function (x) {
+        var tags = [x.cat, manySub ? x.sub : '', x.loc, x.ver ? '버전 ' + x.ver : ''].filter(Boolean);
+        return '<div class="row tap dcR' + (x.id === dcPick ? ' on' : '') + '" data-id="' + esc(x.id) + '"><div><div class="name"><button>' + esc(x.name) + '</button>' + (x.old ? ' <span class="badge wait">구자료</span>' : '') + '</div>' +
+          '<div class="meta">' + tags.map(function (v) { return '<span>' + esc(v) + '</span>'; }).join('') + '</div></div>' +
+          '<div class="qty"><button class="st" data-fv="' + esc(x.id) + '" aria-label="즐겨찾기" aria-pressed="' + !!fav[x.id] + '">' + (fav[x.id] ? '★' : '☆') + '</button>' +
+          '<div class="small">' + (x.link ? '<a href="' + esc(x.link) + '" target="_blank" rel="noopener">열기</a>' : '') + esc(String(x.at || '').slice(0, 10)) + '</div></div></div>';
+      }).join('') + '</div>' : '<div class="card muted">검색 결과 없음</div>');
+    $('dcOldP').onchange = function () { dcShowOld = this.checked; renderDocs(); };
+    $('dcSortP').onchange = function () { dcSort = this.value; renderDocs(); };
     $('dcList').querySelectorAll('.dcR').forEach(function (el) {
       el.onclick = function (e) {
         if (e.target.closest('a')) return;
