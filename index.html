@@ -511,6 +511,10 @@
   .useL li { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); }
   .useL .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .useL .small, .useL .mini { flex: none; }
+  /* 12/24: 대부분 한 곳에만 쓰므로 첫 사용처를 크게, 다른 곳은 필요할 때만 */
+  .useL li:first-child:not(.muted) .t { font-size: 18px; font-weight: 700; }
+  .useL li:last-child { border-bottom: 0; }
+  #bUseMore { width: 100%; margin-top: 8px; padding: 11px; font-size: 14px; }
   .useAdd { display: flex; gap: 8px; margin-top: 12px; }
   .useAdd .in { flex: 1; min-width: 0; margin: 0; }
   .useAdd .mini { flex: none; padding: 0 16px; font-size: 14px; white-space: nowrap; }
@@ -1300,7 +1304,8 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     <div class="card hide" id="iUses">
       <h3>사용처</h3>
       <ul class="useL" id="iUseList"></ul>
-      <div class="useAdd hide" id="iUseAdd"><input class="in" id="iUseIn" maxlength="60" placeholder="예: 지하 2층 샤워실 복도등" aria-label="사용처"><button class="mini" id="bUseAdd">추가</button></div>
+      <button class="mini hide" id="bUseMore">다른 곳에 사용 시 추가</button>
+      <div class="useAdd hide" id="iUseAdd"><input class="in" id="iUseIn" maxlength="60" placeholder="예: 샤워실 복도등" aria-label="사용처 입력"><button class="mini" id="bUseAdd">입력</button></div>
       <div class="err" id="eUse"></div>
     </div>
     <div class="card stockOnly hide" id="iMgr">
@@ -2178,7 +2183,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     no = String(no); if (/^\d+$/.test(no)) no = 'I' + no; // 예전 숫자만 있는 번호 = 아이마켓 (서버 normKey_와 같음)
     openNo = no;
     if (!curItem || String(curItem.no) !== openNo) { curItem = null; ['iName', 'iSub', 'iCur', 'iUnit', 'iMin'].forEach(function (k) { $(k).textContent = ''; }); }
-    $('iTags').innerHTML = ''; $('iUseIn').value = ''; $('eUse').textContent = ''; setPhoto('', '불러오는 중…');
+    $('iTags').innerHTML = ''; $('iUseIn').value = ''; useMore = false; $('eUse').textContent = ''; setPhoto('', '불러오는 중…');
     $('vItem').scrollTop = 0; $('vItem').classList.remove('hide'); $('iDone').innerHTML = ''; $('eMove').textContent = '';
     $('iQty').value = 1; $('iMemo').value = ''; setType('출고');
     var local = stock.filter(function (x) { return String(x.no) === String(no); })[0];
@@ -4979,16 +4984,19 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     }
     return '<div class="small">사용처: ' + esc(u.slice(0, 2).join(' · ')) + (u.length > 2 ? ' 외 ' + (u.length - 2) + '곳' : '') + '</div>';
   }
+  var useMore = false; // 「다른 곳에 사용 시 추가」를 눌러 입력 칸을 연 상태
   function renderUses() {
     var no = openNo, base = sxOf(no).use, list = suOf(no);
     $('iUses').classList.toggle('hide', !su && !base);
-    $('iUseAdd').classList.toggle('hide', !(su && su.canAdd));
+    var can = !!(su && su.canAdd), has = usesOf(no).length > 0;
+    $('iUseAdd').classList.toggle('hide', !can || (has && !useMore));
+    $('bUseMore').classList.toggle('hide', !can || !has || useMore);
     if (document.querySelector('#iUseList input')) return; // 수정 중이면 그대로 둠
     $('iUseList').innerHTML = (base ? '<li><span class="t">' + esc(tidy(base)) + '</span></li>' : '') +
       list.filter(function (x) { return !sameUse(x.text, base); }).map(function (x) {
         return '<li data-id="' + esc(x.id) + '"><span class="t">' + esc(x.text) + '</span><span class="small">' + esc(x.by) + '</span>' +
           (su.canEdit ? '<button class="mini" data-a="edit">수정</button><button class="mini red" data-a="del">삭제</button>' : '') + '</li>';
-      }).join('') || '<li class="muted">등록된 사용처 없음</li>';
+      }).join('') || (can ? '' : '<li class="muted">사용처 없음</li>');
     $('iUseList').querySelectorAll('li[data-id]').forEach(function (li) {
       var x = list.filter(function (y) { return y.id === li.dataset.id; })[0];
       var ed = li.querySelector('[data-a="edit"]'), del = li.querySelector('[data-a="del"]');
@@ -5018,26 +5026,29 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     text = String(text || '').replace(/\s+/g, ' ').trim();
     if (!text) return Promise.reject(new Error('사용처를 입력해 주세요.'));
     if (usesOf(no).some(function (t) { return sameUse(t, text); })) return Promise.reject(new Error('이미 있는 사용처입니다.'));
-    return call('apiUseAdd', token, no, text).then(function (d) { setUses(d); });
+    return call('apiUseAdd', token, no, text).then(function (d) { if (openNo === String(no)) useMore = false; setUses(d); });
   }
+  function useOpen() { useMore = true; renderUses(); $('iUses').scrollIntoView({ block: 'center' }); $('iUseIn').focus(); }
+  $('bUseMore').onclick = useOpen;
   $('bUseAdd').onclick = function () {
     var no = openNo;
     $('eUse').textContent = ''; $('bUseAdd').disabled = true;
-    useAdd(no, $('iUseIn').value).then(function () { if (openNo === no) $('iUseIn').value = ''; toast('사용처 추가 완료'); })
+    useAdd(no, $('iUseIn').value).then(function () { if (openNo === no) $('iUseIn').value = ''; toast('사용처 입력 완료'); })
       .catch(function (e) { $('eUse').textContent = e.message; }).then(function () { $('bUseAdd').disabled = false; });
   };
   $('iUseIn').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing && !$('bUseAdd').disabled) $('bUseAdd').click(); });
-  /** 출고 직후 안내: 메모에 적은 곳이 목록에 없으면 한 번 눌러 추가 */
+  /** 출고 직후 안내: 사용처가 없으면 입력, 메모에 적은 곳이 정해진 사용처와 다르면 추가. 메모가 없고 사용처가 있으면 묻지 않음 */
   function askUse(no, memo) {
     if (!su || !su.canAdd) return;
-    var place = memo.slice(0, 60);
+    var place = memo.slice(0, 60), has = usesOf(no).length > 0;
+    if (has && !place) return;
     if (place && usesOf(no).some(function (t) { return sameUse(t, place); })) return;
-    $('iAsk').innerHTML = '<div style="margin-top:6px">사용한 곳이 목록에 없으면 추가해 주세요.</div><button class="btn">+ ' + (place ? '「' + esc(place) + '」' : '사용처') + ' 추가</button>';
+    $('iAsk').innerHTML = (has ? '<div style="margin-top:6px">다른 곳에 사용 시 추가</div>' : '') + '<button class="btn">' + (has ? '+ 「' + esc(place) + '」 추가' : place ? '「' + esc(place) + '」 사용처로 입력' : '사용처 입력') + '</button>';
     var b = $('iAsk').querySelector('button');
     b.onclick = function () {
-      if (!place) { $('iUses').scrollIntoView({ block: 'center' }); $('iUseIn').focus(); return; }
+      if (!place) { useOpen(); return; }
       b.disabled = true;
-      useAdd(no, place).then(function () { if ($('iAsk') && openNo === String(no)) $('iAsk').innerHTML = '<div style="margin-top:6px">「' + esc(place) + '」 사용처 추가 완료</div>'; })
+      useAdd(no, place).then(function () { if ($('iAsk') && openNo === String(no)) $('iAsk').innerHTML = '<div style="margin-top:6px">「' + esc(place) + '」 사용처 입력 완료</div>'; })
         .catch(function (e) { b.disabled = false; toast(e.message); });
     };
   }
