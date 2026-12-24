@@ -180,13 +180,13 @@
     .row { padding: 14px 18px; }
     .row.tap:hover { background: var(--blue-soft); }
     #homeCard { display: none; } /* 휴대폰 홈 화면 설정은 PC에서 숨김 */
-    #tHome .pad, #tAdmin .pad { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    #tHome .pad { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
     #tHome .pad > #lvCal { grid-column: 1 / -1; }
     #tHome .homeTop { display: flex; grid-column: 1 / -1; gap: 20px; align-items: center; min-width: 0; }
     #tHome .homeTop > .searchRow { flex: 0 1 500px; min-width: 0; }
     #tHome .homeTop > #inCard { flex: 1; min-width: 0; margin: 0; }
     #tHome .pad > #lvCal { margin: 0 !important; }
-    #tHome .homeSide > .card, #tHome .pad > #scCard, #tAdmin .pad > .card { margin: 0 !important; }
+    #tHome .homeSide > .card, #tHome .pad > #scCard { margin: 0 !important; }
     .toast { bottom: 40px; }
     /* 자재 1개 화면: PC는 가운데 창으로 */
     #vItem { inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 560px; max-height: 88vh; border-radius: 18px; padding-bottom: 24px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.35), 0 12px 40px rgba(0,0,0,.2); }
@@ -519,13 +519,60 @@
     .clWrap, .clGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
     .clWrap > *, .clGrid > .card { margin: 0 !important; }
     .clGrid > .stats { grid-column: 1 / -1; }
-    .dcWrap { display: grid; grid-template-columns: 210px minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
-    @media (max-width: 1399px) { .dcWrap { grid-template-columns: 170px minmax(0, 1fr) minmax(260px, 32%); } } /* 12/21 1109px에서 목록이 187px로 좁던 문제 */
+    /* 12/24 해성: 자료 PC 화면 = 분류 | 표. 상세 칸은 자료를 골랐을 때만 */
+    #tDocs .top .clrBox { max-width: 500px; }
+    .dcWrap { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; }
+    .dcWrap.has { grid-template-columns: 200px minmax(0, 1fr) clamp(320px, 32vw, 620px); }
     .dcWrap .card { margin: 0; }
-    .dcTree { position: sticky; top: 150px; }
-    .dcDetail { position: sticky; top: 150px; max-height: calc(100vh - 170px); overflow-y: auto; }
-    .dcHead { display: none !important; }
+    .dcWrap:not(.has) .dcDetail { display: none; }
+    .dcTree, .dcDetail { position: sticky; top: 196px; max-height: calc(100vh - 212px); overflow-y: auto; }
+    .dcTree { padding: 12px; } .dcDetail { overflow-wrap: anywhere; }
+    .dcHead { display: flex !important; justify-content: space-between; align-items: center; padding: 0 0 10px; }
+    .dcPv { height: max(340px, calc(100vh - 480px)); }
+    #dcList .dcBox { padding: 4px 0 0; }
+    .dcTb { font-size: 14px; }
+    .dcTb th, .dcTb td { padding: 11px 10px; white-space: nowrap; }
+    .dcTb th { color: var(--sub); font-size: 13px; font-weight: 600; padding: 4px 10px; }
+    .dcTb th button { border: 0; background: none; padding: 6px 0; font: inherit; color: inherit; cursor: pointer; }
+    .dcTb th[aria-sort] button { color: var(--ink); font-weight: 700; }
+    .dcTb td { color: var(--sub); }
+    .dcTb td.x1 { white-space: normal; min-width: 110px; }
+    .dcTb tr:last-child td { border-bottom: 0; }
+    .dcTb tbody tr { cursor: pointer; }
+    .dcTb tbody tr:hover, .dcTb tr.on { background: var(--blue-soft); }
+    .dcTb .nm { width: 100%; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+    .dcTb .nm button { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
+    .dcTb .st { padding: 0 0 0 10px; }
+    .dcTb .st button { border: 0; background: none; width: 32px; height: 32px; padding: 0; font-size: 17px; color: #aeb4bd; cursor: pointer; }
+    .dcTb .st button[aria-pressed="true"] { color: var(--ink); }
+    .dcTb a { color: var(--blue); font-weight: 600; text-decoration: none; }
+    .dcWrap.has .dcTb .x2 { display: none; }
   }
+  @media (min-width: 900px) and (max-width: 1299px) {
+    .dcWrap { grid-template-columns: 170px minmax(0, 1fr); }
+    .dcWrap.has { grid-template-columns: 170px minmax(0, 1fr) minmax(280px, 36%); }
+    .dcWrap .dcTb .x2 { display: none; }
+  }
+  @media (min-width: 900px) and (max-width: 1599px) { .dcWrap.has .dcTb .x1 { display: none; } }
+  @media (min-width: 900px) and (max-width: 1099px) { .dcWrap.has { grid-template-columns: minmax(0, 1fr) minmax(300px, 46%); } .dcWrap.has .dcTree { display: none; } }
+  /* 12/24 해성: 관리 화면 규칙 = 같은 줄 카드는 같은 폭·같은 높이, 버튼은 카드 맨 아래 */
+  .adSec.hide { display: none; }
+  .adF2 .btn { width: 100%; }
+  @media (min-width: 900px) {
+    .adSec, #admLeaveSet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .adSec.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .adSec .card { margin: 0; display: flex; flex-direction: column; min-width: 0; }
+    .adSec .full, #admLeaveSet > .full, #admLeaveSet > .loadIl { grid-column: 1 / -1; }
+    .adSec input.in, .adSec select.in, .adF2 .btn { height: 50px; }
+    .adFoot { margin-top: auto; }
+    .adF2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: end; }
+    .adF2.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .adF2 .btn { margin-top: 0; }
+    .adSave { display: flex; justify-content: flex-end; }
+    .adSave .btn { width: 220px; margin: 0; }
+    #userList td:last-child { text-align: right; white-space: nowrap; }
+  }
+  @media (min-width: 900px) and (max-width: 1199px) { .adSec.c3, .adF2.c3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 899px) {
     .dcTree { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; }
     .dcTree .dcT { background: var(--bg); padding: 6px 10px; font-size: 13px; gap: 4px; }
@@ -1087,10 +1134,10 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     <!-- 자료·분류 -->
     <div id="tDocs" class="tab hide">
       <div class="top"><h2>자료</h2><input class="search" id="dcQ" placeholder="자료명·분류·위치" style="margin-top:10px" type="search"></div>
-      <div class="pad"><div class="dcWrap">
+      <div class="pad"><div class="dcWrap" id="dcWrap">
         <div class="card dcTree" id="dcTree"></div>
         <div id="dcList"><div class="loadIl"><img src="assets/illust/loading.png" alt="" width="40" height="40"><span class="muted">불러오는 중…</span></div></div>
-        <div class="card dcDetail" id="dcDetail"><div class="muted">자료 선택</div></div>
+        <div class="card dcDetail" id="dcDetail"></div>
       </div></div>
       <div class="lvDim hide" id="dcDim"></div>
     </div>
@@ -1147,44 +1194,54 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
 
     <!-- 관리 -->
     <div id="tAdmin" class="tab hide">
-      <div class="top"><h2>관리 · 사용자</h2></div>
+      <div class="top">
+        <h2>관리</h2>
+        <div class="seg" id="adSeg"><button data-v="user" class="on">직원 계정</button><button data-v="leave">대휴·점검 설정</button><button data-v="etc">자재·기타</button></div>
+      </div>
       <div class="pad">
-        <div class="card">
-          <h3>자재 QR · 기준</h3>
-          <div class="muted">QR 스티커: 네임택 여백 부착 · 자재 탭 검색 결과만 인쇄 가능</div>
-          <button class="btn" id="bLabels">QR 스티커 만들기 (자재 탭 검색 결과 기준)</button>
-          <button class="btn gray" id="bBase">실사 기준 재설정</button>
-          <div class="hint">실사 수량 입력 후 실행 · 이후 앱 입출고만 합산</div>
+        <div class="adSec" data-ad="user">
+          <div class="card full">
+            <h3>사용자 목록</h3>
+            <div id="userOut"></div>
+            <div id="userList" class="muted">불러오는 중…</div>
+          </div>
+          <div class="card">
+            <h3>일괄 등록</h3>
+            <div class="muted">1줄 1명: <b>LDAP ID, 닉네임, 역할, 메일</b><br>역할: 직원 · 자재담당 · 관리자 · 열람자 (생략하면 직원) · 메일은 선택<br>기존 인원: 메일만 갱신</div>
+            <textarea class="in" id="bulkText" style="margin-top:10px" placeholder="woody.jj, 우디, 직원, woody.jj@회사메일&#10;tony.k, 토니, 열람자"></textarea>
+            <div class="adFoot"><button class="btn" id="bBulk">등록</button></div>
+            <div id="bulkOut" style="margin-top:12px"></div>
+          </div>
+          <div class="card">
+            <h3>임시 비밀번호 메일</h3>
+            <div class="muted">인원별 임시 비밀번호 메일 발송 · 발송 전 시험 메일로 스팸함 확인</div>
+            <label for="mailTestTo">시험 메일 받을 주소</label>
+            <input class="in" id="mailTestTo" type="email" placeholder="내 회사 메일">
+            <button class="btn gray" id="bMailTest" style="margin-top:10px">시험 메일 보내기</button>
+            <div class="adFoot"><button class="btn" id="bMailAll">첫 로그인 전 전원에게 보내기</button></div>
+            <div id="mailOut" style="margin-top:12px"></div>
+          </div>
         </div>
-        <div class="card">
-          <h3>일괄 등록</h3>
-          <div class="muted">1줄 1명: <b>LDAP ID, 닉네임, 역할, 메일</b><br>역할: 직원 · 자재담당 · 관리자 · 열람자 (생략하면 직원) · 메일은 선택<br>기존 인원: 메일만 갱신</div>
-          <textarea class="in" id="bulkText" style="margin-top:10px" placeholder="woody.jj, 우디, 직원, woody.jj@회사메일&#10;tony.k, 토니, 열람자"></textarea>
-          <button class="btn" id="bBulk">등록</button>
-          <div id="bulkOut" style="margin-top:12px"></div>
+        <div class="adSec hide" data-ad="leave">
+          <div id="admLeaveSet" class="full"><div class="loadIl"><img src="assets/illust/loading.png" alt="" width="40" height="40"><span class="muted">불러오는 중…</span></div></div>
         </div>
-        <div class="card">
-          <h3>임시 비밀번호 메일</h3>
-          <div class="muted">인원별 임시 비밀번호 메일 발송 · 발송 전 시험 메일로 스팸함 확인</div>
-          <input class="in" id="mailTestTo" type="email" placeholder="시험 메일 받을 주소 (내 회사 메일)" style="margin-top:10px">
-          <button class="btn gray" id="bMailTest">시험 메일 보내기</button>
-          <button class="btn" id="bMailAll">첫 로그인 전 전원에게 보내기</button>
-          <div id="mailOut" style="margin-top:12px"></div>
-        </div>
-        <div class="card" style="grid-column:1 / -1">
-          <h3>대휴 설정</h3>
-          <div class="muted">승인자, 특별 부여(비공개), 기한 연장, 직원 순서, 오피스 점검, 기존 대장 이월</div>
-          <div id="admLeaveSet" style="margin-top:10px"><div class="loadIl"><img src="assets/illust/loading.png" alt="" width="40" height="40"><span class="muted">불러오는 중…</span></div></div>
-        </div>
-        <div class="card">
-          <h3>검토용 예시 (12월 보드)</h3>
-          <div class="muted">사무실 「월중행사 및 계획표」 12월 내용을 달력·예정 업무에 넣어 봅니다. 대휴 잔여 계산에는 들어가지 않고, 지우기를 누르면 예시만 지워집니다.</div>
-          <div class="lvbtns" style="margin-top:6px"><button class="btn" id="bDemoIn">예시 넣기</button><button class="btn gray" id="bDemoOut">예시 지우기</button></div>
-          <div class="small" id="demoOut" style="margin-top:8px"></div>
-        </div>
-        <div class="card">
-          <h3>사용자 목록</h3>
-          <div id="userList" class="muted">불러오는 중…</div>
+        <div class="adSec c3 hide" data-ad="etc">
+          <div class="card">
+            <h3>QR 스티커</h3>
+            <div class="muted">자재 탭 검색 결과만 인쇄 가능 · 네임택 여백 부착</div>
+            <div class="adFoot"><button class="btn" id="bLabels">QR 스티커 만들기</button></div>
+          </div>
+          <div class="card">
+            <h3>실사 기준</h3>
+            <div class="muted">실사 수량 입력 후 실행 · 이후 앱 입출고만 합산</div>
+            <div class="adFoot"><button class="btn gray" id="bBase">실사 기준 재설정</button></div>
+          </div>
+          <div class="card">
+            <h3>검토용 예시 (12월 보드)</h3>
+            <div class="muted">12월 계획표를 달력·예정 업무에 넣어 보기 · 대휴 잔여 계산 제외 · 지우기는 예시만 삭제</div>
+            <div class="small" id="demoOut" style="margin-top:8px"></div>
+            <div class="adFoot"><div class="adF2" style="margin-top:18px"><button class="btn" id="bDemoIn">예시 넣기</button><button class="btn gray" id="bDemoOut">예시 지우기</button></div></div>
+          </div>
         </div>
       </div>
     </div>
@@ -3381,31 +3438,28 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     var d = lvAdmData, s = d.settings, ro = d.isAdmin ? '' : ' disabled';
     var tg = String(s['특별대상'] || '').split(',');
     function inp(k, label, type, ph) { return '<label>' + label + '</label><input class="in" data-sk="' + k + '" type="' + (type || 'text') + '" value="' + esc(s[k]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + ro + '>'; }
-    var h = '<div class="card"><h3>승인자</h3><select class="in" data-sk="승인자"' + ro + '><option value="">(지정 안 함)</option>' + d.users.map(function (u) {
+    // 12/24 해성: 기본 설정 | 특별 부여 / 요일별 오피스 점검 / 저장 / 기존 대장 이월
+    var h = '<div class="card"><h3>기본 설정</h3><label>승인자</label><select class="in" data-sk="승인자"' + ro + '><option value="">(지정 안 함)</option>' + d.users.map(function (u) {
       return '<option value="' + esc(u.id) + '"' + (u.id === s['승인자'] ? ' selected' : '') + '>' + esc(u.nick) + ' (' + esc(u.id) + ')</option>'; }).join('') + '</select>' +
-      inp('강조인원', '같은 날 강조 인원', 'number') +
-      '<label>' + esc(s.yearKey.replace('연말기한_', '')) + '년 대휴 기한 연장</label><input class="in" type="date" data-sk="yearExt" value="' + esc(s.yearExt) + '"' + ro + '>' +
-      '<div class="small">미입력 시 12/31 · 연장 시 전원 일괄 적용</div>' +
-      '<label>직원 표시 순서</label><input class="in" data-sk="직원순서" value="' + esc(s['직원순서']) + '"' + ro + '>' +
-      '<div class="small">닉네임을 쉼표로 · 앱 전체 목록·달력에 이 순서 적용 · 목록에 없는 사람은 뒤에</div>' +
-      '<div class="small">예: 우디 팀장, 빌리 선임 · 목록에 없는 사람은 「사원」</div>' +
-      '<label>요일별 오피스 점검 (오늘 화면 안내)</label><div style="display:flex;gap:6px;flex-wrap:wrap">' + ['월', '화', '수', '목', '금'].map(function (w) {
-        return '<div style="flex:1;min-width:90px"><div class="small">' + w + '</div><input class="in" data-sk="점검_' + w + '" value="' + esc(s['점검_' + w]) + '"' + ro + '></div>'; }).join('') + '</div>' +
-      '<div class="small">예: A 14·13·12 (「층」은 자동으로 붙음)</div></div>';
+      '<div class="adF2"><div>' + inp('강조인원', '같은 날 강조 인원', 'number') + '</div>' +
+      '<div><label>' + esc(s.yearKey.replace('연말기한_', '')) + '년 대휴 기한 연장</label><input class="in" type="date" data-sk="yearExt" value="' + esc(s.yearExt) + '"' + ro + '></div></div>' +
+      '<div class="small">기한 미입력 시 12/31 · 연장 시 전원 일괄 적용</div>' +
+      inp('직원순서', '직원 표시 순서') +
+      '<div class="small">닉네임을 쉼표로 · 앱 전체 목록·달력에 이 순서 적용 · 목록에 없는 사람은 뒤에</div></div>';
     h += '<div class="card"><h3>특별 부여 (비공개)</h3><div class="small">대상자 본인에게는 「대휴」로만 보이고, 다른 직원·달력·알림에는 나오지 않습니다.</div>' +
       '<label>대상자</label><div>' + d.users.map(function (u) { return '<label class="chk"><input type="checkbox" data-tg="' + esc(u.id) + '"' + (tg.indexOf(u.id) >= 0 ? ' checked' : '') + ro + '>' + esc(u.nick) + '</label>'; }).join('') + '</div>' +
-      '<label>정기 부여일 (4개월 주기, 월-일)</label><div style="display:flex;gap:8px">' + [0, 1, 2].map(function (i) {
+      '<label>정기 부여일 (4개월 주기, 월-일)</label><div style="display:flex;gap:12px">' + [0, 1, 2].map(function (i) {
         var v = String(s['볼트부여일'] || '').split(',')[i] || '';
-        return '<input class="in" data-bd="' + i + '" value="' + esc(v.trim()) + '" placeholder="' + ['01-01', '05-01', '09-01'][i] + '" maxlength="5" style="flex:1"' + ro + '>'; }).join('') + '</div>' +
-      '<label>자동 부여 시작일</label><input class="in" type="date" data-sk="볼트시작" value="' + esc(s['볼트시작']) + '"' + ro + '>' +
+        return '<input class="in" data-bd="' + i + '" value="' + esc(v.trim()) + '" placeholder="' + ['01-01', '05-01', '09-01'][i] + '" maxlength="5" style="flex:1;min-width:0"' + ro + '>'; }).join('') + '</div>' +
+      inp('볼트시작', '자동 부여 시작일', 'date') +
       '<div class="small">부여일마다 1일 자동 부여 · 기한: 다음 부여일 전일</div>' +
-      '<div style="display:flex;gap:8px"><div style="flex:1"><label>하계휴가 시작일</label><input class="in" type="date" data-sk="여름시작" value="' + esc(s['여름시작']) + '"' + ro + '></div>' +
-      '<div style="flex:1"><label>하계휴가 종료일</label><input class="in" type="date" data-sk="여름끝" value="' + esc(s['여름끝']) + '"' + ro + '></div></div>' +
-      inp('여름일수', '하계휴가 일수', 'number') +
-      (d.isAdmin ? '<button class="btn" id="lvSsave">설정 저장</button>' : '<div class="small" style="margin-top:8px">관리자 전용</div>') + '</div>';
-    if (d.isAdmin) h += '<div class="card"><h3>기존 대장 이월</h3><div class="small">관리대장 잔여 시간 이월 (사용 예정분은 앱에서 재신청)</div>' +
-      '<label>이월 기한</label><input class="in" type="date" id="lvCexp" value="' + esc(s.prevExt || s.yearExt || '') + '">' +
-      '<button class="btn gray" id="lvCload">기존 대장 불러오기</button><div id="lvClist"></div></div>';
+      '<div class="adF2 c3"><div>' + inp('여름시작', '하계휴가 시작일', 'date') + '</div><div>' + inp('여름끝', '하계휴가 종료일', 'date') + '</div><div>' + inp('여름일수', '하계휴가 일수', 'number') + '</div></div></div>';
+    h += '<div class="card full"><h3>요일별 오피스 점검</h3><div class="small">일지 > 시설 점검 안내 · 예: A 14·13·12 (「층」은 자동으로 붙음)</div><div style="display:flex;gap:0 12px;flex-wrap:wrap">' + ['월', '화', '수', '목', '금'].map(function (w) {
+        return '<div style="flex:1;min-width:90px">' + inp('점검_' + w, w) + '</div>'; }).join('') + '</div></div>';
+    h += '<div class="full adSave">' + (d.isAdmin ? '<button class="btn" id="lvSsave">설정 저장</button>' : '<div class="small">관리자 전용</div>') + '</div>';
+    if (d.isAdmin) h += '<div class="card full"><h3>기존 대장 이월</h3><div class="small">관리대장 잔여 시간 이월 (사용 예정분은 앱에서 재신청)</div>' +
+      '<div class="adF2"><div><label>이월 기한</label><input class="in" type="date" id="lvCexp" value="' + esc(s.prevExt || s.yearExt || '') + '"></div>' +
+      '<button class="btn gray" id="lvCload">기존 대장 불러오기</button></div><div id="lvClist"></div></div>';
     box.innerHTML = h;
     if (!d.isAdmin) return;
     $('lvSsave').onclick = function () {
@@ -3438,6 +3492,12 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
 
   // ===== 관리 =====
+  document.querySelectorAll('#adSeg button').forEach(function (b) {
+    b.onclick = function () {
+      setSeg('adSeg', b.dataset.v); window.scrollTo(0, 0);
+      document.querySelectorAll('#tAdmin .adSec').forEach(function (x) { x.classList.toggle('hide', x.dataset.ad !== b.dataset.v); });
+    };
+  });
   $('bBulk').onclick = function () {
     $('bBulk').disabled = true;
     call('apiBulkRegister', token, $('bulkText').value).then(function (out) {
@@ -3466,7 +3526,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
           if (b.dataset.a === 'mail') {
             twoTap(b, '한 번 더 누르면 보냄', function () { sendTemp([id], b); });
           } else if (b.dataset.a === 'reset') {
-            twoTap(b, '한 번 더 누르면 발급', function () { call('apiResetPassword', token, id).then(function (p) { $('bulkOut').innerHTML = '<div class="card">' + esc(id) + ' 임시 비밀번호: <b>' + esc(p) + '</b></div>'; window.scrollTo(0, 0); }).catch(function (e) { toast(e.message); }); });
+            twoTap(b, '한 번 더 누르면 발급', function () { call('apiResetPassword', token, id).then(function (p) { $('userOut').innerHTML = '<div class="lvnote info">' + esc(id) + ' 임시 비밀번호: <b>' + esc(p) + '</b></div>'; window.scrollTo(0, 0); }).catch(function (e) { toast(e.message); }); });
           } else {
             var act = function () { call('apiSetActive', token, id, b.dataset.a === 'on').then(loadUsers).catch(function (e) { toast(e.message); }); };
             if (b.dataset.a === 'off') twoTap(b, '한 번 더 누르면 중지', act); else act();
@@ -4733,7 +4793,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     var cnt = {};
     dc.list.forEach(function (x) { if (x.old && !dcShowOld) return; cnt[x.cat] = (cnt[x.cat] || 0) + 1; cnt[x.cat + '|' + x.sub] = (cnt[x.cat + '|' + x.sub] || 0) + 1; });
     var favN = dc.list.filter(function (x) { return fav[x.id]; }).length;
-    var t = '<div class="dcT' + (!dcSel.cat ? ' on' : '') + '" data-c="" data-s="">전체</div>' +
+    var t = '<div class="dcT' + (!dcSel.cat ? ' on' : '') + '" data-c="" data-s="">전체 <span>' + dc.list.filter(function (x) { return !x.old || dcShowOld; }).length + '</span></div>' +
       '<div class="dcT' + (dcSel.cat === '★' ? ' on' : '') + '" data-c="★" data-s="">★ 즐겨찾기 <span>' + favN + '</span></div>';
     dc.cats.forEach(function (c) {
       t += '<div class="dcT' + (dcSel.cat === c && !dcSel.sub ? ' on' : '') + '" data-c="' + esc(c) + '" data-s="">' + esc(c) + ' <span>' + (cnt[c] || 0) + '</span></div>';
@@ -4761,12 +4821,49 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       var hay = (x.name + ' ' + x.cat + ' ' + x.sub + ' ' + x.loc).toLowerCase();
       return !q || q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
     });
+    if (dcPc.matches) { dcTable(rows, fav); if (dcShown !== dcPick) dcDetail(); return; } // 검색·정렬 때는 보던 상세·적던 양식을 그대로 둠
     $('dcList').innerHTML = rows.map(function (x) {
       return '<div class="row tap dcR' + (x.id === dcPick ? ' on' : '') + '" data-id="' + esc(x.id) + '"><div><div class="name">' + (fav[x.id] ? '★ ' : '') + esc(x.name) + (x.old ? ' <span class="badge wait">구자료</span>' : '') + '</div>' +
         '<div class="small">' + esc([x.cat, x.sub].filter(Boolean).join(' · ')) + '</div></div><div class="qty small">' + esc(x.ver) + (x.loc ? '<div>' + esc(x.loc) + '</div>' : '') + '</div></div>';
     }).join('') || '<div class="card muted">검색 결과 없음</div>';
     $('dcList').querySelectorAll('.dcR').forEach(function (el) { el.onclick = function () { dcPick = el.dataset.id; renderDocs(); dcDetail(); }; });
-    if (window.innerWidth >= 900) dcDetail();
+  }
+  /** PC 목록: 한 줄에 1건, 제목을 누르면 정렬. 처음에는 왼쪽 분류 순서 → 자료명 순 */
+  var dcPc = window.matchMedia('(min-width: 900px)'), dcSort = { k: '', d: 1 }, dcShown = '';
+  dcPc.addEventListener('change', function () { dcCloseDetail(); if (dc) renderDocs(); });
+  function dcTable(rows, fav) {
+    var has = function (k) { return dc.list.some(function (x) { return x[k]; }); };
+    var cols = [['name', '자료명', 'nm'], ['cat', '분류', ''], ['sub', '구분', 'x2'], ['loc', '위치', 'x1'], ['ver', '버전', 'x2'], ['at', '등록일', 'x2']]
+      .filter(function (c) { return c[0] === 'name' || has(c[0]); });
+    var cmp = function (a, b, k) {
+      if (k === 'cat') return dc.cats.indexOf(a.cat) - dc.cats.indexOf(b.cat);
+      if (!a[k] !== !b[k]) return (a[k] ? -1 : 1) * dcSort.d; // 빈칸은 항상 뒤로
+      return String(a[k] || '').localeCompare(String(b[k] || ''), 'ko', { numeric: true });
+    };
+    rows = rows.slice().sort(function (a, b) { return cmp(a, b, dcSort.k || 'cat') * dcSort.d || cmp(a, b, 'name') * (dcSort.k === 'name' ? dcSort.d : 1); });
+    var link = has('link');
+    $('dcList').innerHTML = rows.length ? '<div class="card dcBox"><table class="dcTb"><thead><tr><th></th>' + cols.map(function (c) {
+      var on = dcSort.k === c[0];
+      return '<th class="' + c[2] + '"' + (on ? ' aria-sort="' + (dcSort.d > 0 ? 'ascending' : 'descending') + '"' : '') + '><button data-k="' + c[0] + '">' + c[1] + (on ? (dcSort.d > 0 ? ' ▲' : ' ▼') : '') + '</button></th>';
+    }).join('') + (link ? '<th></th>' : '') + '</tr></thead><tbody>' + rows.map(function (x) {
+      return '<tr class="dcR' + (x.id === dcPick ? ' on' : '') + '" data-id="' + esc(x.id) + '"><td class="st"><button data-fv="' + esc(x.id) + '" aria-label="즐겨찾기" aria-pressed="' + !!fav[x.id] + '">' + (fav[x.id] ? '★' : '☆') + '</button></td>' +
+        cols.map(function (c) {
+          var v = esc(c[0] === 'at' ? String(x.at || '').slice(0, 10) : x[c[0]]);
+          return '<td class="' + c[2] + '">' + (c[0] === 'name' ? '<button>' + v + '</button>' + (x.old ? ' <span class="badge wait">구자료</span>' : '') : v) + '</td>';
+        }).join('') + (link ? '<td>' + (x.link ? '<a href="' + esc(x.link) + '" target="_blank" rel="noopener">열기</a>' : '') + '</td>' : '') + '</tr>';
+    }).join('') + '</tbody></table></div>' : '<div class="card muted">검색 결과 없음</div>';
+    $('dcList').querySelectorAll('th button').forEach(function (b) {
+      b.onclick = function () { dcSort = { k: b.dataset.k, d: dcSort.k === b.dataset.k ? -dcSort.d : 1 }; renderDocs(); };
+    });
+    $('dcList').querySelectorAll('.dcR').forEach(function (el) {
+      el.onclick = function (e) {
+        if (e.target.closest('a')) return;
+        var f = e.target.dataset.fv;
+        if (f) { dcFavSet(f); if (f === dcPick && $('dcFavB')) dcShown = null; }
+        else { dcPick = el.dataset.id; dcShown = null; }
+        renderDocs();
+      };
+    });
   }
   function dcPreview(link) {
     var m = String(link).match(/drive\.google\.com\/file\/d\/([\w-]+)/) || String(link).match(/[?&]id=([\w-]+)/);
@@ -4776,7 +4873,9 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
   function dcDetail() {
     var x = dc.list.filter(function (y) { return y.id === dcPick; })[0], box = $('dcDetail');
-    if (!x) { box.innerHTML = '<div class="muted">자료 선택</div>'; box.classList.remove('open'); $('dcDim').classList.add('hide'); return; }
+    dcShown = dcPick;
+    $('dcWrap').classList.toggle('has', !!x);
+    if (!x) { box.innerHTML = ''; box.classList.remove('open'); $('dcDim').classList.add('hide'); return; }
     var fav = dcFav(), same = dc.list.filter(function (y) { return y.name === x.name && y.id !== x.id; });
     var pv = x.link ? dcPreview(x.link) : '';
     box.innerHTML = '<div class="lvReqHead dcHead"><b>자료 상세</b><button class="mini" id="dcClose">닫기</button></div>' +
@@ -4793,7 +4892,10 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if ($('dcEdit')) $('dcEdit').onclick = function () { dcForm(x); };
     box.querySelectorAll('[data-ov]').forEach(function (el) { el.onclick = function () { dcPick = el.dataset.ov; renderDocs(); dcDetail(); }; });
   }
-  function dcCloseDetail() { $('dcDetail').classList.remove('open'); $('dcDim').classList.add('hide'); }
+  function dcCloseDetail() {
+    $('dcDetail').classList.remove('open'); $('dcDim').classList.add('hide');
+    if (dcPc.matches && dc) { dcPick = ''; dcShown = null; renderDocs(); }
+  }
   $('dcDim').onclick = dcCloseDetail;
   function dcForm(x) {
     x = x || { cat: dcSel.cat && dcSel.cat !== '★' ? dcSel.cat : dc.cats[0], sub: dcSel.sub || '', name: '', ver: '', loc: '', link: '', old: false, memo: '' };
@@ -4806,6 +4908,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       '<label>링크 (드라이브)</label><input class="in" id="dfK" value="' + esc(x.link) + '" placeholder="https://drive.google.com/…">' +
       '<label>메모</label><input class="in" id="dfM" value="' + esc(x.memo) + '"><label class="chk"><input type="checkbox" id="dfO"' + (x.old ? ' checked' : '') + '>구자료</label>' +
       '<button class="btn" id="dfSave">저장</button>' + (x.id ? '<button class="btn gray" id="dfDel">삭제</button>' : '') + '<div class="err" id="dfErr"></div>';
+    $('dcWrap').classList.add('has');
     if (window.innerWidth < 900) { box.classList.add('open'); $('dcDim').classList.remove('hide'); }
     $('dcClose').onclick = dcCloseDetail;
     $('dfSave').onclick = function () {
