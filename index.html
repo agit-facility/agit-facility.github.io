@@ -946,6 +946,13 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   #calFs .fsAt.old { color: var(--red); font-weight: 700; }
   #calFs .fsDay .muted { font-size: .85em; }
   @media (max-width: 1399px) { #calFs .fsKey { gap: 10px; margin-left: 6px; font-size: 13px; } #calFs .fsHead b { font-size: 22px; } }
+  /* 12/25 해성: 직원에게 안 보이는 항목 표시. 탭·버튼은 전체가 안 보일 때만 자물쇠, 카드·화면 제목(data-lt)은 자물쇠+「○○만 보임」 */
+  .lk { display: inline-flex; align-items: center; gap: 3px; margin-left: 5px; font-style: normal; font-weight: 400; font-size: 12px; line-height: 1; color: var(--sub); vertical-align: -1px; white-space: nowrap; }
+  .lk .svi { width: 13px; height: 13px; flex: none; margin: 0; }
+  .on > .lk, .on .lk { color: inherit; }
+  .lkSr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lkN { font-weight: 400; }
+  @media (max-width: 899px) { .lkPc { display: none; } } /* 휴대폰 검색 목록에는 장부·실사가 안 나옴 */
 </style>
 </head>
 <body>
@@ -986,7 +993,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   <div class="meList">
     <button id="meRoleRow">권한<span id="meRole"></span></button>
     <button id="meChar">AI 어시스턴트 캐릭터<span id="meCharName"></span></button>
-    <button id="meAdmin" class="hide">관리<span>›</span></button>
+    <button id="meAdmin" class="hide"><b class="lkN">관리<i class="lk" data-lk="관리자"></i></b><span>›</span></button>
     <button id="meInst" class="hide">홈 화면에 앱 추가<span>›</span></button>
     <button id="meChg">비밀번호 변경<span>›</span></button>
     <button id="bLogout">로그아웃<span></span></button>
@@ -1123,7 +1130,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     <div id="tCal" class="tab hide">
       <div class="top"><h2>일지</h2>
         <div class="seg" id="jnSeg"><button data-v="day" class="on">일일 업무</button><button data-v="check">시설 점검</button><button data-v="class">업무분류</button></div>
-        <div class="seg hide" id="clSeg"><button data-v="run" class="on">분류</button><button data-v="rev" class="hide" id="clRevBtn">사례 검토</button><button data-v="bulk" class="hide" id="clBulkBtn">대량 검증</button></div>
+        <div class="seg hide" id="clSeg"><button data-v="run" class="on">분류</button><button data-v="rev" class="hide" id="clRevBtn"><span id="clRevT">사례 검토</span><i class="lk" data-lk="승인자"></i></button><button data-v="bulk" class="hide" id="clBulkBtn">대량 검증<i class="lk" data-lk="관리자"></i></button></div>
       </div>
       <div class="pad" id="jnBody"><div class="loadIl"><img src="assets/illust/loading.png" alt="" width="40" height="40"><span class="muted">불러오는 중…</span></div></div>
       <div class="pad hide" id="ckOfc"></div>
@@ -1133,7 +1140,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
 
     <!-- 자료·분류 -->
     <div id="tDocs" class="tab hide">
-      <div class="top"><h2>자료</h2><div class="searchRow" style="margin-top:10px"><input class="search" id="dcQ" placeholder="자료명·분류·위치" type="search"><button class="scanBtn hide" id="dcNewP">+ 자료 등록</button></div>
+      <div class="top"><h2>자료</h2><div class="searchRow" style="margin-top:10px"><input class="search" id="dcQ" placeholder="자료명·분류·위치" type="search"><button class="scanBtn hide" id="dcNewP">+ 자료 등록<i class="lk" data-lk="관리자"></i></button></div>
         <div class="catRow" id="dcCats"></div></div>
       <div class="pad"><div class="dcWrap" id="dcWrap">
         <div class="card dcTree" id="dcTree"></div>
@@ -1149,7 +1156,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
         <h2>휴가</h2>
         <div class="seg" id="leaveSeg">
           <button data-v="mine" class="on">내 대휴</button>
-          <button data-v="adm" class="hide" id="lvAdmBtn">승인 관리</button>
+          <button data-v="adm" class="hide" id="lvAdmBtn">승인 관리<i class="lk" data-lk="승인자"></i></button>
         </div>
       </div>
       <div class="pad lvMineWrap" id="lvMineWrap">
@@ -1167,8 +1174,8 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
         <div class="seg" id="stockSeg">
           <button data-v="search" class="on">검색</button>
           <button data-v="io">입출고<span class="stockOnly hide">·알림</span><i class="ioDot hide" aria-label="새 자재 알림"></i></button>
-          <button data-v="status" class="stockOnly hide">차이 현황</button>
-          <button data-v="match" class="stockOnly hide">매칭 작업</button>
+          <button data-v="status" class="stockOnly hide">차이 현황<i class="lk" data-lk="자재담당"></i></button>
+          <button data-v="match" class="stockOnly hide">매칭 작업<i class="lk" data-lk="자재담당"></i></button>
           <button data-v="extra">관리 외</button>
         </div>
         <div class="searchRow" style="margin-top:10px"><input class="search" id="stockQ" placeholder="품목명·규격·분류·사용처" type="search"><button class="scanBtn" data-scan><i class="ic" data-ic="camera"></i>QR 스캔</button></div>
@@ -1186,7 +1193,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
             <div id="todayList" class="muted">불러오는 중…</div>
           </div>
           <div class="card stockOnly hide">
-            <h3>자재 알림</h3>
+            <h3>자재 알림<i class="lk" data-lk="자재담당" data-lt></i></h3>
             <div id="alertList" class="muted">불러오는 중…</div>
           </div>
         </div>
@@ -1196,7 +1203,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     <!-- 관리 -->
     <div id="tAdmin" class="tab hide">
       <div class="top">
-        <h2>관리</h2>
+        <h2>관리<i class="lk" data-lk="관리자" data-lt></i></h2>
         <div class="seg" id="adSeg"><button data-v="user" class="on">직원 계정</button><button data-v="leave">대휴·점검 설정</button><button data-v="etc">자재·기타</button></div>
       </div>
       <div class="pad">
@@ -1258,7 +1265,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
         <span class="pfT"><span class="pfN"><b id="meId"></b></span><span class="pfS">● 온라인</span></span>
         <span class="pfGo">내 정보 ›</span>
       </button>
-      <div class="links pcOnly"><button id="bAdmin" class="hide">관리</button></div>
+      <div class="links pcOnly"><button id="bAdmin" class="hide">관리<i class="lk" data-lk="관리자"></i></button></div>
     </div>
   </div>
   <div id="netBar" class="hide" role="status">인터넷 연결 끊김 · 연결되면 자동으로 다시 불러옵니다</div>
@@ -1306,7 +1313,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       <div class="err" id="eUse"></div>
     </div>
     <div class="card stockOnly hide" id="iMgr">
-      <h3>담당자용</h3>
+      <h3>담당자용<i class="lk" data-lk="자재담당" data-lt></i></h3>
       <div class="small" id="iBook"></div>
       <div id="iCatBox" class="hide">
         <label for="iCat">분류</label>
@@ -1317,7 +1324,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       <div style="display:flex;gap:8px"><input id="iMinIn" class="in" type="number" inputmode="numeric" min="0"><button class="mini" id="bMin" style="padding:0 16px;flex:none;white-space:nowrap">저장</button></div>
     </div>
     <div class="card hide" id="iX">
-      <h3>실물 매칭 (담당자)</h3><div class="small" id="ixState"></div>
+      <h3>실물 매칭<i class="lk" data-lk="자재담당" data-lt></i></h3><div class="small" id="ixState"></div>
       <label for="ixUse">대표 용도</label><input class="in" id="ixUse" maxlength="100" placeholder="예: 전등, 오피스용">
       <label>사진</label><img class="sxPh hide" id="ixP" alt=""><label class="mini fileBtn" for="ixF"><i class="ic" data-ic="camera"></i> 사진 촬영·선택</label><input type="file" accept="image/*" capture="environment" id="ixF" class="fileIn">
       <label class="chk"><input type="checkbox" id="ixStop">구매 중단 (직원 검색에서 숨김)</label>
@@ -1393,6 +1400,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       box: sv('<path d="m3.5 8 8.5-4 8.5 4v9L12 21l-8.5-4zM3.5 8l8.5 4 8.5-4M12 12v9m-4.5-15 8.5 4v3"/>'),
       refresh: sv('<path d="M20 11.5A8 8 0 1 0 18 17.6M20 5.5v6h-6"/>'),
       up: sv('<path d="M12 19.5v-14M6 11l6-6 6 6"/>'),
+      lock: sv('<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
       bell: sv('<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0M12 3v2"/>'),
       addhome: sv('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><circle cx="12" cy="11" r="3.6" ' + Y + '/><path d="M12 9.3v3.4M10.3 11h3.4"/>'),
       camera: sv('<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4" ' + Y + '/>'),
@@ -1401,6 +1409,13 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       share: sv('<path d="M8 9.5H6.5v11h11v-11H16"/><path d="M12 3.5v11M8.8 6.7L12 3.5l3.2 3.2"/>')
     };
   })();
+  /** 직원에게 안 보이는 항목 표시. who = 볼 수 있는 사람(관리자·승인자·자재담당), txt = 글자까지 표시(카드·화면 제목).
+   *  항목 이름에만 붙인다. 사람·날짜·대휴 내역·달력·알림에는 붙이지 않음(비공개 대휴 구분이 드러나지 않게) */
+  function lk(who, txt) {
+    var s = who + '만 보임';
+    return '<i class="lk" title="' + s + '">' + IC.lock + '<span' + (txt ? '' : ' class="lkSr"') + '>' + s + '</span></i>';
+  }
+  document.querySelectorAll('i.lk[data-lk]').forEach(function (e) { e.outerHTML = lk(e.dataset.lk, e.hasAttribute('data-lt')); });
   document.querySelectorAll('i.ic[data-ic]').forEach(function (e) { e.innerHTML = IC[e.dataset.ic] || ''; });
   var INTERN_IMG = 'assets/intern/';
   /** AI 어시스턴트 캐릭터 4종: 기본은 assets/intern/ 바로 아래, 나머지는 폴더별. 고른 캐릭터 그림만 불러온다(기기별 저장) */
@@ -2152,7 +2167,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       if (low) badge += ' <span class="badge short">최소 이하</span>';
       var sx = sxOf(it.no);
       if (sx.first) badge += ' <span class="badge over">우선 소진</span>';
-      if (sx.stop) badge += ' <span class="badge wait">구매 중단</span>';
+      if (sx.stop) badge += ' <span class="badge wait">구매 중단' + (mode === 'search' ? lk('자재담당') : '') + '</span>';
       return '<div class="row tap" data-no="' + esc(it.no) + '">' + (mode === 'search' ? liteRow(it, words, same[liteKey(it)], badge) : '') + '<div>' +
         '<div class="name">' + esc(tidy(it.field || it.name)) + '</div>' +
         (it.field ? '<div class="small">' + esc(tidy(it.name)) + '</div>' : '') +
@@ -2167,6 +2182,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     $('stockInfo').textContent = (stockCat ? stockCat + ' · ' : '') + '전체 ' + stock.length + '개 중 ' + hits.length + '개' +
       (hits.length > shown.length ? ' (상위 ' + shown.length + '개 표시)' : '') +
       (stockLoaded ? '' : ' · 최신 데이터 받는 중');
+    if (mgr && mode === 'search') $('stockInfo').insertAdjacentHTML('beforeend', '<span class="lkPc"> · 장부·실사' + lk('자재담당', true) + '</span>');
   }
   $('stockQ').addEventListener('input', function () {
     if (document.querySelector('#stockSeg button.on').dataset.v === 'io') setSeg('stockSeg', 'search'); // 입출고 화면에서 검색하면 검색으로
@@ -3871,7 +3887,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     call('apiClassInit', token).then(function (d) {
       cl = d;
       $('clRevBtn').classList.toggle('hide', !d.canReview); $('clBulkBtn').classList.toggle('hide', !d.isAdmin);
-      if (d.pending && d.canReview) $('clRevBtn').textContent = '사례 검토 ' + d.pending;
+      if (d.pending && d.canReview) $('clRevT').textContent = '사례 검토 ' + d.pending;
       renderClass();
     }).catch(function (e) {
       $('clBody').innerHTML = '<div class="card"><div class="muted" style="margin-bottom:10px">' + esc(offMsg(e) ? OFF_TXT : e.message) + '</div><a class="chip" data-link="old" href="' + esc(oldLink()) + '" target="_blank">기존 앱 열기</a></div>';
@@ -4388,7 +4404,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       (d.past ? '<button class="jnBtn" id="ckToday">오늘로</button>' : '') + '<span class="s">' + (d.past ? '지난 날' : '오늘') + ' · ' + esc(dueTxt) + (tot ? ' · 전체 ' + fin + '/' + tot : '') + '</span>' +
       '<span class="ofc" id="ckOfcT"></span><button class="jnBtn" id="ckMonth">이달 표 보기</button>' +
       // 기존 점검표 연결은 관리자만 (매달 1번 확인용)
-      (d.canSync ? '<a class="jnBtn' + (fileUrl ? '' : ' hide') + '" id="ckFileLink" href="' + esc(fileUrl) + '" target="_blank" rel="noopener">기존 점검표 ↗</a><button class="jnBtn' + (fileUrl ? ' hide' : '') + '" id="ckSyncOpen">기존 점검표 반영 후 열기 ↗</button>' +
+      (d.canSync ? '<a class="jnBtn' + (fileUrl ? '' : ' hide') + '" id="ckFileLink" href="' + esc(fileUrl) + '" target="_blank" rel="noopener">기존 점검표 ↗' + lk('관리자') + '</a><button class="jnBtn' + (fileUrl ? ' hide' : '') + '" id="ckSyncOpen">기존 점검표 반영 후 열기 ↗' + lk('관리자') + '</button>' +
         '<button class="jnBtn" id="ckMoreB" aria-label="관리자 메뉴" aria-expanded="false">⋯</button><span class="ckMoreM hide" id="ckMoreM"><button class="jnBtn" id="ckSync">기존 점검표에 지금 반영</button></span>' : '') + '</div>' +
       '<div class="catRow cwZ" role="group" aria-label="점검 구역">' + d.zones.map(function (x) {
         var c = ckCount(x), all = c.total && c.done === c.total;
@@ -4679,7 +4695,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
   function clRevData(d) {
     crData = d; cl.pending = d.counts.wait; cl.caseCount = d.counts.ok; cl.manual = null;
-    $('clRevBtn').textContent = '사례 검토' + (d.counts.wait ? ' ' + d.counts.wait : '');
+    $('clRevT').textContent = '사례 검토' + (d.counts.wait ? ' ' + d.counts.wait : '');
   }
   function crList() {
     var t = CR_TABS.filter(function (x) { return x[0] === crTab; })[0], q = crQ.trim();
@@ -4865,7 +4881,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       if (dcSel.cat === c) dc.subs.forEach(function (s) { if (cnt[c + '|' + s]) t += '<div class="dcT sub' + (dcSel.sub === s ? ' on' : '') + '" data-c="' + esc(c) + '" data-s="' + esc(s) + '">' + esc(s) + ' <span>' + cnt[c + '|' + s] + '</span></div>'; });
     });
     t += '<label class="chk" style="margin-top:10px"><input type="checkbox" id="dcOld"' + (dcShowOld ? ' checked' : '') + '>구자료 포함</label>';
-    if (dc.canEdit) t += '<button class="btn gray" id="dcNew" style="margin-top:8px">+ 자료 등록</button>';
+    if (dc.canEdit) t += '<button class="btn gray" id="dcNew" style="margin-top:8px">+ 자료 등록' + lk('관리자') + '</button>';
     // 휴대폰: 분류를 드롭다운으로 (PC는 목록 그대로)
     var opts = [['', '', '전체 분류'], ['★', '', '★ 즐겨찾기 (' + favN + ')']];
     dc.cats.forEach(function (c) {
@@ -4944,7 +4960,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       (x.memo ? '<div class="small" style="margin-top:6px">' + esc(x.memo) + '</div>' : '') +
       (pv ? '<iframe class="dcPv" src="' + esc(pv) + '" loading="lazy"></iframe>' : '') +
       '<div class="lvbtns" style="margin-top:10px">' + (x.link ? '<a class="btn" style="text-decoration:none;text-align:center;color:var(--ink)" href="' + esc(x.link) + '" target="_blank" rel="noopener">열기</a>' : '') +
-      '<button class="btn gray" id="dcFavB">' + (fav[x.id] ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기') + '</button>' + (dc.canEdit ? '<button class="btn gray" id="dcEdit">수정</button>' : '') + '</div>' +
+      '<button class="btn gray" id="dcFavB">' + (fav[x.id] ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기') + '</button>' + (dc.canEdit ? '<button class="btn gray" id="dcEdit">수정' + lk('관리자') + '</button>' : '') + '</div>' +
       (same.length ? '<div class="schead">다른 버전</div>' + same.map(function (s) { return '<div class="lvday tap" data-ov="' + esc(s.id) + '" style="cursor:pointer"><span>' + esc(s.ver || '-') + (s.old ? ' (구자료)' : '') + '</span><span class="small">' + esc(s.at.slice(0, 10)) + '</span></div>'; }).join('') : '');
     if (window.innerWidth < 900) { box.classList.add('open'); $('dcDim').classList.remove('hide'); }
     $('dcClose').onclick = dcCloseDetail;
@@ -5127,7 +5143,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     var q = $('stockQ').value.trim().toLowerCase();
     var list = sxExtra.list.filter(function (x) { return !q || (x.name + ' ' + x.loc + ' ' + x.memo).toLowerCase().indexOf(q) >= 0; });
     $('stockInfo').textContent = '관리 외 자재 ' + sxExtra.list.length + '건 · 장부 미포함 (잉여·외부 자금·오구매 보관품)';
-    $('stockList').innerHTML = (sxExtra.canEdit ? '<button class="btn gray" id="exNew" style="margin:0 0 10px">+ 관리 외 자재 등록</button><div id="exForm"></div>' : '') +
+    $('stockList').innerHTML = (sxExtra.canEdit ? '<button class="btn gray" id="exNew" style="margin:0 0 10px">+ 관리 외 자재 등록' + lk('자재담당') + '</button><div id="exForm"></div>' : '') +
       (list.map(function (x) {
         return '<div class="row tap" data-ex="' + esc(x.id) + '"><div style="display:flex;gap:10px">' + (x.photo ? '<img class="sxTh" src="' + esc(x.photo) + '" alt="">' : '') + '<div><div class="name">' + esc(x.name) + '</div><div class="small">' + esc([x.loc, x.buy ? '구매 요청처 ' + x.buy : '', x.memo].filter(Boolean).join(' · ')) + '</div></div></div>' +
           '<div class="qty"><div class="big">' + esc(x.qty || '–') + '</div><div class="small">' + esc(x.unit) + '</div></div></div>';
