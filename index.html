@@ -1902,7 +1902,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     var t = curTab(), day = kDay();
     reTab[t] = Date.now(); $('bRe').classList.add('on');
     if (day !== reDay) { // 날짜가 바뀜: 어제를 보고 있던 화면은 오늘로
-      if (jnDate === reDay) jnDate = '';
+      if (jnDate === jnLast(reDay)) jnDate = '';
       if (ckDate === reDay) ckDate = '';
       if (lvCalMonth === reDay.slice(0, 7)) lvCalMonth = '';
       lvCalPick = ''; reDay = day;
@@ -1979,7 +1979,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       if (n >= 3) return false;
       sessionStorage.setItem('fa_ver', JSON.stringify({ v: v, n: n + 1 }));
       sessionStorage.setItem('fa_back', JSON.stringify({ at: Date.now(), id: me.id, tab: curTab(), y: window.scrollY, fs: fsOn,
-        adm: !$('lvAdm').classList.contains('hide'), calView: calView, jnDate: jnDate === reDay ? '' : jnDate, ckDate: ckDate === reDay ? '' : ckDate, ckZone: ckZone,
+        adm: !$('lvAdm').classList.contains('hide'), calView: calView, jnDate: jnDate === jnLast(reDay) ? '' : jnDate, ckDate: ckDate === reDay ? '' : ckDate, ckZone: ckZone,
         month: lvCalMonth === reDay.slice(0, 7) ? '' : lvCalMonth, seg: document.querySelector('#stockSeg button.on').dataset.v, cat: stockCat, q: $('stockQ').value, dcSel: dcSel, dcQ: $('dcQ').value }));
       var u = new URL(location.href); u.searchParams.delete('item'); history.replaceState(history.state, '', u);
     } catch (e) { return false; }
@@ -3930,7 +3930,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     dayGet(st, o.fn, key).then(function (d) {
       if (seq !== st.seq) return;
       if (!hit || was !== JSON.stringify(d)) o.show(optView(st, d), !!hit);
-      fastPre(o, d);
+      (o.pre || fastPre)(o, d);
     }).catch(function (e) { if (seq === st.seq && !hit) o.fail(e); });
   }
   /** 하루치 받기. 같은 날을 이미 받는 중이면 함께 기다림. 받는 사이에 그날을 저장했으면 저장 뒤의 내용을 씀 */
@@ -3946,10 +3946,9 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     return p;
   }
   function fastPre(o, d) {
-    [jnAdd(d.date, -1)].concat(d.date < d.today ? [jnAdd(d.date, 1)] : []).forEach(function (k) {
-      if (!o.st.cache[k]) dayGet(o.st, o.fn, k).catch(function () {});
-    });
+    preDays(o, [jnAdd(d.date, -1)].concat(d.date < d.today ? [jnAdd(d.date, 1)] : []));
   }
+  function preDays(o, days) { days.forEach(function (k) { if (!o.st.cache[k]) dayGet(o.st, o.fn, k).catch(function () {}); }); }
   function daySt() { return { cache: {}, busy: {}, seq: 0, ops: [], tail: Promise.resolve(), wrote: {}, wn: 0 }; }
   function dayClear() {
     [jnSt, ckSt].forEach(function (st) { st.cache = {}; st.busy = {}; st.ops = []; st.wrote = {}; st.seq++; });
@@ -3957,7 +3956,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
   function dayPreload() {
     if (document.querySelector('#nav button[data-t="tCal"]:not(.menuOff)')) {
-      if (!jn) dayGet(jnSt, 'apiJournalDay', '').catch(function () {});
+      if (!jn) dayGet(jnSt, 'apiJournalDay', jnNoDay(kDay()) ? jnLast(kDay()) : '').catch(function () {});
       if (!ck) dayGet(ckSt, 'apiCheckDay', '').catch(function () {});
     }
     if (!dc && document.querySelector('#nav button[data-t="tDocs"]:not(.menuOff)')) docsGet().catch(function () {});
@@ -4008,11 +4007,31 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   var jnSt = daySt();
   jnSt.fn = 'apiJournalDay';
   jnSt.draw = function (date) { if (jn && jn.date === date && jnDate === date && jnSt.cache[date]) { jn = optView(jnSt, jnSt.cache[date]); renderJournal(); } };
-  function loadJournal(date) {
+  /** 12/25 해성: 일일 업무는 기존 독스처럼 평일만 (주말·공휴일 제외, 리커버리 데이는 독스에도 있어 그대로).
+   *  화면에서만 건너뜀. 주말·공휴일에 적힌 기록은 그대로 있고 일지 검색에서 고르면 열림(jnKeep) */
+  var jnKeep = '', jnFwd = false;
+  function jnNoDay(s) {
+    var w = dObj(s).getUTCDay(), c = jnSt.cache[s];
+    if (w === 0 || w === 6) return true;
+    if ((lv && lv.holidays && lv.holidays[s]) || (calX && calX.holidays && calX.holidays[s])) return true;
+    return !!(c && c.holiday && c.holiday.indexOf('리커버리') < 0); // 공휴일 목록을 아직 못 받았을 때는 서버가 하루치에 적어 준 휴일명으로
+  }
+  /** 그날이 평일이면 그날, 아니면 바로 앞 평일 */
+  function jnLast(s) { while (jnNoDay(s)) s = jnAdd(s, -1); return s; }
+  /** 다음 평일. 오늘을 넘으면 가장 최근 평일 */
+  function jnNextDay(s, today) { do s = jnAdd(s, 1); while (s <= today && jnNoDay(s)); return s > today ? jnLast(today) : s; }
+  function loadJournal(date, keep) {
+    if (keep) jnKeep = date; else if (date !== jnDate) jnKeep = '';
+    var day = date || kDay();
+    if (day !== jnKeep && jnNoDay(day)) date = jnLast(day);
     jnDate = date || jnDate;
     fastDay({ st: jnSt, fn: 'apiJournalDay', date: date || '', body: 'jnBody', cur: function () { return jn; },
       wait: function (k) { fastWait('jnBody', k); },
-      show: function (d) { jn = d; jnDate = d.date; $('jnBody').classList.remove('fastWait'); renderJournal(); },
+      show: function (d) {
+        if (d.date !== jnKeep && jnNoDay(d.date)) { loadJournal(jnFwd ? jnNextDay(d.date, d.today) : jnLast(d.date)); return; }
+        jn = d; jnDate = d.date; $('jnBody').classList.remove('fastWait'); renderJournal();
+      },
+      pre: function (o, d) { preDays(o, [jnLast(jnAdd(d.date, -1))].concat(d.date < jnLast(d.today) ? [jnNextDay(d.date, d.today)] : [])); },
       fail: jnFail });
   }
   function jnFail(e) {
@@ -4071,6 +4090,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
   function renderJournal() {
     var d = jn; if (!d) return;
+    var last = jnLast(d.today); // 오늘이 주말·공휴일이면 바로 앞 평일까지만
     var people = d.people.filter(function (p) { return !jnPart || p.part === jnPart; });
     var byPerson = {}, mineP = d.people.filter(function (p) { return p.id === d.me.id; })[0];
     d.entries.forEach(function (e) { e.ids.forEach(function (id) { (byPerson[id] = byPerson[id] || []).push(e); }); });
@@ -4078,9 +4098,9 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       (d.holiday ? '<span class="jnPast">' + esc(d.holiday) + '</span>' : '') + '</div>' +
       '<button class="jnBtn" id="jnFind" aria-label="일지 검색">🔍<span class="pcOnly"> 일지 검색</span></button>' +
       '<button class="jnBtn" id="jnPrev" aria-label="이전 날">‹</button>' +
-      '<input type="date" class="jnBtn" id="jnPick" value="' + esc(d.date) + '" max="' + esc(d.today) + '" aria-label="날짜 고르기">' +
-      '<button class="jnBtn" id="jnNext" aria-label="다음 날"' + (d.date >= d.today ? ' disabled' : '') + '>›</button>' +
-      (d.past ? '<button class="jnBtn" id="jnToday">오늘로</button>' : '') +
+      '<input type="date" class="jnBtn" id="jnPick" value="' + esc(d.date) + '" max="' + esc(last > d.date ? last : d.date) + '" aria-label="날짜 고르기">' +
+      '<button class="jnBtn" id="jnNext" aria-label="다음 날"' + (d.date >= last ? ' disabled' : '') + '>›</button>' +
+      (d.date !== last ? '<button class="jnBtn" id="jnToday">' + (last === d.today ? '오늘로' : '최근 평일로') + '</button>' : '') +
       '<button class="jnBtn y pcOnly" id="jnWrite">+ 일지 작성</button></div>' +
       (d.parts.length ? '<div class="jnFlt' + (mineP && !jnTeam ? ' ckPc' : '') + '"><button data-p=""' + (jnPart ? '' : ' class="on"') + '>전체</button>' +
         d.parts.map(function (p) { return '<button data-p="' + esc(p) + '"' + (jnPart === p ? ' class="on"' : '') + '>' + esc(p) + ' 파트</button>'; }).join('') + '</div>' : '') +
@@ -4126,10 +4146,15 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       '<button class="jnBtn jnTeamB" id="jnTeamB" aria-expanded="' + jnTeam + '">' + (jnTeam ? '다른 사람 업무 접기' : '다른 사람 업무 보기') + '</button>' : '') +
       (!mineP || jnTeam ? people.filter(function (p) { return p !== mineP; }).map(function (p) { return mobCard(p); }).join('') : '') + '</div>';
     $('jnBody').innerHTML = head + pc + mob;
-    $('jnPrev').onclick = function () { loadJournal(jnAdd(jnDate || d.date, -1)); };
-    $('jnNext').onclick = function () { var t = jnDate || d.date; if (t < d.today) loadJournal(jnAdd(t, 1)); };
-    $('jnPick').onchange = function () { if (this.value) loadJournal(this.value > d.today ? d.today : this.value); };
-    if ($('jnToday')) $('jnToday').onclick = function () { loadJournal(d.today); };
+    $('jnPrev').onclick = function () { jnFwd = false; loadJournal(jnLast(jnAdd(jnDate || d.date, -1))); };
+    $('jnNext').onclick = function () { var t = jnDate || d.date; if (t < jnLast(d.today)) { jnFwd = true; loadJournal(jnNextDay(t, d.today)); } };
+    $('jnPick').onchange = function () {
+      if (!this.value) return;
+      var v = this.value > d.today ? d.today : this.value, t = jnLast(v);
+      if (t !== v) toast('주말·공휴일 제외 · ' + jnDayTxt(t) + ' 표시');
+      jnFwd = false; loadJournal(t);
+    };
+    if ($('jnToday')) $('jnToday').onclick = function () { jnFwd = false; loadJournal(jnLast(d.today)); };
     $('jnWrite').onclick = function () { jnOpen(null, { ids: [d.me.id] }); };
     $('jnEarlyT').onclick = function () { jnEarly = !jnEarly; renderJournal(); };
     $('jnLateT').onclick = function () { jnLate = !jnLate; renderJournal(); };
@@ -4273,7 +4298,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
           r.list.map(function (e) {
             return '<div class="jnRes" data-d="' + esc(e.date) + '"><div class="d">' + esc(jnDayTxt(e.date)) + (e.time ? ' · ' + esc(jnHour(e.time)) : '') + ' · ' + esc(e.who.join('·')) + '</div>' + esc(e.text) + '</div>';
           }).join('') : '<div class="muted">검색 결과가 없습니다.</div>';
-        pn.querySelectorAll('.jnRes').forEach(function (r2) { r2.onclick = function () { jnClose(); loadJournal(r2.dataset.d); }; });
+        pn.querySelectorAll('.jnRes').forEach(function (r2) { r2.onclick = function () { jnClose(); jnFwd = false; loadJournal(r2.dataset.d, true); }; });
       }).catch(function (er) { $('jnHits').innerHTML = '<div class="err">' + esc(er.message) + '</div>'; });
     });
   }
