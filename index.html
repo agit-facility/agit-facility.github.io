@@ -952,6 +952,24 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   .on > .lk, .on .lk { color: inherit; }
   .lkSr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .lkN { font-weight: 400; }
+  .locT { color: var(--blue); font-size: 13px; font-weight: 700; white-space: nowrap; } .lite .loose { font-size: 12px; color: var(--sub); }
+  .exH { margin: 16px 2px 8px; font-size: 13px; font-weight: 700; color: var(--sub); }
+  .invTabs, .invQ2 { display: flex; gap: 8px; } .invTabs { margin-bottom: 10px; } .invQ2 { margin-top: 10px; }
+  .invTabs button, .invQ2 button { flex: 1; min-width: 0; min-height: 44px; border: 1px solid var(--line); background: #fff; border-radius: 10px; font-size: 15px; }
+  .invB { display: flex; flex-wrap: wrap; gap: 6px; } .invB button { min-width: 38px; min-height: 42px; padding: 0 10px; border: 1px solid var(--line); background: #fff; border-radius: 10px; font-size: 15px; color: var(--ink); }
+  .invTabs .on, .invQ2 .on, .invB .on { background: var(--blue-soft); color: var(--blue); border-color: #8eb6f7; font-weight: 700; }
+  .invL { font-size: 12px; color: var(--sub); margin: 10px 0 5px; } .invOld { color: var(--blue); margin-top: 4px; }
+  .invN { display: flex; gap: 8px; } .invN > div { flex: 1; min-width: 0; } .invN .in { font-size: 24px; font-weight: 800; text-align: center; }
+  .invR { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 11px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; font-size: 14px; color: var(--ink); }
+  .invR > span:first-child { min-width: 0; overflow-wrap: anywhere; } .invR > span:last-child { flex: none; } .invR small { display: block; font-size: 12px; color: var(--sub); } .invR i { font-style: normal; font-size: 12px; color: var(--sub); margin-left: 6px; } .invR i.d { color: var(--red); }
+  .invNote { margin-bottom: 10px; padding: 9px 12px; border-radius: 10px; background: var(--blue-soft); color: var(--blue); font-size: 13px; }
+  .invHd { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .invG { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; padding: 8px 0; margin-bottom: 8px; background: var(--bg); border-radius: 10px; } .invG span { font-size: 12px; color: var(--sub); } .invG b { display: block; font-size: 20px; } .invG b small { font-size: 13px; } .invG .mi { color: var(--red); } .invG .pl { color: var(--blue); }
+  .mtL { display: flex; align-items: center; gap: 4px; min-width: 0; } .mtL .ck { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -8px 0 -8px -12px; cursor: pointer; } .ck input, .mtAll input { width: 20px; height: 20px; margin: 0; accent-color: var(--blue); }
+  .mtAll { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 6px 2px 0; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
+  #minBar { position: fixed; z-index: 15; left: 12px; right: 12px; bottom: calc(68px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.16); }
+  #minBar .mb { display: flex; align-items: center; gap: 8px; } #minBar .in { flex: 1; min-width: 0; margin: 0; } #minBar .btn { flex: none; width: auto; margin: 0; padding: 0 18px; min-height: 46px; } #minBar .mt { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px; }
+  @media (min-width: 900px) { #invBox { max-width: 640px; } #minBar { left: 240px; bottom: 20px; } }
   @media (max-width: 899px) { .lkPc { display: none; } } /* 휴대폰 검색 목록에는 장부·실사가 안 나옴 */
 </style>
 </head>
@@ -1174,18 +1192,19 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
         <div class="seg" id="stockSeg">
           <button data-v="search" class="on">검색</button>
           <button data-v="io">입출고<span class="stockOnly hide">·알림</span><i class="ioDot hide" aria-label="새 자재 알림"></i></button>
-          <button data-v="status" class="stockOnly hide">차이 현황<i class="lk" data-lk="자재담당"></i></button>
-          <button data-v="match" class="stockOnly hide">매칭 작업<i class="lk" data-lk="자재담당"></i></button>
-          <button data-v="extra">관리 외</button>
+          <button data-v="inv" class="stockOnly hide">실사<i class="lk" data-lk="자재담당"></i></button>
+          <button data-v="match" class="stockOnly hide">품목 관리<i class="lk" data-lk="자재담당"></i></button>
         </div>
-        <div class="searchRow" style="margin-top:10px"><input class="search" id="stockQ" placeholder="품목명·규격·분류·사용처" type="search"><button class="scanBtn" data-scan><i class="ic" data-ic="camera"></i>QR 스캔</button></div>
+        <div class="searchRow" id="stockSR" style="margin-top:10px"><input class="search" id="stockQ" placeholder="품목명·규격·분류·사용처" type="search"><button class="scanBtn" data-scan><i class="ic" data-ic="camera"></i>QR 스캔</button></div>
         <div class="catRow" id="stockCats"></div>
         <select class="in mSel" id="stockCatSel" aria-label="자재 분류"></select>
       </div>
       <div class="pad">
+        <div id="invBox" class="hide"></div>
         <div class="stats hide" id="stockStats" style="margin-bottom:10px"></div>
         <div class="small" id="stockInfo" style="margin:0 0 8px"></div>
         <div id="stockList"></div>
+        <div id="minBar" class="hide"><div class="mt"><b id="minN"></b><button class="mini" id="minX">선택 해제</button></div><div class="mb"><input class="in" id="minV" type="number" inputmode="numeric" min="0" placeholder="최소 수량" aria-label="최소 수량"><button class="btn" id="minSave">일괄 저장</button></div></div>
         <!-- 12/23 해성: 오늘 화면의 금일 입출고·자재 알림을 자재로 이동 -->
         <div id="stockIo" class="hide">
           <div class="card">
@@ -1241,7 +1260,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
           </div>
           <div class="card">
             <h3>실사 기준</h3>
-            <div class="muted">실사 수량 입력 후 실행 · 이후 앱 입출고만 합산</div>
+            <div class="muted">재고 대조 시트의 수량을 고친 경우에만 실행 · 앱에서 실사한 품목은 영향 없음</div>
             <div class="adFoot"><button class="btn gray" id="bBase">실사 기준 재설정</button></div>
           </div>
           <div class="card">
@@ -1315,6 +1334,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     <div class="card stockOnly hide" id="iMgr">
       <h3>담당자용<i class="lk" data-lk="자재담당" data-lt></i></h3>
       <div class="small" id="iBook"></div>
+      <button class="btn gray" id="bInvGo" style="margin-top:10px">실사 · 보관 위치 입력</button>
       <div id="iCatBox" class="hide">
         <label for="iCat">분류</label>
         <div style="display:flex;gap:8px"><select id="iCat" class="in"></select><button class="mini" id="bCat" style="padding:0 16px;flex:none;white-space:nowrap">저장</button></div>
@@ -1324,7 +1344,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       <div style="display:flex;gap:8px"><input id="iMinIn" class="in" type="number" inputmode="numeric" min="0"><button class="mini" id="bMin" style="padding:0 16px;flex:none;white-space:nowrap">저장</button></div>
     </div>
     <div class="card hide" id="iX">
-      <h3>실물 매칭<i class="lk" data-lk="자재담당" data-lt></i></h3><div class="small" id="ixState"></div>
+      <h3>품목 정보<i class="lk" data-lk="자재담당" data-lt></i></h3><div class="small" id="ixState"></div>
       <label for="ixUse">대표 용도</label><input class="in" id="ixUse" maxlength="100" placeholder="예: 전등, 오피스용">
       <label>사진</label><img class="sxPh hide" id="ixP" alt=""><label class="mini fileBtn" for="ixF"><i class="ic" data-ic="camera"></i> 사진 촬영·선택</label><input type="file" accept="image/*" capture="environment" id="ixF" class="fileIn">
       <label class="chk"><input type="checkbox" id="ixStop">구매 중단 (직원 검색에서 숨김)</label>
@@ -1555,7 +1575,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     return p;
   }
   /** 12/23 버튼 딜레이: 저장·등록 버튼은 서버 답(약 2초)을 받을 때까지 도는 표시를 하고, 그동안 다시 눌리지 않게 함. 뒤에서 받는 조회는 제외 */
-  var tapBtn = null, BG_CALL = /^api(Resume|Links|MyMenus|Logout|Leave(Home|Calendar|Admin|Preview|Person)|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|JournalDay|CheckDay|CheckMonth|CheckSyncNow|DocsList|ListUsers|DemoCount|ClassInit|ClassReview|ClassFails)$/;
+  var tapBtn = null, BG_CALL = /^api(Resume|Links|MyMenus|Logout|Leave(Home|Calendar|Admin|Preview|Person)|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|InvSave|MinBulk|JournalDay|CheckDay|CheckMonth|CheckSyncNow|DocsList|ListUsers|DemoCount|ClassInit|ClassReview|ClassFails)$/;
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('button') : null;
     if (b && b.classList.contains('ing')) { e.preventDefault(); e.stopPropagation(); return; }
@@ -1703,6 +1723,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     }).catch(function () {});
     loadStock();
     loadStockInfo();
+    if (isMgr()) invStart(); else if (/^(inv|match)$/.test(document.querySelector('#stockSeg button.on').dataset.v)) setSeg('stockSeg', 'search');
     inSched = null; internGreet();
     loadToday();
     loadSched();
@@ -1927,7 +1948,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       loadSched(); loadToday(); loadStock();
       loadLeave().then(function () { var m = lvCalMonth; if (m) ensureMonth(m, function () { ensureSched(m, function () { ensureWork(m, calRefresh); }); }); });
     } else if (t === 'tLeave') { loadLeave(); if (!$('lvAdm').classList.contains('hide')) loadAdm(); }
-    else if (t === 'tStock') { sxExtra = null; loadStock(); loadStockInfo(); }
+    else if (t === 'tStock') { sxExtra = null; loadStock(); loadStockInfo(); if (isMgr() && invLoaded) invLoad(); }
     else if (t === 'tCal') { if (calView !== 'class') loadCal(); else if (clView === 'rev') clRev(); }
     else if (t === 'tDocs') call('apiDocsList', token).then(function (d) { dc = d; renderDocs(); }).catch(function (e) { toast(e.message); });
     else if (t === 'tAdmin') loadUsers();
@@ -2009,7 +2030,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if (!o || !me || o.id !== me.id || Date.now() - o.at > 60000) return;
     if (o.month) lvCalMonth = o.month;
     jnDate = o.jnDate; ckDate = o.ckDate; ckZone = o.ckZone; calView = o.calView; setSeg('jnSeg', calView);
-    stockCat = o.cat; $('stockQ').value = o.q; setSeg('stockSeg', o.seg); dcSel = o.dcSel; $('dcQ').value = o.dcQ;
+    stockCat = o.cat; $('stockQ').value = o.q; setSeg('stockSeg', { status: 'inv', extra: 'search' }[o.seg] || o.seg || 'search'); dcSel = o.dcSel; $('dcQ').value = o.dcQ;
     if (o.tab && (o.tab !== 'tAdmin' || me.role === '관리자')) go(o.tab);
     if (o.tab === 'tStock') renderStock();
     if (o.fs) fsOpen(); // 새 버전으로 다시 열려도 달력은 그대로. 브라우저 전체 화면은 풀리므로 「화면 채우기」가 보임
@@ -2035,6 +2056,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   netBar();
 
   // ===== 자재 =====
+  var INV_P = ['지하 1층 창고', '사무실', '랙실', '잉여창고', '미정'], INV_RACK = { 1: 0, 2: 5, 3: 5, 4: 4, 5: 5, 6: 5, 7: 5, 8: 3, 9: 3 }; // 랙별 단 수(창고 배치도 기준, 0 = 단 구분 없음)
   function num(v) { var n = parseFloat(String(v).replace(/,/g, '')); return isNaN(n) ? null : n; }
   /** 표시용 정리: 쉼표 뒤 한 칸 (숫자 1,000 은 그대로), 겹친 공백 정리 */
   function tidy(v) {
@@ -2042,10 +2064,14 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       return /\d/.test(str.charAt(i - 1)) && /^\d{3}(\D|$)/.test(str.slice(i + 1)) ? ',' : ', ';
     }).replace(/\s{2,}/g, ' ').trim();
   }
+  function isMany(it) { return it.cur === 99 && !it.exact; } // exact: 앱 실사로 센 실제 99개
+  /** 보관 위치 표시: 창고는 랙·단 번호만 */
+  function locTx(x, full) { var p = x.place, s = x.shelf; return !p ? '' : p === INV_P[0] ? (full ? '보관 위치 ' + (s || p) : s || '창고') : p === '미정' ? '위치 미정' : (full ? '보관 위치 ' : '') + p; }
   function state(it) {
     var b = num(it.book), r = num(it.real);
-    if (r === null) return ['wait', '입력 대기'];
-    if (r === 99) return ['ok', '다량'];
+    if (r === null) return ['wait', '미실사'];
+    if (r === 99 && !it.exact) return ['ok', '다량'];
+    if (it.exact && String(it.book).trim() === '–') b = 0;
     if (b === null || b === r) return ['ok', '정상'];
     return r > b ? ['over', '초과 ' + (r - b)] : ['short', '부족 ' + (b - r)];
   }
@@ -2061,7 +2087,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     }).catch(function (e) { $('stockInfo').textContent = '자재 불러오기 실패: ' + e.message; });
   }
   /** 12/21 자재 분류별 보기: 시트 「분류」 칸 기준. 자주 쓰는 순서로 앞에, 나머지는 가나다 */
-  var stockCat = '';
+  var stockCat = '', invSub = 'in';
   var CAT_ORDER = ['전기', '소모품', '건축', '기계', '공구·장비', '소방·안전'];
   // 앱에서 바꾼 분류(서버 StockUse.gs 「자재_분류」)가 있으면 그 값, 없으면 시트 값. 첫 화면에 바로 쓰도록 기기에도 둠
   var catFix = {};
@@ -2117,22 +2143,28 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
   function liteKey(it) { return noSp(liteName(it) + '|' + liteSpec(it)); }
   function liteRow(it, words, same, badge) {
-    var sp = liteSpec(it), many = it.cur === 99, none = it.cur == null;
+    var sp = liteSpec(it), many = isMany(it), none = it.cur == null;
     if (same > 1) sp += (sp ? ' · ' : '') + tidy(it.vendor) + ' #' + (it.num || it.no); // 이름·규격이 똑같은 품목만 번호로 구분
     var useHit = words.length && usesOf(it.no).some(function (u) { return words.some(function (w) { return hasWords(u, [w]); }); });
     return '<div class="lite"><div class="lt"><div class="name">' + esc(liteName(it)) + '</div>' +
       (sp ? '<div class="sp">' + esc(sp) + '</div>' : '') + (useHit ? useLine(it.no, words) : '') + (badge ? '<div class="bd">' + badge + '</div>' : '') +
-      '</div><div class="lq"><b>' + (none ? '–' : many ? '다량' : esc(it.cur)) + '</b>' + (none || many ? '' : ' <span>' + esc(it.unit) + '</span>') + '</div></div>';
+      '</div><div class="lq"><b>' + (none ? '–' : many ? '다량' : esc(it.cur)) + '</b>' + (none || many ? '' : ' <span>' + esc(it.unit) + '</span>') + (it.loose ? '<div class="loose">+ 낱개 ' + esc(it.loose) + '</div>' : '') + (locTx(it) ? '<div class="locT">' + esc(locTx(it)) + '</div>' : '') + '</div></div>';
   }
   function renderStock() {
-    var mode = document.querySelector('#stockSeg button.on').dataset.v;
-    $('stockList').classList.toggle('liteOn', mode === 'search'); // 휴대폰 「검색」만 간결하게. 차이 현황은 장부·실사가 필요해 그대로
-    var io = mode === 'io', noCat = io || mode === 'extra' || mode === 'match' || !stock.length;
+    var mode = document.querySelector('#stockSeg button.on').dataset.v, inv = mode === 'inv';
+    $('invBox').classList.toggle('hide', !inv); $('stockSR').classList.toggle('hide', inv && invSub === 'in');
+    if (inv) {
+      invShow();
+      if (invSub === 'in') { ['stockCats', 'stockCatSel', 'stockIo', 'stockList', 'stockInfo', 'stockStats', 'minBar'].forEach(function (k) { $(k).classList.add('hide'); }); return; }
+      mode = 'status'; // 재고 차이: 확정 대기 아래에 전체 현황
+    }
+    $('stockList').classList.toggle('liteOn', mode === 'search'); // 휴대폰 「검색」만 간결하게. 재고 차이는 장부·실사가 필요해 그대로
+    var io = mode === 'io', noCat = io || (mode === 'match' && mtF === 'extra') || !stock.length;
     $('stockCats').classList.toggle('hide', noCat); $('stockCatSel').classList.toggle('hide', noCat);
     $('stockIo').classList.toggle('hide', !io); $('stockList').classList.toggle('hide', io); $('stockInfo').classList.toggle('hide', io);
-    if (io) { $('stockStats').classList.add('hide'); ioSeen(); return; }
-    if (mode === 'extra') { renderExtra(); return; }
-    if (mode === 'match') { renderMatch(); return; }
+    if (io) { $('stockStats').classList.add('hide'); $('minBar').classList.add('hide'); ioSeen(); return; }
+    $('minBar').classList.toggle('hide', mode !== 'match');
+    if (mode === 'match') { renderCats(); renderMatch(); return; }
     renderCats();
     var q = $('stockQ').value.trim().toLowerCase();
     var words = q ? q.split(/\s+/) : [];
@@ -2141,7 +2173,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     var statsEl = $('stockStats');
     if (mode === 'status') {
       statsEl.classList.remove('hide');
-      var defs = [['short', '부족'], ['over', '초과'], ['wait', '입력 대기'], ['ok', '정상']];
+      var defs = [['short', '부족'], ['over', '초과'], ['wait', '미실사'], ['ok', '정상']];
       statsEl.innerHTML = defs.map(function (d) {
         return '<div class="stat click' + (stockFilter === d[0] ? ' on' : '') + '" data-f="' + d[0] + '"><b>' + counts[d[0]] + '</b><span>' + d[1] + '</span></div>';
       }).join('');
@@ -2158,7 +2190,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       return hasWords(it.name + ' ' + it.field + ' ' + it.spec + ' ' + catOf(it) + ' ' + usesOf(it.no).join(' '), words);
     });
     var shown = hits.slice(0, 150);
-    var mgr = isMgr(), same = {};
+    var mgr = isMgr(), same = {}, ex = mode === 'search' && !stockCat ? exHits() : [];
     if (mode === 'search') stock.forEach(function (it) { if (sxOf(it.no).stop && !mgr0) return; var k = liteKey(it); same[k] = (same[k] || 0) + 1; });
     $('stockList').innerHTML = shown.map(function (it) {
       var s = state(it);
@@ -2173,11 +2205,12 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
         (it.field ? '<div class="small">' + esc(tidy(it.name)) + '</div>' : '') +
         useLine(it.no, words) +
         '<div class="meta">' + [it.spec, catOf(it), it.vendor].filter(Boolean).map(function (v) { return '<span>' + esc(tidy(v)) + '</span>'; }).join('') + '<span>#' + esc(it.num || it.no) + '</span></div>' +
-        '</div><div class="qty"><div class="big">' + esc(it.cur == null ? '–' : (it.cur === 99 ? '다량' : it.cur)) + '</div>' +
-        '<div class="small">' + (mgr ? '장부 ' + esc(it.book || '–') + ' ' : '') + esc(it.unit) + '</div>' +
-        real + badge + '</div></div>';
-    }).join('') || '<div class="muted">검색 결과 없음</div>';
-    $('stockList').querySelectorAll('.row.tap').forEach(function (el) { el.onclick = function () { openItem(el.dataset.no); }; });
+        '</div><div class="qty"><div class="big">' + esc(it.cur == null ? '–' : (isMany(it) ? '다량' : it.cur)) + '</div>' +
+        '<div class="small">' + (mgr ? '장부 ' + esc(it.book || '–') + ' ' : '') + esc(it.unit) + '</div>' + (it.loose ? '<div class="small">' + (mgr ? '실물 ' : '') + '+ 낱개 ' + esc(it.loose) + '</div>' : '') +
+        (locTx(it) ? '<div class="locT">' + esc(locTx(it)) + '</div>' : '') + real + badge + '</div></div>';
+    }).join('') + (ex.length ? '<div class="exH">관리 외 자재</div>' + ex.map(function (x) { return exRow(x, mgr); }).join('') : '') || '<div class="muted">검색 결과 없음</div>';
+    $('stockList').querySelectorAll('.row.tap[data-no]').forEach(function (el) { el.onclick = function () { openItem(el.dataset.no); }; });
+    $('stockList').querySelectorAll('[data-ex]').forEach(function (el) { if (mgr) el.onclick = function () { mtF = 'extra'; setSeg('stockSeg', 'match'); renderStock(); exForm(sxExtra.list.filter(function (x) { return x.id === el.dataset.ex; })[0]); }; });
     lastHits = hits;
     $('stockInfo').textContent = (stockCat ? stockCat + ' · ' : '') + '전체 ' + stock.length + '개 중 ' + hits.length + '개' +
       (hits.length > shown.length ? ' (상위 ' + shown.length + '개 표시)' : '') +
@@ -2189,7 +2222,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     renderStock();
   });
   document.querySelectorAll('#stockSeg button').forEach(function (b) {
-    b.onclick = function () { setSeg('stockSeg', b.dataset.v); stockFilter = ''; if (b.dataset.v === 'extra') sxExtra = null; renderStock(); };
+    b.onclick = function () { setSeg('stockSeg', b.dataset.v); stockFilter = ''; renderStock(); };
   });
 
   // ===== 자재 1개 · 입출고 =====
@@ -2213,9 +2246,9 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     curItem = it;
     $('iName').textContent = it.field || it.name;
     $('iSub').textContent = [it.field ? it.name : '', it.spec, it.vendor, '#' + (it.num || it.no)].filter(Boolean).join(' · ');
-    $('iCur').textContent = it.cur == null ? '–' : (it.cur === 99 ? '다량' : it.cur);
-    $('iUnit').textContent = it.unit || '';
-    $('iMin').textContent = it.min != null ? ' · 최소 ' + it.min : '';
+    $('iCur').textContent = it.cur == null ? '–' : (isMany(it) ? '다량' : it.cur);
+    $('iUnit').textContent = (it.unit || '') + (it.loose ? ' + 낱개 ' + it.loose : '');
+    $('iMin').textContent = (it.min != null ? ' · 최소 ' + it.min : '') + (locTx(it) ? ' · ' + locTx(it, true) : '');
     if (isMgr()) {
       $('iBook').textContent = '장부 ' + (it.book || '–') + ' · 시트 실물 ' + (it.real || '–') + (it.note ? ' · ' + it.note : '');
       $('iMinIn').value = it.min == null ? '' : it.min;
@@ -2359,7 +2392,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   function scanGot(text) {
     var no = scanItemNo(text);
     if (!no) { $('scanMsg').textContent = '시설팀 자재 QR이 아닙니다 · 다른 스티커를 맞춰 주세요'; return false; }
-    scanClose(); openItem(no); return true;
+    var to = scan.to; scanClose(); (to || openItem)(no); return true;
   }
   function scanLib(cb) {
     if (window.jsQR) return cb();
@@ -2384,7 +2417,8 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if (r && r.data && scanGot(r.data)) return;
     if (scan.stream) scan.timer = setTimeout(scanTick, 150);
   }
-  function scanOpen() {
+  function scanOpen(to) {
+    scan.to = typeof to === 'function' ? to : null; // 실사 화면에서 열면 품목 창 대신 실사 입력으로
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('이 브라우저에서는 카메라를 쓸 수 없습니다.'); return; }
     $('scanMsg').textContent = '자재 스티커의 QR을 네모 안에 맞춰 주세요';
     $('vScan').classList.remove('hide');
@@ -4995,7 +5029,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
 
   // ----- 자재: 용도·사진 매칭, 구매 중단 숨김, 관리 외 자재 -----
-  var sxInfo = {}, sxOff = false, sxCan = false, sxExtra = null, sxMatchOnlyTodo = true, sxPending = '';
+  var sxInfo = {}, sxOff = false, sxCan = false, sxExtra = null, sxPending = '';
   function loadStockInfo() {
     su = null;
     call('apiStockInfo', token).then(function (r) { sxInfo = r.info || {}; sxCan = r.canEdit; renderStock(); renderUses(); })
@@ -5132,21 +5166,34 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   $('vPhoto').onclick = function () { $('vPhoto').classList.add('hide'); };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('vPhoto').classList.add('hide'); });
 
+  function exRow(x, tap) {
+    return '<div class="row' + (tap ? ' tap' : '') + '" data-ex="' + esc(x.id) + '"><div style="display:flex;gap:10px">' + (x.photo ? '<img class="sxTh" src="' + esc(x.photo) + '" alt="">' : '') + '<div><div class="name">' + esc(x.name) + ' <span class="badge wait">관리 외</span></div><div class="small">' + esc([x.loc, x.buy ? '구매 요청처 ' + x.buy : '', x.memo].filter(Boolean).join(' · ')) + '</div></div></div>' +
+      '<div class="qty"><div class="big">' + esc(x.qty || '–') + '</div><div class="small">' + esc(x.unit) + '</div></div></div>';
+  }
+  /** 검색어에 맞는 관리 외 자재. 아직 안 받았으면 뒤에서 받아 다시 그림 */
+  var exLoading = false;
+  function exHits() {
+    if (!sxExtra) {
+      if (!sxOff && !exLoading && me && curTab() === 'tStock') {
+        exLoading = true;
+        call('apiExtraList', token).then(function (d) { sxExtra = d; exLoading = false; renderStock(); }).catch(function (e) { exLoading = false; if (offMsg(e)) sxOff = true; else sxExtra = { list: [], canEdit: false }; });
+      }
+      return [];
+    }
+    var q = $('stockQ').value.trim().toLowerCase(), words = q ? q.split(/\s+/) : [];
+    return sxExtra.list.filter(function (x) { return hasWords(x.name + ' ' + x.loc + ' ' + x.memo + ' 관리 외', words); });
+  }
   function renderExtra() {
     $('stockStats').classList.add('hide');
-    if (sxOff) { $('stockList').innerHTML = '<div class="card muted">' + OFF_TXT + '</div>'; $('stockInfo').textContent = ''; return; }
+    if (sxOff) { $('stockList').innerHTML = '<div class="card muted">' + OFF_TXT + '</div>'; return; }
     if (!sxExtra) {
       $('stockList').innerHTML = '<div class="loadIl"><img src="assets/illust/loading.png" alt="" width="40" height="40"><span class="muted">불러오는 중…</span></div>';
-      call('apiExtraList', token).then(function (d) { sxExtra = d; renderExtra(); }).catch(function (e) { if (offMsg(e)) sxOff = true; $('stockList').innerHTML = '<div class="card muted">' + esc(offMsg(e) ? OFF_TXT : e.message) + '</div>'; });
+      call('apiExtraList', token).then(function (d) { sxExtra = d; renderStock(); }).catch(function (e) { if (offMsg(e)) sxOff = true; $('stockList').innerHTML = '<div class="card muted">' + esc(offMsg(e) ? OFF_TXT : e.message) + '</div>'; });
       return;
     }
-    var q = $('stockQ').value.trim().toLowerCase();
-    var list = sxExtra.list.filter(function (x) { return !q || (x.name + ' ' + x.loc + ' ' + x.memo).toLowerCase().indexOf(q) >= 0; });
-    $('stockInfo').textContent = '관리 외 자재 ' + sxExtra.list.length + '건 · 장부 미포함 (잉여·외부 자금·오구매 보관품)';
+    var list = exHits();
     $('stockList').innerHTML = (sxExtra.canEdit ? '<button class="btn gray" id="exNew" style="margin:0 0 10px">+ 관리 외 자재 등록' + lk('자재담당') + '</button><div id="exForm"></div>' : '') +
-      (list.map(function (x) {
-        return '<div class="row tap" data-ex="' + esc(x.id) + '"><div style="display:flex;gap:10px">' + (x.photo ? '<img class="sxTh" src="' + esc(x.photo) + '" alt="">' : '') + '<div><div class="name">' + esc(x.name) + '</div><div class="small">' + esc([x.loc, x.buy ? '구매 요청처 ' + x.buy : '', x.memo].filter(Boolean).join(' · ')) + '</div></div></div>' +
-          '<div class="qty"><div class="big">' + esc(x.qty || '–') + '</div><div class="small">' + esc(x.unit) + '</div></div></div>';
+      (list.map(function (x) { return exRow(x, sxExtra.canEdit);
       }).join('') || '<div class="muted">등록 내역 없음</div>');
     if ($('exNew')) $('exNew').onclick = function () { exForm(null); };
     if (sxExtra.canEdit) $('stockList').querySelectorAll('[data-ex]').forEach(function (el) {
@@ -5166,33 +5213,229 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     $('exSave').onclick = function () {
       $('exSave').disabled = true;
       call('apiExtraSave', token, { id: x.id || '', name: $('exN').value, qty: $('exQ').value, unit: $('exU').value, loc: $('exL').value, buy: $('exB').value, memo: $('exM').value, photo: newPhoto })
-        .then(function (d) { sxExtra = d; toast('저장 완료'); renderExtra(); }).catch(function (e) { $('exErr').textContent = e.message; $('exSave').disabled = false; });
+        .then(function (d) { sxExtra = d; toast('저장 완료'); renderStock(); }).catch(function (e) { $('exErr').textContent = e.message; $('exSave').disabled = false; });
     };
-    if ($('exDel')) $('exDel').onclick = function () { var b = $('exDel'); twoTap(b, '한 번 더 누르면 삭제', function () { call('apiExtraDel', token, x.id).then(function (d) { sxExtra = d; toast('삭제 완료'); renderExtra(); }).catch(function (e) { toast(e.message); }); }); };
+    if ($('exDel')) $('exDel').onclick = function () { var b = $('exDel'); twoTap(b, '한 번 더 누르면 삭제', function () { call('apiExtraDel', token, x.id).then(function (d) { sxExtra = d; toast('삭제 완료'); renderStock(); }).catch(function (e) { toast(e.message); }); }); };
   }
+  var mtF = 'loc', mtSel = {}, mtKey = '', mtList = [];
+  /** 품목 관리: 미등록 항목별로 모아 보기. 관리 외 자재 등록·수정도 여기서 */
   function renderMatch() {
-    $('stockStats').classList.remove('hide');
-    if (sxOff) { $('stockList').innerHTML = '<div class="card muted">' + OFF_TXT + '</div>'; return; }
-    var live = stock.filter(function (it) { return !sxOf(it.no).stop; });
-    var done = live.filter(function (it) { return sxDone(it.no); }).length;
-    var stopN = stock.length - live.length;
-    $('stockStats').innerHTML = '<div class="stat"><b>' + done + '/' + live.length + '</b><span>매칭 완료</span></div><div class="stat"><b>' + (live.length ? Math.round(done / live.length * 100) : 0) + '%</b><span>진행률</span></div><div class="stat"><b>' + stopN + '</b><span>구매 중단(숨김)</span></div>';
+    $('stockStats').classList.add('hide');
+    var all = stock.filter(function (it) { return !stockCat || catOf(it) === stockCat; }), live = all.filter(function (it) { return !sxOf(it.no).stop; }), wait = !su;
+    var F = [['loc', '위치 미등록', live.filter(function (it) { return !it.place || it.place === '미정'; })], ['photo', '사진 미등록', live.filter(function (it) { return !sxOf(it.no).photo; })],
+      ['use', '사용처 미등록', live.filter(function (it) { return !usesOf(it.no).length; })], ['min', '최소 수량 미설정', live.filter(function (it) { return it.min == null; })], ['link', '장부 연동 확인', live.filter(function (it) { return /확인/.test(it.book); })],
+      ['stop', '구매 중단', all.filter(function (it) { return sxOf(it.no).stop; })], ['extra', '관리 외', sxExtra ? sxExtra.list : []], ['all', '전체 품목', all]];
+    $('stockInfo').innerHTML = '<div class="invB">' + F.map(function (f) { return '<button data-mt="' + f[0] + '"' + (mtF === f[0] ? ' class="on"' : '') + '>' + f[1] + ' ' + (f[0] === 'extra' && !sxExtra ? '' : f[2].length) + '</button>'; }).join('') + '</div>';
+    $('stockInfo').querySelectorAll('[data-mt]').forEach(function (b) { b.onclick = function () { mtF = b.dataset.mt; renderStock(); }; });
+    if (mtF === 'extra') { minBar([]); renderExtra(); return; }
+    if (sxOff) { minBar([]); $('stockList').innerHTML = '<div class="card muted">' + OFF_TXT + '</div>'; return; }
     var q = $('stockQ').value.trim().toLowerCase(), words = q ? q.split(/\s+/) : [];
-    var list = stock.filter(function (it) {
-      var s = sxOf(it.no);
-      if (sxMatchOnlyTodo && (sxDone(it.no) || s.stop)) return false;
-      return hasWords(it.name + ' ' + it.field + ' ' + it.spec + ' ' + catOf(it) + ' ' + usesOf(it.no).join(' '), words);
-    });
-    $('stockInfo').innerHTML = '<label class="chk"><input type="checkbox" id="mtTodo"' + (sxMatchOnlyTodo ? ' checked' : '') + '>미완료만</label> ' + list.length + '개 · 품목을 눌러 사진·사용처 입력';
-    $('mtTodo').onchange = function () { sxMatchOnlyTodo = $('mtTodo').checked; renderMatch(); };
-    $('stockList').innerHTML = list.slice(0, 150).map(function (it) {
-      var s = sxOf(it.no);
-      return '<div class="row tap" data-no="' + esc(it.no) + '"><div><div class="name">' + esc(it.field || it.name) + '</div><div class="small">' + esc(it.name) + ' · ' + esc(it.vendor) + ' #' + esc(it.num || it.no) + '</div>' +
-        '<div class="small">' + (usesOf(it.no).length ? '사용처: ' + esc(usesOf(it.no).join(' · ')) : '사용처 미입력') + ' · ' + (s.photo ? '사진 있음' : '사진 없음') + '</div></div>' +
-        '<div class="qty"><span class="badge ' + (s.stop ? 'wait' : sxDone(it.no) ? 'ok' : 'short') + '">' + (s.stop ? '구매 중단' : sxDone(it.no) ? '매칭 완료' : '미완료') + '</span></div></div>';
-    }).join('') || '<div class="muted">미완료 없음</div>';
-    $('stockList').querySelectorAll('.row.tap').forEach(function (el) { el.onclick = function () { openItem(el.dataset.no); }; });
+    var list = F.filter(function (f) { return f[0] === mtF; })[0][2].filter(function (it) { return hasWords(it.name + ' ' + it.field + ' ' + it.spec + ' ' + catOf(it) + ' ' + usesOf(it.no).join(' '), words); });
+    // 선택은 지금 보이는 조건에서만 유지: 검색어·분류를 바꾸면 해제(안 보이는 품목이 함께 바뀌지 않게)
+    var key = mtF + '|' + stockCat + '|' + q; if (key !== mtKey) { mtKey = key; mtSel = {}; }
+    mtList = list;
+    if (list.length) $('stockInfo').insertAdjacentHTML('beforeend', '<label class="mtAll"><input type="checkbox" id="mtAll">전체 선택 (' + list.length + '개)</label>');
+    $('stockList').innerHTML = (mtF === 'use' && wait ? '<div class="card muted">사용처 불러오는 중…</div>' : '') + (list.slice(0, 150).map(function (it) {
+      var s = sxOf(it.no), no = [!it.place || it.place === '미정' ? '위치' : '', s.photo ? '' : '사진', usesOf(it.no).length ? '' : '사용처'].filter(Boolean);
+      return '<div class="row tap" data-no="' + esc(it.no) + '"><div class="mtL"><label class="ck"><input type="checkbox" data-ck="' + esc(it.no) + '" aria-label="선택"' + (mtSel[it.no] ? ' checked' : '') + '></label><div><div class="name">' + esc(tidy(it.field || it.name)) + '</div><div class="small">' + esc([liteSpec(it), catOf(it), it.vendor + ' #' + (it.num || it.no), it.min == null ? '' : '최소 ' + it.min].filter(Boolean).join(' · ')) + '</div></div></div>' +
+        '<div class="qty">' + (locTx(it) ? '<div class="locT">' + esc(locTx(it)) + '</div>' : '') + (s.stop ? '<span class="badge wait">구매 중단</span>' : no.length ? '<div class="small">미등록</div><span class="badge wait">' + no.join(' · ') + '</span>' : '<span class="badge ok">등록 완료</span>') + '</div></div>';
+    }).join('') || '<div class="muted">해당 품목 없음</div>') + (list.length > 150 ? '<div class="small">상위 150개 표시 · 검색으로 좁혀 보기</div>' : '');
+    $('stockList').querySelectorAll('.row.tap').forEach(function (el) { el.onclick = function () { if (mtF === 'loc') invGo(el.dataset.no); else openItem(el.dataset.no); }; });
+    $('stockList').querySelectorAll('.ck').forEach(function (el) { el.onclick = function (e) { e.stopPropagation(); }; });
+    $('stockList').querySelectorAll('[data-ck]').forEach(function (c) { c.onchange = function () { if (c.checked) mtSel[c.dataset.ck] = 1; else delete mtSel[c.dataset.ck]; minBar(mtList); }; });
+    if ($('mtAll')) $('mtAll').onchange = function () { var on = this.checked; mtSel = {}; if (on) mtList.forEach(function (it) { mtSel[it.no] = 1; }); $('stockList').querySelectorAll('[data-ck]').forEach(function (c) { c.checked = on; }); minBar(mtList); };
+    minBar(list);
   }
+  /** 선택한 품목의 최소 수량 일괄 입력 줄 */
+  function minPick() { return mtList.filter(function (it) { return mtSel[it.no]; }); }
+  function minBar(list) {
+    mtList = list; var n = minPick().length, a = $('mtAll');
+    if (a) { a.checked = n > 0 && n === list.length; a.indeterminate = n > 0 && n < list.length; }
+    $('minBar').classList.toggle('hide', !n); $('minN').textContent = '선택 ' + n + '개';
+    delete $('minSave').dataset.arm; $('minSave').textContent = '일괄 저장';
+  }
+  $('minX').onclick = function () { mtSel = {}; $('minV').value = ''; renderStock(); };
+  $('minV').oninput = function () { delete $('minSave').dataset.arm; $('minSave').textContent = '일괄 저장'; };
+  $('minSave').onclick = function () {
+    var v = $('minV').value.trim(), pick = minPick(), nos = pick.map(function (it) { return it.no; });
+    if ($('minV').validity.badInput || !/^\d{0,5}$/.test(v)) { toast('최소 수량은 0 이상 숫자로 입력해 주세요.'); return; }
+    var chg = pick.filter(function (it) { return it.min != null && String(it.min) !== v; }).length;
+    if (v === '' && !chg) { toast('최소 수량을 입력해 주세요.'); return; }
+    function run() {
+      var old = {}, nv = v === '' ? null : Number(v);
+      pick.forEach(function (it) { old[it.no] = it.min; it.min = nv; });
+      mtSel = {}; $('minV').value = ''; renderStock();
+      call('apiMinBulk', token, nos, v).then(function (r) { toast(r.n + '개 품목 ' + (v === '' ? '최소 수량 해제' : '최소 수량 ' + v + ' 저장')); })
+        .catch(function (e) { stock.forEach(function (it) { if (it.no in old) it.min = old[it.no]; }); renderStock(); toast(offMsg(e) ? '서버 업데이트(v0.9.16) 후 사용 가능' : '저장 실패: ' + e.message); });
+    }
+    if (chg) twoTap($('minSave'), v === '' ? chg + '개 설정 해제' : '기존 ' + chg + '개도 변경', run); else run();
+  };
+
+  // ===== 자재 실사 (서버 StockCount.gs v0.9.16) =====
+  // 저장은 기기에 먼저 담고 서버에는 뒤에서 보냄(지하 창고에서 연결이 끊겨도 이어서 입력). 같은 건을 두 번 보내도 서버가 한 번만 저장
+  var invRec = {}, invLoaded = false, invOff = false, invNo = '', invQ = [], invBusy = false, invRetry = null, invMsg = '', invWhy = {}, invR = ['출고 누락', '입고 누락', '단위 불일치', '장부 확인 필요', '원인 미상'];
+  var invLoc = { p: INV_P[0], r: '', s: '' };
+  try { var il = JSON.parse(localStorage.getItem('fa_invloc')); if (il && INV_P.indexOf(il.p) >= 0) invLoc = il; } catch (e) {}
+  function invKey() { return 'fa_invq_' + (me ? String(me.id).toLowerCase() : ''); }
+  function invKeep() { try { localStorage.setItem(invKey(), JSON.stringify(invQ)); return true; } catch (e) { return false; } }
+  function invItem(no) { return stock.filter(function (x) { return String(x.no) === String(no); })[0]; }
+  function invName(no) { var it = invItem(no); return it ? liteName(it) : no; }
+  function invBoxUnit(it) { return /^(BOX|PAC|PACK|박스)$/i.test(String(it.unit).trim()); }
+  function invShelf() { return invLoc.p === INV_P[0] && invLoc.r ? invLoc.r + (invLoc.s ? '-' + invLoc.s : '') : ''; }
+  function invPlaceOk() { return invLoc.p !== INV_P[0] || (invLoc.r && (!INV_RACK[invLoc.r] || invLoc.s)); }
+  function invLocName(x) { return locTx({ place: x.p, shelf: x.s }); }
+  function invQty(x, unit) { return x.q === '' ? '위치 등록' : x.q === '다량' ? '다량' : x.q + ' ' + (unit || '') + (Number(x.lo) ? ' + 낱개 ' + x.lo : ''); }
+  /** 로그인 직후: 못 보낸 실사가 남아 있으면 이어서 보냄 */
+  function invStart() {
+    invRec = {}; invLoaded = false; invOff = false; invNo = ''; invBusy = false; clearTimeout(invRetry);
+    try { invQ = JSON.parse(localStorage.getItem(invKey())) || []; } catch (e) { invQ = []; }
+    invQ.forEach(invPut); if (invQ.length) setTimeout(invFlush, 1500);
+  }
+  function invPut(o) { var old = invRec[o.no] || {}; invRec[o.no] = { no: o.no, id: o.id, p: o.p, s: o.s, ms: o.ms, by: me ? me.nick : '', q: o.q === '' ? old.q || '' : o.q, lo: o.q === '' ? old.lo || '' : o.lo, memo: o.memo, st: o.q === '' ? old.st || '위치' : '전송', cid: o.q === '' ? old.cid : '', book: old.book }; }
+  function invMerge(recs) {
+    Object.keys(recs || {}).forEach(function (n) { if (recs[n]) invRec[n] = recs[n]; else delete invRec[n]; });
+    invQ.forEach(invPut);
+  }
+  function invLoad() {
+    return call('apiInvList', token).then(function (d) { invOff = false; invLoaded = true; invRec = {}; if (d.reasons) invR = d.reasons; invMerge(d.recs); invDraw(); })
+      .catch(function (e) { if (offMsg(e)) invOff = true; invMsg = offMsg(e) ? '' : e.message; invDraw(); });
+  }
+  function invFlush() {
+    clearTimeout(invRetry);
+    if (invBusy || !invQ.length || !token || !me) return;
+    invBusy = true;
+    var session = token, send = invQ.slice(0, 30);
+    call('apiInvSave', token, send).then(function (r) {
+      if (session !== token) return;
+      var gone = {}; r.ids.concat(r.bad.map(function (b) { return b.id; })).forEach(function (i) { gone[i] = 1; });
+      invQ = invQ.filter(function (x) { return !gone[x.id]; }); invKeep(); invMerge(r.recs);
+      invBusy = false; invMsg = '';
+      if (r.bad.length) { invMsg = r.bad.map(function (b) { var x = send.filter(function (o) { return o.id === b.id; })[0]; return (x ? invName(x.no) : '') + ' 저장 실패: ' + b.msg; }).join(' / '); invLoad(); }
+      send.forEach(function (o) { var x = r.recs[o.no], it = invItem(o.no); if (x && it && gone[o.id]) { it.place = x.p; it.shelf = x.s; } });
+      if (invQ.length) invFlush(); else loadStock();
+      invDraw();
+    }).catch(function (e) {
+      if (session !== token) return;
+      invBusy = false; if (offMsg(e)) invOff = true; invMsg = offMsg(e) ? '' : e.message;
+      invRetry = setTimeout(invFlush, 15000); invDraw();
+    });
+  }
+  window.addEventListener('online', function () { setTimeout(invFlush, 500); });
+  function invPend() { return Object.keys(invRec).map(function (k) { return invRec[k]; }).filter(function (x) { return x.st === '차이'; }).sort(function (a, b) { return b.ms - a.ms; }); }
+  /** 실사 탭을 열 때. 입력 중인 칸이 지워지지 않게 목록 갱신 때는 다시 그리지 않음 */
+  function invShow() { if (!$('invBox').firstChild) invDraw(true); if (!invLoaded && !invOff && !invShow.on) { invShow.on = true; invLoad().then(function () { invShow.on = false; }); } }
+  function invGo(no) { $('vItem').classList.add('hide'); go('tStock'); invSub = 'in'; setSeg('stockSeg', 'inv'); renderStock(); invPick(no); }
+  function invPick(no) {
+    no = String(no); if (/^\d+$/.test(no)) no = 'I' + no;
+    if (!invItem(no)) { toast('등록되지 않은 자재입니다.'); return; }
+    invNo = no; invDraw(true);
+    var c = $('invItemC'); if (c) c.scrollIntoView({ block: 'center' });
+    if ($('invQn') && invPlaceOk()) $('invQn').focus({ preventScroll: true });
+  }
+  function invB(attr, list, on) { return '<div class="invB">' + list.map(function (x) { return '<button ' + attr + '="' + esc(x[0]) + '"' + (String(x[0]) === String(on) ? ' class="on"' : '') + '>' + esc(x[1]) + '</button>'; }).join('') + '</div>'; }
+  function invDraw(force) {
+    var box = $('invBox'), keep = null;
+    if (!force && !box.firstChild) return;
+    if (!force && $('invQn')) keep = { q: $('invQn').value, lo: $('invLo') ? $('invLo').value : '', memo: $('invMemo').value, f: document.activeElement && document.activeElement.id };
+    var fq = !force && $('invFind') ? { v: $('invFind').value, on: document.activeElement === $('invFind') } : null;
+    var pend = invPend(), h = '<div class="invTabs"><button data-is="in"' + (invSub === 'in' ? ' class="on"' : '') + '>수량 입력</button><button data-is="diff"' + (invSub === 'diff' ? ' class="on"' : '') + '>재고 차이' + (pend.length ? ' ' + pend.length : '') + '</button></div>';
+    if (invOff) h += '<div class="card muted">서버 업데이트(v0.9.16) 후 사용 가능' + (invQ.length ? ' · 전송 대기 ' + invQ.length + '건은 이 기기에 보관 중' : '') + '</div>';
+    else if (invQ.length || invMsg) h += '<div class="invNote">' + (invQ.length ? '전송 대기 ' + invQ.length + '건' + (invMsg ? ' · ' : '') : '') + esc(invMsg) + '</div>';
+    h += invSub === 'in' ? invInHtml() : invDiffHtml(pend);
+    box.innerHTML = h;
+    box.querySelectorAll('[data-is]').forEach(function (b) { b.onclick = function () { invSub = b.dataset.is; invDraw(true); renderStock(); }; });
+    if (invSub === 'in') invInBind(); else invDiffBind(pend);
+    if (keep && $('invQn')) { $('invQn').value = keep.q; if ($('invLo')) $('invLo').value = keep.lo; $('invMemo').value = keep.memo; if (keep.f && /^inv(Qn|Lo|Memo)$/.test(keep.f) && $(keep.f)) $(keep.f).focus({ preventScroll: true }); }
+    if (fq && $('invFind')) { $('invFind').value = fq.v; invFindDraw(); if (fq.on) $('invFind').focus({ preventScroll: true }); }
+  }
+  function invInHtml() {
+    var it = invNo && invItem(invNo), wh = invLoc.p === INV_P[0], n = INV_RACK[invLoc.r] || 0, sh = [];
+    for (var i = 1; i <= n; i++) sh.push([i, invLoc.r + '-' + i]);
+    var h = '<div class="card"><h3>보관 위치</h3>' + invB('data-ip', INV_P.map(function (p) { return [p, p]; }), invLoc.p) +
+      (wh ? '<div class="invL">랙</div>' + invB('data-ir', Object.keys(INV_RACK).map(function (k) { return [k, k]; }), invLoc.r) + (n ? '<div class="invL">단</div>' + invB('data-ish', sh, invLoc.s) : '') : '') + '</div>';
+    if (it) {
+      var bx = invBoxUnit(it), old = invRec[invNo];
+      h += '<div class="card" id="invItemC"><div class="name" style="font-size:17px">' + esc(liteName(it)) + '</div><div class="small">' + esc([liteSpec(it), it.vendor + ' #' + (it.num || it.no)].filter(Boolean).join(' · ')) + '</div>' +
+        (old ? '<div class="small invOld">최근: ' + esc(invLocName(old) + ' · ' + invQty(old, it.unit)) + '</div>' : '') +
+        '<div class="invN"><div><label for="invQn">실사 수량 (' + esc(it.unit || '개') + ')</label><input class="in" id="invQn" type="number" inputmode="numeric" min="0"></div>' +
+        (bx ? '<div><label for="invLo">낱개 (선택)</label><input class="in" id="invLo" type="number" inputmode="numeric" min="0"></div>' : '') + '</div>' +
+        '<div class="invQ2"><button data-iq="0">재고 없음</button><button data-iq="다량">다량</button></div><input class="in" id="invMemo" maxlength="100" placeholder="메모 (선택)" style="margin-top:10px">' +
+        '<button class="btn" id="invNext" style="margin-top:10px">저장 후 다음 스캔</button><div class="invQ2"><button id="invSave">저장</button><button id="invNoX">닫기</button></div><div class="err" id="invErr"></div></div>';
+    } else h += '<div class="card"><h3>품목 선택</h3><button class="btn" id="invScan" style="margin-top:0"><i class="ic">' + IC.camera + '</i> QR 스캔</button><input class="in" id="invFind" type="search" placeholder="품목명·규격 검색" style="margin-top:10px"><div id="invHits"></div></div>';
+    var here = Object.keys(invRec).map(function (k) { return invRec[k]; }).filter(function (x) { return x.p === invLoc.p && String(x.s || '') === invShelf(); }).sort(function (a, b) { return b.ms - a.ms; });
+    if (invPlaceOk()) h += '<div class="card"><h3>' + esc(invLocName({ p: invLoc.p, s: invShelf() })) + ' 등록 ' + here.length + '건</h3>' + (here.map(function (x) {
+      var i2 = invItem(x.no);
+      return '<button class="invR" data-in="' + esc(x.no) + '"><span>' + esc(invName(x.no)) + '</span><span><b>' + esc(invQty(x, i2 && i2.unit)) + '</b>' + (x.st === '전송' ? '<i>전송 중</i>' : x.st === '차이' ? '<i class="d">차이</i>' : '') + '</span></button>';
+    }).join('') || '<div class="muted">등록 내역 없음</div>') + '</div>';
+    return h;
+  }
+  function invFindDraw() {
+    var q = $('invFind').value.trim().toLowerCase(), words = q.split(/\s+/);
+    var hit = !q ? [] : stock.filter(function (it) { return !sxOf(it.no).stop && hasWords(it.name + ' ' + it.field + ' ' + it.spec + ' ' + usesOf(it.no).join(' '), words); });
+    $('invHits').innerHTML = hit.slice(0, 20).map(function (it) { return '<button class="invR" data-in="' + esc(it.no) + '"><span>' + esc(liteName(it)) + '<small>' + esc(liteSpec(it)) + '</small></span><span><small>#' + esc(it.num || it.no) + '</small></span></button>'; }).join('') + (hit.length > 20 ? '<div class="small">외 ' + (hit.length - 20) + '건</div>' : '') || (q ? '<div class="muted" style="margin-top:8px">검색 결과 없음</div>' : '');
+    $('invHits').querySelectorAll('[data-in]').forEach(function (b) { b.onclick = function () { invPick(b.dataset.in); }; });
+  }
+  function invInBind() {
+    var box = $('invBox');
+    function loc(f) { return function () { f(this); try { localStorage.setItem('fa_invloc', JSON.stringify(invLoc)); } catch (e) {} invDraw(); }; }
+    box.querySelectorAll('[data-ip]').forEach(function (b) { b.onclick = loc(function (t) { invLoc = { p: t.dataset.ip, r: '', s: '' }; }); });
+    box.querySelectorAll('[data-ir]').forEach(function (b) { b.onclick = loc(function (t) { invLoc.r = t.dataset.ir; invLoc.s = ''; }); });
+    box.querySelectorAll('[data-ish]').forEach(function (b) { b.onclick = loc(function (t) { invLoc.s = t.dataset.ish; }); });
+    box.querySelectorAll('.invR[data-in]').forEach(function (b) { b.onclick = function () { invPick(b.dataset.in); }; });
+    if ($('invScan')) $('invScan').onclick = invScanGo;
+    if ($('invFind')) $('invFind').oninput = invFindDraw;
+    if (!$('invQn')) return;
+    box.querySelectorAll('[data-iq]').forEach(function (b) { b.onclick = function () { invSave(b.dataset.iq, false); }; });
+    $('invNext').onclick = function () { invSave(null, true); };
+    $('invSave').onclick = function () { invSave(null, false); };
+    $('invNoX').onclick = function () { invNo = ''; invDraw(true); };
+    $('invQn').onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) invSave(null, false); };
+  }
+  function invScanGo() {
+    if (!invPlaceOk()) { toast('보관 위치를 먼저 선택해 주세요.'); return; }
+    scanOpen(invPick);
+  }
+  function invSave(fix, next) {
+    var q = fix != null ? fix : $('invQn').value.trim(), lo = fix == null && $('invLo') ? $('invLo').value.trim() : '';
+    function bad(m) { $('invErr').textContent = m; }
+    if (!invPlaceOk()) return bad('보관 위치(랙·단)를 선택해 주세요. 애매하면 「미정」을 선택합니다.');
+    if ($('invQn').validity.badInput || (q !== '다량' && q !== '' && !/^\d{1,6}$/.test(q)) || (lo !== '' && !/^\d{1,6}$/.test(lo))) return bad('수량은 0 이상 숫자로 입력해 주세요.');
+    if (q === '' && lo !== '') q = '0';
+    if (q === '' && invLoc.p === '미정') return bad('수량을 입력해 주세요.');
+    var o = { id: 'N' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), no: invNo, p: invLoc.p, s: invShelf(), q: q, lo: lo, memo: $('invMemo').value.trim(), ms: Date.now() };
+    invQ.push(o);
+    if (!invKeep()) { invQ.pop(); return bad('기기 저장 공간이 부족합니다. 브라우저 저장 공간을 확인해 주세요.'); }
+    invPut(o); toast(invName(o.no) + (q === '' ? ' 위치 저장' : ' 저장'));
+    invNo = ''; invDraw(true); setTimeout(invFlush, 10);
+    if (next) invScanGo();
+  }
+  function invDiffHtml(pend) {
+    return (pend.length ? '<div class="invHd"><b>확정 대기 ' + pend.length + '건</b><button class="mini" id="invAll">전체 확정</button></div>' : '<div class="card muted">확정 대기 없음 · 장부와 일치하는 품목은 자동 확정</div>') + pend.map(function (x) {
+      var it = invItem(x.no) || {}, bk = x.book === '' || x.book == null ? null : Number(x.book), d = Number(x.lo) || bk == null ? '확인' : (Number(x.q) - bk > 0 ? '+' : '') + (Number(x.q) - bk);
+      return '<div class="card invD"><div class="invHd"><b>' + esc(invName(x.no)) + '</b><span class="locT">' + esc(invLocName(x)) + '</span></div><div class="invG"><div><span>장부</span><b>' + (bk == null ? '–' : bk) + '</b></div><div><span>실사</span><b>' + esc(x.q) + (Number(x.lo) ? '<small> + 낱개 ' + esc(x.lo) + '</small>' : '') + '</b></div><div><span>차이</span><b class="' + (d.charAt(0) === '-' ? 'mi' : 'pl') + '">' + d + '</b></div></div>' +
+        '<div class="small">' + esc([it.unit, x.by, x.at, x.memo].filter(Boolean).join(' · ')) + '</div><select class="in" data-iw="' + esc(x.cid) + '" aria-label="차이 사유" style="margin-top:8px"><option value="">사유 선택 (선택 사항)</option>' + invR.map(function (r) { return '<option' + (invWhy[x.cid] === r ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select>' +
+        '<div class="invQ2"><button data-ic="' + esc(x.cid) + '">실사 취소</button><button data-ia="' + esc(x.no) + '">재실사</button><button class="on" data-iok="' + esc(x.cid) + '">확정</button></div></div>';
+    }).join('') + '<div class="invHd" style="margin-top:18px"><b>전체 재고 현황</b></div>';
+  }
+  function invDiffBind(pend) {
+    var box = $('invBox');
+    function sure(ids, why) {
+      var hold = pend.filter(function (x) { return ids.indexOf(x.cid) >= 0; });
+      hold.forEach(function (x) { x.st = '확정'; }); invDraw(true);
+      return call('apiInvConfirm', token, ids, why).then(function (r) { invMerge(r.recs); })
+        .catch(function (e) { hold.forEach(function (x) { x.st = '차이'; }); invMsg = e.message; toast(e.message); });
+    }
+    function after() { invDraw(true); loadStock(); }
+    box.querySelectorAll('[data-iw]').forEach(function (s) { s.onchange = function () { invWhy[s.dataset.iw] = s.value; }; });
+    box.querySelectorAll('[data-iok]').forEach(function (b) { b.onclick = function () { sure([b.dataset.iok], invWhy[b.dataset.iok] || '').then(after); }; });
+    box.querySelectorAll('[data-ia]').forEach(function (b) { b.onclick = function () { var x = invRec[b.dataset.ia]; if (x.p === INV_P[0]) { var a = String(x.s).split('-'); invLoc = { p: x.p, r: a[0] || '', s: a[1] || '' }; } else invLoc = { p: x.p, r: '', s: '' }; invSub = 'in'; renderStock(); invPick(b.dataset.ia); }; });
+    box.querySelectorAll('[data-ic]').forEach(function (b) { b.onclick = function () { twoTap(b, '한 번 더 누르면 취소', function () { call('apiInvCancel', token, b.dataset.ic).then(function (r) { invMerge(r.recs); toast('실사 취소 완료'); after(); }).catch(function (e) { toast(e.message); }); }); }; });
+    if ($('invAll')) $('invAll').onclick = function () { twoTap($('invAll'), pend.length + '건 모두 확정', function () {
+      var g = {}, p = Promise.resolve(); pend.forEach(function (x) { var w = invWhy[x.cid] || ''; (g[w] = g[w] || []).push(x.cid); });
+      Object.keys(g).forEach(function (w) { p = p.then(function () { return sure(g[w], w); }); }); p.then(after);
+    }); };
+  }
+  $('bInvGo').onclick = function () { invGo(openNo); };
   function fillItemInfo(no) {
     $('iX').classList.add('hide');
     if (sxOff) { setPhoto('', '사진 없음'); return; }
@@ -5205,7 +5448,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
         $('iX').classList.remove('hide');
         $('ixUse').value = x.use || ''; $('ixStop').checked = x.stop; $('ixFirst').checked = x.first;
         $('ixP').classList.toggle('hide', !x.photo); $('ixP').src = x.photo || ''; sxPending = '';
-        $('ixState').textContent = x.matched ? '매칭 완료 ' + x.matched : sxDone(no) ? '매칭 완료' : '매칭 미완료 (사용처 + 사진 필요)';
+        $('ixState').textContent = x.matched ? '등록 완료 ' + x.matched : sxDone(no) ? '등록 완료' : '미등록 항목 있음 (사용처·사진)';
       }
     }).catch(function (e) { if (offMsg(e)) sxOff = true; if (openNo === String(no)) setPhoto('', '사진 없음'); });
   }
@@ -5216,7 +5459,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     $('ixSave').disabled = true;
     call('apiStockInfoSave', token, no, { use: $('ixUse').value, photo: sxPending, stop: $('ixStop').checked, first: $('ixFirst').checked }).then(function (x) {
       sxInfo[String(no)] = { use: x.use, photo: !!x.photo, stop: x.stop, first: x.first, matched: x.matched };
-      toast(sxDone(no) ? '매칭 완료' : '저장 완료'); if (openNo === String(no)) { itemClean('iX'); fillItemInfo(no); } renderStock();
+      toast(sxDone(no) ? '등록 완료' : '저장 완료'); if (openNo === String(no)) { itemClean('iX'); fillItemInfo(no); } renderStock();
     }).catch(function (e) { toast(e.message); }).then(function () { $('ixSave').disabled = false; });
   };
 
