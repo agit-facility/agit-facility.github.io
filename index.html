@@ -955,7 +955,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   .lkSr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .lkN { font-weight: 400; }
   .locT { color: var(--blue); font-size: 13px; font-weight: 700; white-space: nowrap; } .lite .loose { font-size: 12px; color: var(--sub); }
-  #stockList > .exH { grid-column: 1 / -1; } .invP { margin: 0 2px 10px; font-size: 13px; color: var(--sub); } .invP b { color: var(--ink); font-size: 15px; } .invP div { height: 6px; margin-top: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .invP div i { display: block; height: 100%; background: var(--blue); }
+  #stockList > .exH { grid-column: 1 / -1; } .invP { margin: 0 2px 10px; font-size: 13px; color: var(--sub); } .invP b { color: var(--ink); font-size: 15px; } .invP div { height: 6px; margin-top: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .invP div { display: flex; } .invP i { background: var(--blue); } .invP i.o { background: #a9c6f5; } .invP i.n { background: var(--line); } .invP div i { height: 100%; } .invP p { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 7px 0 0; } .invP p i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; } .invP p b { font-size: 13px; }
   .exH { margin: 16px 2px 8px; font-size: 13px; font-weight: 700; color: var(--sub); }
   .invTabs, .invQ2 { display: flex; gap: 8px; } .invTabs { margin-bottom: 10px; } .invQ2 { margin-top: 10px; }
   .invTabs button, .invQ2 button { flex: 1; min-width: 0; min-height: 44px; border: 1px solid var(--line); background: #fff; border-radius: 10px; font-size: 15px; }
@@ -967,6 +967,8 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   .invR > span:first-child { min-width: 0; overflow-wrap: anywhere; } .invR > span:last-child { flex: none; } .invR small { display: block; font-size: 12px; color: var(--sub); } .invR i { font-style: normal; font-size: 12px; color: var(--sub); margin-left: 6px; } .invR i.d { color: var(--red); }
   .invNote { margin-bottom: 10px; padding: 9px 12px; border-radius: 10px; background: var(--blue-soft); color: var(--blue); font-size: 13px; }
   .invHd { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .invTop { display: flex; gap: 12px; align-items: flex-start; } .invTop > div { flex: 1; min-width: 0; } .invPh { flex: none; width: 112px; height: 112px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--sub); font-size: 13px; overflow: hidden; } .invPh img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .invEd { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .invEd > * { flex: 1; min-width: 0; min-height: 42px; margin: 0; border: 1px solid var(--line); background: #fff; border-radius: 10px; font: inherit; font-size: 14px; color: var(--ink); text-align: center; white-space: nowrap; } .invEd label { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0; } .invAt { margin-top: 10px; font-size: 13px; color: var(--sub); } .invAt b { color: var(--blue); font-size: 15px; }
   .invG { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; padding: 8px 0; margin-bottom: 8px; background: var(--bg); border-radius: 10px; } .invG span { font-size: 12px; color: var(--sub); } .invG b { display: block; font-size: 20px; } .invG b small { font-size: 13px; } .invG .mi { color: var(--red); } .invG .pl { color: var(--blue); }
   .mtL { display: flex; align-items: center; gap: 4px; min-width: 0; } .mtL .ck { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -8px 0 -8px -12px; cursor: pointer; } .ck input, .mtAll input { width: 20px; height: 20px; margin: 0; accent-color: var(--blue); }
   .mtAll { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 6px 2px 0; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
@@ -2072,8 +2074,14 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   function isMany(it) { return it.cur === 99 && !it.exact; } // exact: 앱 실사로 센 실제 99개
   /** 보관 위치 표시: 창고는 랙·단 번호만 */
   function locTx(x, full) { var p = x.place, s = x.shelf; return !p ? '' : p === INV_P[0] ? (full ? '보관 위치 ' + (s || p) : s || '창고') : p === '미정' ? '위치 미정' : (full ? '보관 위치 ' : '') + p; }
+  /** 수량의 근거: app = 앱에서 실사, old = 재고 대조 시트의 이전 수량만 있음, none = 미실사 */
+  function cntOf(it) { var x = invRec[it.no]; return (x && x.q !== '') || it.exact ? 'app' : oldQty(it) !== null ? 'old' : 'none'; }
+  /** 시트의 실물 0은 「–」로 표시됨 → 0. 빈칸만 미실사 */
+  function oldQty(it) { return String(it.real == null ? '' : it.real).trim() === '–' ? 0 : num(it.real); }
   function state(it) {
-    var b = num(it.book), r = num(it.real);
+    var b = num(it.book), r = oldQty(it), c = cntOf(it);
+    if (r !== null && it.cur != null && it.cur !== 99) r = it.cur; // 실사 이후 앱 입출고까지 반영한 현재 수량으로 비교
+    if (c === 'app' && !it.exact && it.cur == null) { r = num(invRec[it.no].q); if (r === null) return ['ok', '다량']; } // 확정 대기 중인 첫 실사
     if (r === null) return ['wait', '미실사'];
     if (r === 99 && !it.exact) return ['ok', '다량'];
     if (it.exact && String(it.book).trim() === '–') b = 0;
@@ -2177,14 +2185,14 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if (mode === 'match' || mode === 'tool') { renderMatch(tool); return; }
     var q = $('stockQ').value.trim().toLowerCase();
     var words = q ? q.split(/\s+/) : [];
-    var counts = { ok: 0, over: 0, short: 0, wait: 0 };
-    pool.forEach(function (it) { counts[state(it)[0]]++; });
+    var counts = { ok: 0, over: 0, short: 0, wait: 0 }, byApp = { ok: 0, over: 0, short: 0 };
+    pool.forEach(function (it) { var k = state(it)[0]; counts[k]++; if (cntOf(it) === 'app') byApp[k]++; });
     var statsEl = $('stockStats');
     if (mode === 'status') {
       statsEl.classList.remove('hide');
       var defs = [['short', '부족'], ['over', '초과'], ['wait', '미실사'], ['ok', '정상']];
       statsEl.innerHTML = defs.map(function (d) {
-        return '<div class="stat click' + (stockFilter === d[0] ? ' on' : '') + '" data-f="' + d[0] + '"><b>' + counts[d[0]] + '</b><span>' + d[1] + '</span></div>';
+        return '<div class="stat click' + (stockFilter === d[0] ? ' on' : '') + '" data-f="' + d[0] + '"><b>' + counts[d[0]] + '</b><span>' + d[1] + (d[0] === 'wait' ? '' : ' · 앱 실사 ' + byApp[d[0]]) + '</span></div>';
       }).join('');
       statsEl.querySelectorAll('.stat').forEach(function (el) {
         el.onclick = function () { stockFilter = stockFilter === el.dataset.f ? '' : el.dataset.f; renderStock(); };
@@ -2205,7 +2213,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     function rowH(it) {
       var s = state(it);
       var low = it.min != null && it.cur != null && it.cur !== 99 && it.cur <= it.min;
-      var real = mgr ? '<span class="badge ' + s[0] + '">실사 ' + s[1] + '</span>' : '', badge = '';
+      var real = mgr ? '<span class="badge ' + s[0] + '">' + (s[0] === 'wait' ? '' : cntOf(it) === 'app' ? '실사 ' : '이전 수량 ') + s[1] + '</span>' : '', badge = '';
       if (low) badge += ' <span class="badge short">최소 이하</span>';
       var sx = sxOf(it.no);
       if (sx.first) badge += ' <span class="badge over">우선 소진</span>';
@@ -5241,17 +5249,16 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
   function dupMate(no) { var g = DUP.filter(function (x) { return x.indexOf(String(no)) >= 0; })[0]; return g ? invItem(g[g[0] === String(no) ? 1 : 0]) : null; }
   /** 가장 최근 실사 수량(확정 전 포함), 없으면 현재 수량 */
-  function lastQty(it) { var x = invRec[it.no]; return x && x.q !== '' ? '실사 ' + invQty(x, it.unit) : it.cur == null ? '수량 미등록' : isMany(it) ? '다량' : it.cur + ' ' + (it.unit || ''); }
+  function lastQty(it) { var x = invRec[it.no]; return x && x.q !== '' ? '실사 ' + invQty(x, it.unit) : it.cur == null ? (cntOf(it) === 'old' ? '0 ' + (it.unit || '') : '수량 미등록') : isMany(it) ? '다량' : it.cur + ' ' + (it.unit || ''); }
   function renderMatch(tool) {
     var cf = tool ? tlF : mtF;
     $('stockStats').classList.add('hide');
     if (!invLoaded && !invOff && !invShow.on) { invShow.on = true; invLoad().then(function () { invShow.on = false; if (/^(match|tool)$/.test(document.querySelector('#stockSeg button.on').dataset.v)) renderStock(); }); }
     var all = pool.filter(function (it) { return tool || !stockCat || catOf(it) === stockCat; }), live = all.filter(function (it) { return !sxOf(it.no).stop; }), wait = !su;
-    function noCount(it) { var x = invRec[it.no]; return !(x && x.q !== ''); }
-    var F = [['inv', '미실사', live.filter(noCount)], ['dup', '중복 의심', dupOf(live)], ['loc', '위치 미등록', live.filter(function (it) { return !it.place || it.place === '미정'; })], ['photo', '사진 미등록', live.filter(function (it) { return !sxOf(it.no).photo; })],
+    var F = [['inv', '미실사', live.filter(function (it) { return cntOf(it) === 'none'; })], ['old', '이전 수량', live.filter(function (it) { return cntOf(it) === 'old'; })], ['dup', '중복 의심', dupOf(live)], ['loc', '위치 미등록', live.filter(function (it) { return !it.place || it.place === '미정'; })], ['photo', '사진 미등록', live.filter(function (it) { return !sxOf(it.no).photo; })],
       ['use', '사용처 미등록', live.filter(function (it) { return !usesOf(it.no).length; })], ['min', '최소 수량 미설정', live.filter(function (it) { return it.min == null; })], ['link', '장부 연동 확인', live.filter(function (it) { return /확인/.test(it.book); })],
       ['stop', '구매 중단', all.filter(function (it) { return sxOf(it.no).stop; })], ['extra', '관리 외', sxExtra ? sxExtra.list : []], ['all', '전체 품목', all]];
-    if (tool) F = [F[9], ['cnt', '수량 미등록', live.filter(function (it) { return it.cur == null && noCount(it); })]].concat(F.filter(function (f) { return /^(loc|photo|dup|stop)$/.test(f[0]); }));
+    if (tool) F = [F[10], ['cnt', '수량 미등록', F[0][2]]].concat(F.filter(function (f) { return /^(loc|photo|dup|stop)$/.test(f[0]); }));
     $('stockInfo').innerHTML = '<div class="invB">' + F.map(function (f) { return '<button data-mt="' + f[0] + '"' + (cf === f[0] ? ' class="on"' : '') + '>' + f[1] + ' ' + (f[0] === 'extra' && !sxExtra ? '' : f[2].length) + '</button>'; }).join('') + '</div>';
     $('stockInfo').querySelectorAll('[data-mt]').forEach(function (b) { b.onclick = function () { if (tool) tlF = b.dataset.mt; else mtF = b.dataset.mt; renderStock(); }; });
     if (cf === 'extra') { minBar([]); renderExtra(); return; }
@@ -5265,9 +5272,9 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     $('stockList').innerHTML = (cf === 'use' && wait ? '<div class="card muted">사용처 불러오는 중…</div>' : '') + (list.slice(0, 150).map(function (it) {
       var s = sxOf(it.no), mate = cf === 'dup' ? dupMate(it.no) : null, no = [!it.place || it.place === '미정' ? '위치' : '', s.photo ? '' : '사진', tool || usesOf(it.no).length ? '' : '사용처'].filter(Boolean);
       return '<div class="row tap" data-no="' + esc(it.no) + '"><div class="mtL"><label class="ck"><input type="checkbox" data-ck="' + esc(it.no) + '" aria-label="선택"' + (mtSel[it.no] ? ' checked' : '') + '></label><div><div class="name">' + esc(tidy(it.field || it.name)) + '</div><div class="small">' + esc([liteSpec(it), catOf(it), it.vendor + ' #' + (it.num || it.no), it.min == null ? '' : '최소 ' + it.min].filter(Boolean).join(' · ')) + '</div>' + (mate ? '<div class="small invOld">중복 의심: ' + esc(mate.vendor + ' #' + (mate.num || mate.no) + ' · ' + lastQty(mate)) + '</div>' : '') + '</div></div>' +
-        '<div class="qty">' + (tool || mate ? '<div><b>' + esc(lastQty(it)) + '</b></div>' : '') + (locTx(it) ? '<div class="locT">' + esc(locTx(it)) + '</div>' : '') + (s.stop ? '<span class="badge wait">구매 중단</span>' : mate ? '' : no.length ? '<div class="small">미등록</div><span class="badge wait">' + no.join(' · ') + '</span>' : '<span class="badge ok">등록 완료</span>') + '</div></div>';
+        '<div class="qty">' + (tool || mate || cf === 'old' ? '<div><b>' + esc(lastQty(it)) + '</b></div>' : '') + (locTx(it) ? '<div class="locT">' + esc(locTx(it)) + '</div>' : '') + (s.stop ? '<span class="badge wait">구매 중단</span>' : mate ? '' : no.length ? '<div class="small">미등록</div><span class="badge wait">' + no.join(' · ') + '</span>' : '<span class="badge ok">등록 완료</span>') + '</div></div>';
     }).join('') || '<div class="muted">해당 품목 없음</div>') + (list.length > 150 ? '<div class="small">상위 150개 표시 · 검색으로 좁혀 보기</div>' : '');
-    $('stockList').querySelectorAll('.row.tap').forEach(function (el) { el.onclick = function () { if (/^(loc|inv|cnt)$/.test(cf)) invGo(el.dataset.no); else openItem(el.dataset.no); }; });
+    $('stockList').querySelectorAll('.row.tap').forEach(function (el) { el.onclick = function () { if (/^(loc|inv|old|cnt)$/.test(cf)) invGo(el.dataset.no); else openItem(el.dataset.no); }; });
     $('stockList').querySelectorAll('.ck').forEach(function (el) { el.onclick = function (e) { e.stopPropagation(); }; });
     $('stockList').querySelectorAll('[data-ck]').forEach(function (c) { c.onchange = function () { if (c.checked) mtSel[c.dataset.ck] = 1; else delete mtSel[c.dataset.ck]; minBar(mtList); }; });
     if ($('mtAll')) $('mtAll').onchange = function () { var on = this.checked; mtSel = {}; if (on) mtList.forEach(function (it) { mtSel[it.no] = 1; }); $('stockList').querySelectorAll('[data-ck]').forEach(function (c) { c.checked = on; }); minBar(mtList); };
@@ -5314,7 +5321,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   function invQty(x, unit) { return x.q === '' ? '위치 등록' : x.q === '다량' ? '다량' : x.q + ' ' + (unit || '') + (Number(x.lo) ? ' + 낱개 ' + x.lo : ''); }
   /** 로그인 직후: 못 보낸 실사가 남아 있으면 이어서 보냄 */
   function invStart() {
-    invRec = {}; invLoaded = false; invOff = false; invNo = ''; invBusy = false; clearTimeout(invRetry);
+    invRec = {}; invPh = {}; invLoaded = false; invOff = false; invNo = ''; invBusy = false; clearTimeout(invRetry);
     try { invQ = JSON.parse(localStorage.getItem(invKey())) || []; } catch (e) { invQ = []; }
     invQ.forEach(invPut); if (invQ.length) setTimeout(invFlush, 1500);
   }
@@ -5355,7 +5362,10 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   function invPick(no) {
     no = String(no); if (/^\d+$/.test(no)) no = 'I' + no;
     if (!invItem(no)) { toast('등록되지 않은 자재입니다.'); return; }
-    invNo = no; invDraw(true);
+    invNo = no;
+    var at = invItem(no); // 위치를 아직 안 골랐으면 등록된 위치를 그대로 사용
+    if (!invPlaceOk() && at.place === INV_P[0] && at.shelf) { var a = String(at.shelf).split('-'); invLoc = { p: at.place, r: a[0], s: a[1] || '' }; }
+    invDraw(true); invPhLoad(no);
     var c = $('invItemC'); if (c) c.scrollIntoView({ block: 'center' });
     if ($('invQn') && invPlaceOk()) $('invQn').focus({ preventScroll: true });
   }
@@ -5369,19 +5379,34 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if (invOff) h += '<div class="card muted">서버 업데이트(v0.9.16) 후 사용 가능' + (invQ.length ? ' · 전송 대기 ' + invQ.length + '건은 이 기기에 보관 중' : '') + '</div>';
     else if (invQ.length || invMsg) h += '<div class="invNote">' + (invQ.length ? '전송 대기 ' + invQ.length + '건' + (invMsg ? ' · ' : '') : '') + esc(invMsg) + '</div>';
     h += invRate() + (invSub === 'in' ? invInHtml() : invDiffHtml(pend));
-    box.innerHTML = h;
+    // 수량을 입력하는 중이면 품목 카드는 그대로 두고 나머지만 다시 그림 (휴대폰 키보드가 닫히지 않게)
+    var live = !force && $('invItemC'), a = document.activeElement;
+    if (live && a && live.contains(a) && /^inv(Qn|Lo|Memo)$/.test(a.id)) {
+      var t = document.createElement('div'); t.innerHTML = h; var nc = t.querySelector('#invItemC');
+      if (nc) {
+        while (live.previousSibling) box.removeChild(live.previousSibling);
+        while (live.nextSibling) box.removeChild(live.nextSibling);
+        while (t.firstChild !== nc) box.insertBefore(t.firstChild, live);
+        while (nc.nextSibling) box.appendChild(nc.nextSibling);
+        ['.invPh', '.invAt', '.invEd label'].forEach(function (k) { var x = live.querySelector(k), y = nc.querySelector(k); if (x && y) x.innerHTML = y.innerHTML; });
+        h = null;
+      }
+    }
+    if (h !== null) box.innerHTML = h;
     box.querySelectorAll('[data-is]').forEach(function (b) { b.onclick = function () { invSub = b.dataset.is; invDraw(true); renderStock(); }; });
     if (invSub === 'in') invInBind(); else invDiffBind(pend);
-    if (keep && $('invQn')) { $('invQn').value = keep.q; if ($('invLo')) $('invLo').value = keep.lo; $('invMemo').value = keep.memo; if (keep.f && /^inv(Qn|Lo|Memo)$/.test(keep.f) && $(keep.f)) $(keep.f).focus({ preventScroll: true }); }
+    if (h !== null && keep && $('invQn')) { $('invQn').value = keep.q; if ($('invLo')) $('invLo').value = keep.lo; $('invMemo').value = keep.memo; if (keep.f && /^inv(Qn|Lo|Memo)$/.test(keep.f) && $(keep.f)) $(keep.f).focus({ preventScroll: true }); }
     if (fq && $('invFind')) { $('invFind').value = fq.v; invFindDraw(); if (fq.on) $('invFind').focus({ preventScroll: true }); }
   }
   /** 실사율: 앱에서 수량을 저장한 자재 ÷ 전체 자재(공구·장비, 구매 중단 제외) */
   function invRate() {
     if (!invLoaded) return '';
-    var live = stock.filter(function (it) { return !isTool(it) && !sxOf(it.no).stop; }), n = live.filter(function (it) { var x = invRec[it.no]; return x && x.q !== ''; }).length;
+    var live = stock.filter(function (it) { return !isTool(it) && !sxOf(it.no).stop; }), c = { app: 0, old: 0, none: 0 };
     if (!live.length) return '';
-    var p = Math.floor(n / live.length * 100);
-    return '<div class="invP">실사율 <b>' + p + '%</b> · ' + n + ' / ' + live.length + '개 <span>(공구·장비 제외)</span><div><i style="width:' + p + '%"></i></div></div>';
+    live.forEach(function (it) { c[cntOf(it)]++; });
+    var p = c.app / live.length * 100, o = c.old / live.length * 100;
+    return '<div class="invP">실사율 <b>' + Math.floor(p) + '%</b> · 전체 ' + live.length + '개 <span>(공구·장비, 구매 중단 제외)</span><div><i style="width:' + p + '%"></i><i class="o" style="width:' + o + '%"></i></div>' +
+      '<p><span><i></i>앱 실사 <b>' + c.app + '</b></span><span><i class="o"></i>이전 수량 <b>' + c.old + '</b></span><span><i class="n"></i>미실사 <b>' + c.none + '</b></span></p></div>';
   }
   function invInHtml() {
     var it = invNo && invItem(invNo), wh = invLoc.p === INV_P[0], n = INV_RACK[invLoc.r] || 0, sh = [];
@@ -5390,8 +5415,14 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       (wh ? '<div class="invL">랙</div>' + invB('data-ir', Object.keys(INV_RACK).map(function (k) { return [k, k]; }), invLoc.r) + (n ? '<div class="invL">단</div>' + invB('data-ish', sh, invLoc.s) : '') : '') + '</div>';
     if (it) {
       var bx = invBoxUnit(it), old = invRec[invNo];
-      h += '<div class="card" id="invItemC"><div class="name" style="font-size:17px">' + esc(liteName(it)) + '</div><div class="small">' + esc([liteSpec(it), it.vendor + ' #' + (it.num || it.no)].filter(Boolean).join(' · ')) + '</div>' +
-        (old ? '<div class="small invOld">최근: ' + esc(invLocName(old) + ' · ' + invQty(old, it.unit)) + '</div>' : '') +
+      var ph = invPh[invNo] || {}, cats = su ? su.catList.slice() : [], cn = catOf(it); if (cats.indexOf(cn) < 0) cats.unshift(cn);
+      var was = it.place && it.place !== '미정' && invPlaceOk() && (it.place !== invLoc.p || String(it.shelf || '') !== invShelf()) ? locTx(it) : '';
+      h += '<div class="card" id="invItemC"><div class="invTop"><button class="invPh" id="invPhB" aria-label="사진 크게 보기">' + (ph.src ? '<img src="' + esc(ph.src) + '" alt="등록 사진">' : ph.got ? '사진 없음' : ph.err ? '사진을<br>불러오지 못함' : '불러오는 중…') + '</button><div><div class="name" style="font-size:17px">' + esc(liteName(it)) + '</div><div class="small">' + esc([liteSpec(it), it.vendor + ' #' + (it.num || it.no)].filter(Boolean).join(' · ')) + '</div>' +
+        (old ? '<div class="small invOld">최근: ' + esc(invLocName(old) + ' · ' + invQty(old, it.unit) + (old.by ? ' · ' + old.by : '') + (old.at ? ' ' + old.at.slice(5) : '')) + '</div>' : '') + '</div></div>' +
+        (sxOff ? '' : '<div class="invEd"><label for="invPhF"><i class="ic">' + IC.camera + '</i>' + (ph.src ? '사진 변경' : '사진 등록') + '</label><input type="file" accept="image/*" capture="environment" id="invPhF" class="fileIn">' +
+          (su && su.canEdit ? '<select id="invCat" aria-label="분류">' + cats.map(function (c) { return '<option' + (c === cn ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' : '') + '<button id="invMore">품목 상세</button></div>') +
+        (ph.fail ? '<div class="invNote" style="margin:8px 0 0">사진 저장 실패 · <button class="mini" id="invPhR">다시 시도</button></div>' : '') +
+        '<div class="invAt">저장 위치 <b>' + (invPlaceOk() ? esc(invLocName({ p: invLoc.p, s: invShelf() })) : '선택 필요') + '</b>' + (was ? ' · 현재 ' + esc(was) + ', 저장하면 변경' : '') + '</div>' +
         '<div class="invN"><div><label for="invQn">실사 수량 (' + esc(it.unit || '개') + ')</label><input class="in" id="invQn" type="number" inputmode="numeric" min="0"></div>' +
         (bx ? '<div><label for="invLo">낱개 (선택)</label><input class="in" id="invLo" type="number" inputmode="numeric" min="0"></div>' : '') + '</div>' +
         '<div class="invQ2"><button data-iq="0">재고 없음</button><button data-iq="다량">다량</button></div><input class="in" id="invMemo" maxlength="100" placeholder="메모 (선택)" style="margin-top:10px">' +
@@ -5421,14 +5452,38 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if ($('invFind')) $('invFind').oninput = invFindDraw;
     if (!$('invQn')) return;
     box.querySelectorAll('[data-iq]').forEach(function (b) { b.onclick = function () { invSave(b.dataset.iq, false); }; });
+    $('invPhB').onclick = function () { var h = invPh[invNo]; if (!h || !h.src) return; $('vPhoto').querySelector('img').src = h.src; $('vPhoto').classList.remove('hide'); $('bPhotoClose').focus(); };
+    if ($('invMore')) $('invMore').onclick = function () { openItem(invNo); };
+    if ($('invPhF')) $('invPhF').onchange = function () { var no = invNo, f = this.files[0]; if (f) shrinkPhoto(f, 640, 47000, function (u) { invPhSave(no, u); }); };
+    if ($('invPhR')) $('invPhR').onclick = function () { invPhSave(invNo, invPh[invNo].src); };
+    if ($('invCat')) $('invCat').onchange = function () { invCatSave(invNo, this.value); };
     $('invNext').onclick = function () { invSave(null, true); };
     $('invSave').onclick = function () { invSave(null, false); };
     $('invNoX').onclick = function () { invNo = ''; invDraw(true); };
     $('invQn').onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) invSave(null, false); };
   }
-  function invScanGo() {
-    if (!invPlaceOk()) { toast('보관 위치를 먼저 선택해 주세요.'); return; }
-    scanOpen(invPick);
+  function invScanGo() { scanOpen(invPick); }
+  // 실사 화면을 떠나지 않고 사진 대조·등록, 분류 변경 (12/25 해성: 실사 중 검색·오늘로 왔다 갔다 하지 않게)
+  var invPh = {}; // 품목별 {src, info, got, err, fail}
+  function invPhLoad(no) {
+    var h = invPh[no]; if (sxOff || (h && (h.got || h.busy))) return;
+    h = invPh[no] = { busy: true };
+    call('apiItemInfo', token, no).then(function (x) { if (invPh[no] !== h) return; invPh[no] = { got: true, src: x.photo || '', info: x }; })
+      .catch(function (e) { if (invPh[no] !== h) return; if (offMsg(e)) sxOff = true; invPh[no] = { err: true }; }).then(function () { if (invNo === no) invDraw(); });
+  }
+  /** 화면에 먼저 보이고 저장은 뒤에서. 구매 중단·우선 소진·용도는 서버의 현재 값을 읽어 그대로 유지 */
+  function invPhSave(no, u) {
+    var old = invPh[no] || {}, h = invPh[no] = { got: true, src: u, info: old.info };
+    if (invNo === no) invDraw(); toast(invName(no) + ' 사진 저장 중');
+    call('apiItemInfo', token, no).then(function (x) { return call('apiStockInfoSave', token, no, { use: x.use, photo: u, stop: x.stop, first: x.first }); }).then(function (x) {
+      h.info = x; sxInfo[no] = { use: x.use, photo: !!x.photo, stop: x.stop, first: x.first, matched: x.matched }; toast(invName(no) + ' 사진 저장 완료');
+    }).catch(function (e) { h.fail = true; toast('사진 저장 실패: ' + e.message); }).then(function () { if (invNo === no) invDraw(); });
+  }
+  function invCatSave(no, v) {
+    var it = invItem(no), before = catFix[no]; if (!it) return;
+    catFix[no] = v; invDraw();
+    call('apiCatSet', token, no, v === String(it.cat || '').trim() ? '' : v).then(function (d) { setUses(d); toast(invName(no) + ' 분류 수정 완료'); })
+      .catch(function (e) { if (before == null) delete catFix[no]; else catFix[no] = before; toast('분류 저장 실패: ' + e.message); }).then(function () { if (invNo === no) invDraw(); });
   }
   function invSave(fix, next) {
     var q = fix != null ? fix : $('invQn').value.trim(), lo = fix == null && $('invLo') ? $('invLo').value.trim() : '';
