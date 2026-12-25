@@ -51,7 +51,7 @@
   .top h2 { margin: 0; font-size: 20px; }
   .seg { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; }
   #stockSeg { position: relative; } /* 숨김 글자(자물쇠 설명)가 화면 폭을 넓히지 않게 */
-  @media (max-width: 899px) { #stockSeg { gap: 4px; } #stockSeg button { padding: 8px 9px; font-size: 13px; } }
+  @media (max-width: 899px) { #stockSeg { gap: 4px; } #stockSeg button { padding: 8px 7px; font-size: 13px; letter-spacing: -.02em; } }
   .seg button { border: 0; background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 14px; white-space: nowrap; }
   .seg button.on { background: var(--blue-soft); color: var(--blue); font-weight: 700; }
   .pad { padding: 0 16px; }
@@ -1196,7 +1196,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
         <div class="seg" id="stockSeg">
           <button data-v="search" class="on">검색</button>
           <button data-v="io">입출고<span class="stockOnly hide">·알림</span><i class="ioDot hide" aria-label="새 자재 알림"></i></button>
-          <button data-v="tool">공구·장비</button>
+          <button data-v="tool" class="stockOnly hide">공구·장비<i class="lk" data-lk="자재담당"></i></button>
           <button data-v="inv" class="stockOnly hide">실사<i class="lk" data-lk="자재담당"></i></button>
           <button data-v="match" class="stockOnly hide">품목 관리<i class="lk" data-lk="자재담당"></i></button>
         </div>
@@ -1728,7 +1728,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     }).catch(function () {});
     loadStock();
     loadStockInfo();
-    if (isMgr()) invStart(); else if (/^(inv|match)$/.test(document.querySelector('#stockSeg button.on').dataset.v)) setSeg('stockSeg', 'search');
+    if (isMgr()) invStart(); else if (/^(inv|match|tool)$/.test(document.querySelector('#stockSeg button.on').dataset.v)) setSeg('stockSeg', 'search');
     inSched = null; internGreet();
     loadToday();
     loadSched();
@@ -2161,7 +2161,6 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   function renderStock() {
     var mode = document.querySelector('#stockSeg button.on').dataset.v, inv = mode === 'inv', tool = mode === 'tool';
     pool = stock.filter(function (it) { return isTool(it) === tool; });
-    if (tool && !isMgr()) mode = 'search'; // 직원의 공구·장비는 검색과 같은 목록
     $('invBox').classList.toggle('hide', !inv); $('stockSR').classList.toggle('hide', inv && invSub === 'in');
     if (inv) {
       invShow();
@@ -2200,8 +2199,8 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       return hasWords(it.name + ' ' + it.field + ' ' + it.spec + ' ' + catOf(it) + ' ' + usesOf(it.no).join(' '), words);
     }
     var hits = pool.filter(hit), shown = hits.slice(0, 150);
-    var tools = mode === 'search' && !tool && words.length && !stockCat ? stock.filter(function (it) { return isTool(it) && hit(it); }).slice(0, 50) : []; // 이름으로 찾으면 공구도 아래에 함께
-    var mgr = isMgr(), same = {}, ex = mode === 'search' && !tool && !stockCat ? exHits() : [];
+    var tools = mode === 'search' && words.length && !stockCat ? stock.filter(function (it) { return isTool(it) && hit(it); }).slice(0, 50) : []; // 이름으로 찾으면 공구도 아래에 함께
+    var mgr = isMgr(), same = {}, ex = mode === 'search' && !stockCat ? exHits() : [];
     if (mode === 'search') stock.forEach(function (it) { if (sxOf(it.no).stop && !mgr0) return; var k = liteKey(it); same[k] = (same[k] || 0) + 1; });
     function rowH(it) {
       var s = state(it);
@@ -2224,7 +2223,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     $('stockList').querySelectorAll('.row.tap[data-no]').forEach(function (el) { el.onclick = function () { openItem(el.dataset.no); }; });
     $('stockList').querySelectorAll('[data-ex]').forEach(function (el) { if (mgr) el.onclick = function () { mtF = 'extra'; setSeg('stockSeg', 'match'); renderStock(); exForm(sxExtra.list.filter(function (x) { return x.id === el.dataset.ex; })[0]); }; });
     lastHits = hits.concat(tools);
-    $('stockInfo').textContent = (stockCat && !tool ? stockCat + ' · ' : '') + '전체 ' + pool.length + '개 중 ' + hits.length + '개' +
+    $('stockInfo').textContent = (stockCat ? stockCat + ' · ' : '') + '전체 ' + pool.length + '개 중 ' + hits.length + '개' +
       (hits.length > shown.length ? ' (상위 ' + shown.length + '개 표시)' : '') +
       (stockLoaded ? '' : ' · 최신 데이터 받는 중');
     if (mgr && mode === 'search') $('stockInfo').insertAdjacentHTML('beforeend', '<span class="lkPc"> · 장부·실사' + lk('자재담당', true) + '</span>');
