@@ -968,6 +968,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   .mtL { display: flex; align-items: center; gap: 4px; min-width: 0; } .mtL .ck { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -8px 0 -8px -12px; cursor: pointer; } .ck input, .mtAll input { width: 20px; height: 20px; margin: 0; accent-color: var(--blue); }
   .mtAll { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 6px 2px 0; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
   #minBar { position: fixed; z-index: 15; left: 12px; right: 12px; bottom: calc(68px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.16); }
+  #stockList:has(+ #minBar:not(.hide)) { padding-bottom: 130px; } /* 마지막 줄이 입력 줄에 가리지 않게 */
   #minBar .mb { display: flex; align-items: center; gap: 8px; } #minBar .in { flex: 1; min-width: 0; margin: 0; } #minBar .btn { flex: none; width: auto; margin: 0; padding: 0 18px; min-height: 46px; } #minBar .mt { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px; }
   @media (min-width: 900px) { #invBox { max-width: 640px; } #minBar { left: 240px; bottom: 20px; } }
   @media (max-width: 899px) { .lkPc { display: none; } } /* 휴대폰 검색 목록에는 장부·실사가 안 나옴 */
