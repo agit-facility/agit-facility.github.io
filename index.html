@@ -968,6 +968,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   .invNote { margin-bottom: 10px; padding: 9px 12px; border-radius: 10px; background: var(--blue-soft); color: var(--blue); font-size: 13px; }
   .invHd { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
   .invTop { display: flex; gap: 12px; align-items: flex-start; } .invTop > div { flex: 1; min-width: 0; } .invPh { flex: none; width: 112px; height: 112px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--sub); font-size: 13px; overflow: hidden; } .invPh img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .invDf { margin-top: 4px; color: var(--red, #c0392b); font-weight: 700; }
   .invEd { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .invEd > * { flex: 1; min-width: 0; min-height: 42px; margin: 0; border: 1px solid var(--line); background: #fff; border-radius: 10px; font: inherit; font-size: 14px; color: var(--ink); text-align: center; white-space: nowrap; } .invEd label { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0; } .invAt { margin-top: 10px; font-size: 13px; color: var(--sub); } .invAt b { color: var(--blue); font-size: 15px; }
   .invG { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; padding: 8px 0; margin-bottom: 8px; background: var(--bg); border-radius: 10px; } .invG span { font-size: 12px; color: var(--sub); } .invG b { display: block; font-size: 20px; } .invG b small { font-size: 13px; } .invG .mi { color: var(--red); } .invG .pl { color: var(--blue); }
   .mtL { display: flex; align-items: center; gap: 4px; min-width: 0; } .mtL .ck { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -8px 0 -8px -12px; cursor: pointer; } .ck input, .mtAll input { width: 20px; height: 20px; margin: 0; accent-color: var(--blue); }
@@ -5339,13 +5340,13 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if (invBusy || !invQ.length || !token || !me) return;
     invBusy = true;
     var session = token, send = invQ.slice(0, 30);
-    call('apiInvSave', token, send).then(function (r) {
+    call('apiInvSave', token, send.map(function (o) { return Object.assign({ now: Date.now() }, o); })).then(function (r) {
       if (session !== token) return;
       var gone = {}; r.ids.concat(r.bad.map(function (b) { return b.id; })).forEach(function (i) { gone[i] = 1; });
       invQ = invQ.filter(function (x) { return !gone[x.id]; }); invKeep(); invMerge(r.recs);
       invBusy = false; invMsg = '';
       if (r.bad.length) { invMsg = r.bad.map(function (b) { var x = send.filter(function (o) { return o.id === b.id; })[0]; return (x ? invName(x.no) : '') + ' 저장 실패: ' + b.msg; }).join(' / '); invLoad(); }
-      send.forEach(function (o) { var x = r.recs[o.no], it = invItem(o.no); if (x && it && gone[o.id]) { it.place = x.p; it.shelf = x.s; } });
+      send.forEach(function (o) { var x = r.recs[o.no], it = invItem(o.no); if (x && it && gone[o.id]) { it.place = x.p; it.shelf = x.s; } if (x && gone[o.id] && x.id === o.id && /다름$/.test(x.reason || '')) toast(invName(o.no) + ': ' + x.reason); });
       if (invQ.length) invFlush(); else loadStock();
       invDraw();
     }).catch(function (e) {
@@ -5492,6 +5493,9 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if ($('invQn').validity.badInput || (q !== '다량' && q !== '' && !/^\d{1,6}$/.test(q)) || (lo !== '' && !/^\d{1,6}$/.test(lo))) return bad('수량은 0 이상 숫자로 입력해 주세요.');
     if (q === '' && lo !== '') q = '0';
     if (q === '' && invLoc.p === '미정') return bad('수량을 입력해 주세요.');
+    var ot = invOther(invNo, q, lo), key = invNo + '|' + q + '|' + lo;
+    if (ot && invSure !== key) { invSure = key; return bad(ot + '과 다릅니다. 수량이 맞으면 저장을 한 번 더 눌러 주세요.'); }
+    invSure = '';
     var o = { id: 'N' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), no: invNo, p: invLoc.p, s: invShelf(), q: q, lo: lo, memo: $('invMemo').value.trim(), ms: Date.now() };
     invQ.push(o);
     if (!invKeep()) { invQ.pop(); return bad('기기 저장 공간이 부족합니다. 브라우저 저장 공간을 확인해 주세요.'); }
@@ -5499,13 +5503,40 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     invNo = ''; invDraw(true); setTimeout(invFlush, 10);
     if (next) invScanGo();
   }
+  /** 24시간 안에 다른 사람이 실사한 수량과 다르면 그 내용 (이후 앱 입출고 반영) */
+  var invSure = '';
+  function invOther(no, q, lo) {
+    var x = invRec[no], it = invItem(no); if (!x || !me || q === '' || x.q === '' || !x.by || x.by === me.nick || Date.now() - x.ms > 86400000) return '';
+    var was = x.st !== '차이' && x.st !== '전송' && x.q !== '다량' && it.exact ? String(it.cur) : String(x.q);
+    return was === (q === '다량' ? q : String(Number(q))) && (Number(x.lo) || 0) === (Number(lo) || 0) ? '' : x.by + ' 실사 수량(' + invQty({ q: was, lo: x.lo }, it.unit).trim() + ', ' + x.at.slice(5) + ')';
+  }
+  /** 확정된 앱 수량과 장부가 다른 품목 */
+  function invBook() {
+    var out = { rows: [], none: 0 };
+    stock.forEach(function (it) {
+      var x = invRec[it.no]; if (isTool(it) || !it.exact || !x || x.st === '차이' || x.st === '전송') return;
+      var b = String(it.book == null ? '' : it.book).trim() === '–' ? 0 : num(it.book);
+      if (b === null) { out.none++; return; }
+      if (b !== it.cur || Number(it.loose)) out.rows.push([it.vendor, it.num || it.no, tidy(it.name), b, it.cur, it.cur - b, Number(it.loose) || '', it.unit, x.q === '' || x.q === '다량' ? '' : it.cur - Number(x.q), x.reason || '', x.by, x.at]);
+    });
+    return out;
+  }
+  function copyText(t) {
+    function old() { var a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); var ok = document.execCommand('copy'); a.remove(); return ok ? Promise.resolve() : Promise.reject(new Error('복사 실패')); }
+    return navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).catch(old) : old();
+  }
+  function invBookHtml() {
+    var b = invBook(); if (!b.rows.length && !b.none) return '';
+    return '<div class="card" id="invBookC"><div class="invHd" style="margin:0"><b>장부 조정 목록 ' + b.rows.length + '건</b>' + (b.rows.length ? '<button class="mini" id="invCopy">전체 복사</button></div>' : '</div>') +
+      '<div class="small" style="margin-top:6px">확정된 실사 수량과 장부가 다른 품목입니다. 스프레드시트에 바로 붙여넣을 수 있습니다. 차이에는 실사 이후 앱 입출고가 포함되므로 장부에 이미 적은 입출고는 빼고 조정해 주세요.' + (b.none ? ' 장부 수량이 없는 ' + b.none + '건은 제외했습니다.' : '') + '</div></div>';
+  }
   function invDiffHtml(pend) {
-    return (pend.length ? '<div class="invHd"><b>확정 대기 ' + pend.length + '건</b><button class="mini" id="invAll">전체 확정</button></div>' : '<div class="card muted">확정 대기 없음 · 장부와 일치하는 품목은 자동 확정</div>') + pend.map(function (x) {
+    return (pend.length ? '<div class="invHd"><b>확정 대기 ' + pend.length + '건</b><button class="mini" id="invAll">전체 확정</button></div>' : '<div class="card muted">확정 대기 없음 · 장부나 앱의 현재 수량과 일치하면 자동 확정</div>') + pend.map(function (x) {
       var it = invItem(x.no) || {}, bk = x.book === '' || x.book == null ? null : Number(x.book), d = Number(x.lo) || bk == null ? '확인' : (Number(x.q) - bk > 0 ? '+' : '') + (Number(x.q) - bk);
       return '<div class="card invD"><div class="invHd"><b>' + esc(invName(x.no)) + '</b><span class="locT">' + esc(invLocName(x)) + '</span></div><div class="invG"><div><span>장부</span><b>' + (bk == null ? '–' : bk) + '</b></div><div><span>실사</span><b>' + esc(x.q) + (Number(x.lo) ? '<small> + 낱개 ' + esc(x.lo) + '</small>' : '') + '</b></div><div><span>차이</span><b class="' + (d.charAt(0) === '-' ? 'mi' : 'pl') + '">' + d + '</b></div></div>' +
-        '<div class="small">' + esc([it.unit, x.by, x.at, x.memo].filter(Boolean).join(' · ')) + '</div><select class="in" data-iw="' + esc(x.cid) + '" aria-label="차이 사유" style="margin-top:8px"><option value="">사유 선택 (선택 사항)</option>' + invR.map(function (r) { return '<option' + (invWhy[x.cid] === r ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select>' +
+        '<div class="small">' + esc([it.unit, x.by, x.at, x.memo].filter(Boolean).join(' · ')) + '</div>' + (/다름$/.test(x.reason || '') ? '<div class="small invDf">' + esc(x.reason) + '</div>' : '') + '<select class="in" data-iw="' + esc(x.cid) + '" aria-label="차이 사유" style="margin-top:8px"><option value="">사유 선택 (선택 사항)</option>' + invR.map(function (r) { return '<option' + (invWhy[x.cid] === r ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select>' +
         '<div class="invQ2"><button data-ic="' + esc(x.cid) + '">실사 취소</button><button data-ia="' + esc(x.no) + '">재실사</button><button class="on" data-iok="' + esc(x.cid) + '">확정</button></div></div>';
-    }).join('') + '<div class="invHd" style="margin-top:18px"><b>전체 재고 현황</b></div>';
+    }).join('') + invBookHtml() + '<div class="invHd" style="margin-top:18px"><b>전체 재고 현황</b></div>';
   }
   function invDiffBind(pend) {
     var box = $('invBox');
@@ -5520,6 +5551,10 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     box.querySelectorAll('[data-iok]').forEach(function (b) { b.onclick = function () { sure([b.dataset.iok], invWhy[b.dataset.iok] || '').then(after); }; });
     box.querySelectorAll('[data-ia]').forEach(function (b) { b.onclick = function () { var x = invRec[b.dataset.ia]; if (x.p === INV_P[0]) { var a = String(x.s).split('-'); invLoc = { p: x.p, r: a[0] || '', s: a[1] || '' }; } else invLoc = { p: x.p, r: '', s: '' }; invSub = 'in'; renderStock(); invPick(b.dataset.ia); }; });
     box.querySelectorAll('[data-ic]').forEach(function (b) { b.onclick = function () { twoTap(b, '한 번 더 누르면 취소', function () { call('apiInvCancel', token, b.dataset.ic).then(function (r) { invMerge(r.recs); toast('실사 취소 완료'); after(); }).catch(function (e) { toast(e.message); }); }); }; });
+    if ($('invCopy')) $('invCopy').onclick = function () {
+      var rows = [['구매처', '번호', '품목명', '장부', '현재 수량', '차이', '낱개', '단위', '실사 후 입출고', '사유', '실사자', '실사 시각']].concat(invBook().rows);
+      copyText(rows.map(function (r) { return r.map(function (v) { return String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' ').replace(/^[=+@]/, "'$&"); }).join('\t'); }).join('\n')).then(function () { toast('장부 조정 목록 ' + (rows.length - 1) + '건 복사 완료'); }).catch(function (e) { toast(e.message); });
+    };
     if ($('invAll')) $('invAll').onclick = function () { twoTap($('invAll'), pend.length + '건 모두 확정', function () {
       var g = {}, p = Promise.resolve(); pend.forEach(function (x) { var w = invWhy[x.cid] || ''; (g[w] = g[w] || []).push(x.cid); });
       Object.keys(g).forEach(function (w) { p = p.then(function () { return sure(g[w], w); }); }); p.then(after);
