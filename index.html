@@ -150,7 +150,7 @@
   .inHello { width: 112px; height: 112px; border-radius: 50%; border: 2px solid var(--ink); display: block; margin: 0 auto 14px; background: var(--y); }
   .toast { display: flex; align-items: center; gap: 8px; }
   .toast img { width: 24px; height: 24px; border-radius: 50%; flex: none; }
-  .toast { position: fixed; left: 50%; bottom: 140px; transform: translateX(-50%); background: rgba(0,0,0,.8); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 9; }
+  .toast { position: fixed; left: 50%; bottom: 140px; transform: translateX(-50%); background: rgba(0,0,0,.8); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 90; }
   .pcOnly { display: none; }
   .me .right { flex: 1; display: flex; justify-content: space-between; align-items: center; }
   /* PC 화면 (폭 900px 이상): 상단 헤더 + 왼쪽 메뉴. 모바일(899px 이하)은 기존 그대로 */
@@ -190,9 +190,11 @@
     #tHome .homeSide > .card, #tHome .pad > #scCard { margin: 0 !important; }
     .toast { bottom: 40px; }
     /* 자재 1개 화면: PC는 가운데 창으로 */
-    #vItem { inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 560px; max-height: 88vh; border-radius: 18px; padding-bottom: 24px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.35), 0 12px 40px rgba(0,0,0,.2); }
+    #vItem { inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 560px; max-height: 88vh; border-radius: 18px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.35), 0 12px 40px rgba(0,0,0,.2); }
     #vItem .head { border-radius: 18px 18px 0 0; padding: 18px 24px 22px; }
     #vItem .pad { padding: 0 24px; }
+    #vItem .iFoot { padding: 12px 24px 16px; border-radius: 0 0 18px 18px; }
+    #vItem:not(.hide) + #iDim { display: block; }
   }
   /* 12/21 PC 내 정보: 휴대폰식 아래 창 대신 오른쪽 위 프로필 아래 펼침 창 (벤치: Google·GitHub·Microsoft 365) */
   @media (min-width: 900px) {
@@ -263,6 +265,13 @@
   .row.tap { cursor: pointer; }
   .sheetv { position: fixed; inset: 0; background: var(--bg); z-index: 20; overflow-y: auto; padding-bottom: 40px; }
   .sheetv .head { background: var(--y); padding: 14px 16px 18px; }
+  /* 자재 팝업: 아래로 내려도 닫기가 늘 보이게 아래에 고정. PC는 바깥 어두운 곳(iDim)·Esc로도 닫힘 */
+  #vItem { padding-bottom: 0; }
+  #vItem:not(.hide) { display: flex; flex-direction: column; }
+  #vItem > * { flex: none; }
+  #vItem .iFoot { position: sticky; bottom: 0; z-index: 2; margin-top: auto; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+  #vItem .iFoot .btn { margin-top: 0; }
+  #iDim { display: none; position: fixed; inset: 0; z-index: 19; }
   .sheetv .x { border: 0; background: rgba(0,0,0,.08); border-radius: 999px; padding: 8px 14px; font-size: 14px; }
   .sheetv h2 { margin: 12px 0 2px; font-size: 22px; }
   .curbox { display: flex; align-items: baseline; gap: 8px; margin-top: 10px; }
@@ -1317,7 +1326,9 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     </div>
     <div class="card"><h3>최근 기록</h3><div id="iRecent" class="muted">불러오는 중…</div></div>
   </div>
+  <div class="iFoot"><button class="btn gray" id="bItemClose2">닫기</button></div>
 </section>
+<div id="iDim" aria-hidden="true"></div>
 
 <!-- 자재 사진 크게 보기 -->
 <div id="calFs" class="hide" role="dialog" aria-modal="true" aria-label="달력 전체 화면">
@@ -2174,6 +2185,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     $('iTags').innerHTML = ''; $('iUseIn').value = ''; useMore = false; $('eUse').textContent = ''; setPhoto('', '불러오는 중…');
     $('vItem').scrollTop = 0; $('vItem').classList.remove('hide'); $('iDone').innerHTML = ''; $('eMove').textContent = '';
     $('iQty').value = 1; $('iMemo').value = ''; setType('출고');
+    ['iQty', 'iUses', 'iMgr', 'iX'].forEach(itemClean);
     var local = stock.filter(function (x) { return String(x.no) === String(no); })[0];
     if (local) fillItem(local);
     $('iRecent').textContent = '불러오는 중…';
@@ -2207,7 +2219,25 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   document.querySelectorAll('#iTypes button').forEach(function (b) { b.onclick = function () { setType(b.dataset.t); }; });
   $('iMinus').onclick = function () { $('iQty').value = Math.max(1, (parseInt($('iQty').value, 10) || 1) - 1); };
   $('iPlus').onclick = function () { $('iQty').value = (parseInt($('iQty').value, 10) || 0) + 1; };
-  $('bItemClose').onclick = function () { $('vItem').classList.add('hide'); };
+  /** 칸(카드)별로 「저장 안 한 입력」 표시. 저장되면 지움 */
+  function itemMark(e) { var c = e.target.closest('.card'); if (c) c.dataset.dirty = '1'; }
+  function itemClean(id) { var c = $(id).closest('.card'); if (c) delete c.dataset.dirty; }
+  $('vItem').addEventListener('input', itemMark);
+  $('vItem').addEventListener('change', itemMark);
+  $('iMinus').addEventListener('click', itemMark); $('iPlus').addEventListener('click', itemMark);
+  function itemClose() { $('vItem').classList.add('hide'); }
+  $('bItemClose').onclick = $('bItemClose2').onclick = itemClose;
+  /** 바깥 누르기·Esc: 적던 내용이 있으면 실수로 닫히지 않게 「닫기」로만 닫음 */
+  function itemSoftClose() {
+    if ($('vItem').querySelector('.card[data-dirty]')) { toast('입력 중인 내용이 있습니다 · 닫으려면 「닫기」 버튼'); return; }
+    itemClose();
+  }
+  $('iDim').onclick = itemSoftClose;
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || e.isComposing) return;
+    var top = layersOpen()[0];
+    if (top && top[0] === 'vItem') itemSoftClose();
+  });
   $('bMove').onclick = function () {
     if (!curItem) return;
     var q = parseInt($('iQty').value, 10);
@@ -2218,6 +2248,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     call('apiMove', token, curItem.no, type, q, memo).then(function (r) {
       var after = r.after == null ? '–' : (r.after === 99 ? '다량' : r.after);
       if (openNo === String(r.no)) {
+        itemClean('iQty');
         $('iCur').textContent = after;
         $('iDone').innerHTML = '<div class="done"><b>' + esc(type) + ' ' + q + '개 등록 완료</b> · 현재 ' + esc(after) +
           (typeof r.after === 'number' && r.after < 0 ? '<div class="warn">수량 0 미만 · 담당자 알림 완료</div>' : '') + '<div id="iAsk"></div></div>';
@@ -2235,7 +2266,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if (!curItem) return;
     call('apiSetMin', token, curItem.no, $('iMinIn').value).then(function (v) {
       stock.forEach(function (x) { if (String(x.no) === String(curItem.no)) x.min = v === '' ? null : v; });
-      $('iMin').textContent = v === '' ? '' : ' · 최소 ' + v; toast('저장 완료'); renderStock();
+      itemClean('iMgr'); $('iMin').textContent = v === '' ? '' : ' · 최소 ' + v; toast('저장 완료'); renderStock();
     }).catch(function (e) { toast(e.message); });
   };
 
@@ -4954,7 +4985,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if (!it || v === catOf(it)) { toast('분류가 그대로입니다.'); return; }
     $('bCat').disabled = true;
     // 시트 값과 같은 분류를 고르면 앱에서 바꾼 값을 지워 시트를 따르게 함
-    call('apiCatSet', token, no, v === String(it.cat || '').trim() ? '' : v).then(function (d) { setUses(d); toast('분류 수정 완료'); })
+    call('apiCatSet', token, no, v === String(it.cat || '').trim() ? '' : v).then(function (d) { if (openNo === no) itemClean('iMgr'); setUses(d); toast('분류 수정 완료'); })
       .catch(function (e) { toast(e.message); }).then(function () { $('bCat').disabled = false; });
   };
   function loadUses() { call('apiUses', token).then(setUses).catch(function () {}); }
@@ -5013,7 +5044,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     li = $('iUseList').querySelector('li[data-id="' + x.id + '"]');
     li.innerHTML = '<input class="in t" maxlength="60" style="margin:0" aria-label="사용처 수정"><button class="mini" data-a="ok">저장</button><button class="mini" data-a="no">취소</button>';
     var inp = li.querySelector('input'), ok = li.querySelector('[data-a="ok"]');
-    function close() { $('iUseList').innerHTML = ''; }
+    function close() { $('iUseList').innerHTML = ''; itemClean('iUses'); }
     inp.value = x.text; inp.focus();
     li.querySelector('[data-a="no"]').onclick = function () { close(); renderUses(); };
     ok.onclick = function () {
@@ -5025,7 +5056,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     text = String(text || '').replace(/\s+/g, ' ').trim();
     if (!text) return Promise.reject(new Error('사용처를 입력해 주세요.'));
     if (usesOf(no).some(function (t) { return sameUse(t, text); })) return Promise.reject(new Error('이미 있는 사용처입니다.'));
-    return call('apiUseAdd', token, no, text).then(function (d) { if (openNo === String(no)) useMore = false; setUses(d); });
+    return call('apiUseAdd', token, no, text).then(function (d) { if (openNo === String(no)) { useMore = false; itemClean('iUses'); } setUses(d); });
   }
   function useOpen() { useMore = true; renderUses(); $('iUses').scrollIntoView({ block: 'center' }); $('iUseIn').focus(); }
   $('bUseMore').onclick = useOpen;
@@ -5144,7 +5175,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     $('ixSave').disabled = true;
     call('apiStockInfoSave', token, no, { use: $('ixUse').value, photo: sxPending, stop: $('ixStop').checked, first: $('ixFirst').checked }).then(function (x) {
       sxInfo[String(no)] = { use: x.use, photo: !!x.photo, stop: x.stop, first: x.first, matched: x.matched };
-      toast(sxDone(no) ? '매칭 완료' : '저장 완료'); if (openNo === String(no)) fillItemInfo(no); renderStock();
+      toast(sxDone(no) ? '매칭 완료' : '저장 완료'); if (openNo === String(no)) { itemClean('iX'); fillItemInfo(no); } renderStock();
     }).catch(function (e) { toast(e.message); }).then(function () { $('ixSave').disabled = false; });
   };
 
