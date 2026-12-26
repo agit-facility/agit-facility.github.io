@@ -456,6 +456,15 @@
   .sheet .steps { margin: 14px 0 0; padding: 0; list-style: none; }
   .sheet .steps li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-size: 15px; line-height: 1.5; }
   .sheet .steps .no { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--y); border: 2px solid var(--ink); font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  /* 사용 안내 (빼려면 「사용 안내」로 검색해 나오는 묶음과 GD_ON을 지움) */
+  .gdBar { display: flex; align-items: center; gap: 10px; background: #fff8c4; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.45; }
+  .gdBar { grid-column: 1 / -1; }
+  .gdBar > span { flex: 1; min-width: 0; }
+  .gdBar .mini { flex: none; }
+  #gdSeg { gap: 4px; }
+  #gdSeg button { padding: 8px 11px; background: #f3f4f6; }
+  #gdSeg button.on { background: var(--blue-soft); }
+  @media (min-width: 900px) { #vGuide.sheet { align-items: center; } #vGuide .in2 { border-radius: 16px; } }
   .sheet .tip { margin-top: 12px; background: #fff8c4; border: 1.5px solid var(--ink); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
   .sheet kbd { font-family: inherit; font-weight: 700; background: #f3f3ef; border: 1px solid #ccc; border-radius: 5px; padding: 0 5px; }
   .clGuide { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 8px; }
@@ -1042,6 +1051,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     <button id="meRoleRow">권한<span id="meRole"></span></button>
     <button id="meChar">AI 어시스턴트 캐릭터<span id="meCharName"></span></button>
     <button id="meAdmin" class="hide"><b class="lkN">관리<i class="lk" data-lk="관리자"></i></b><span>›</span></button>
+    <button id="meGuide">사용 안내<span>›</span></button>
     <button id="meInst" class="hide">홈 화면에 앱 추가<span>›</span></button>
     <button id="meChg">비밀번호 변경<span>›</span></button>
     <button id="bLogout">로그아웃<span></span></button>
@@ -1079,6 +1089,12 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   <div class="bellHead"><h3 id="bellTitle">알림</h3><button class="mini hide" id="bellRead">모두 읽음</button><button class="mini" id="bellClose">닫기</button></div>
   <div id="bellList"></div>
 </dialog>
+<!-- 사용 안내 -->
+<div class="sheet hide" id="vGuide" role="dialog" aria-modal="true" aria-labelledby="gdTitle"><div class="in2">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 id="gdTitle">사용 안내</h3><button class="mini" id="gdClose">닫기</button></div>
+  <div class="seg" id="gdSeg"></div>
+  <div id="gdBody"></div>
+</div></div>
 <div class="sheet hide" id="vInst"><div class="in2">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>홈 화면에 앱 추가</h3><button class="mini" id="instClose">닫기</button></div>
   <div class="small" style="margin-top:4px">주소 입력 없이 아이콘으로 바로 열립니다.</div>
@@ -1111,7 +1127,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
 <section id="vPw" class="center hide">
   <div class="box">
     <h1>비밀번호 변경</h1>
-    <p class="lead">최초 로그인 · 비밀번호 변경 필요</p>
+    <p class="lead">최초 로그인 · 회사 비밀번호와 다르게 정해 주세요</p>
     <label for="np1">새 비밀번호 (6자 이상)</label>
     <div class="pwBox"><input id="np1" class="in" type="password" autocomplete="new-password"><button type="button" class="pwEye" aria-pressed="false" aria-label="비밀번호 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="off" d="M4 4l16 16"/></svg></button></div>
     <label for="np2">한 번 더</label>
@@ -1129,6 +1145,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     <div id="tHome" class="tab">
       <div class="top"><h2>오늘</h2></div>
       <div class="pad">
+        <div class="gdBar hide" id="gdBar"><span><b>가오픈 기간</b> · 연습용입니다. 공식 기록은 기존 방식대로 남겨 주세요.</span><button class="mini" id="gdBarGo">사용 안내</button></div>
         <div class="homeTop">
           <div class="searchRow"><input class="search" id="homeQ" type="search" aria-label="자재 검색" placeholder="자재 검색 (예: 테이프, 요비선)"><button class="scanBtn" data-scan><i class="ic" data-ic="camera"></i>QR 스캔</button></div>
           <div class="inCard" id="inCard">
@@ -1616,7 +1633,20 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     tapBtn = b; setTimeout(function () { tapBtn = null; }, 0);
   }, true);
   document.addEventListener('touchstart', function () {}, { passive: true }); // 아이폰에서도 누르는 순간 색이 바뀌게
+  /** 여러 명이 동시에 열면 구글이 일부 요청을 거절함(동시 실행 30건). 조회와 로그인만 시간을 벌려 3번까지 다시 보냄. 저장은 중복될 수 있어 다시 보내지 않음 */
+  var RE_CALL = /^api(Login|Resume|Links|MyMenus|LeaveHome|LeaveCalendar|LeaveAdmin|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|JournalDay|CheckDay|DocsList|ClassInit)$/;
   function callRaw(fn) {
+    var a = arguments, n = 0;
+    function run() {
+      return callOnce.apply(null, a).catch(function (e) {
+        if (!e.busy || n >= 3 || !RE_CALL.test(fn)) throw e;
+        n++;
+        return new Promise(function (ok) { setTimeout(ok, 1500 * Math.pow(2, n - 1) * (1 + Math.random())); }).then(run);
+      });
+    }
+    return run();
+  }
+  function callOnce(fn) {
     var args = Array.prototype.slice.call(arguments, 1);
     function failed(m, fail) {
       if (m.indexOf('로그인이 필요') >= 0) { if (me) $('eLogin').textContent = '로그인이 만료되었습니다. 다시 로그인해 주세요.'; tokStore.clear(); token = null; show('vLogin'); }
@@ -1627,7 +1657,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       var ac = window.AbortController && /^api(Resume|LeaveHome|LeaveCalendar|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|JournalDay|CheckDay|DocsList)$/.test(fn) ? new AbortController() : null;
       if (ac) setTimeout(function () { ac.abort(); }, 45000);
       return fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }), credentials: 'omit', redirect: 'follow', signal: ac ? ac.signal : undefined })
-        .then(function (r) { return r.json().catch(function () { throw new Error('서버 연결 실패 · 잠시 후 다시 시도'); }); }, function () { throw new Error('서버 연결 실패 · 네트워크 확인'); })
+        .then(function (r) { return r.json().catch(function () { var er = new Error('서버 연결 실패 · 잠시 후 다시 시도'); er.busy = !(ac && ac.signal.aborted); throw er; }); }, function () { throw new Error('서버 연결 실패 · 네트워크 확인'); })
         .then(function (r) { if (r.ok) return r.data; return new Promise(function (ok, fail) { failed(r.error || '오류', fail); }); });
     }
     return new Promise(function (ok, fail) {
@@ -1790,9 +1820,11 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     var a = $('np1').value, b = $('np2').value;
     $('ePw').textContent = '';
     if (a !== b) { $('ePw').textContent = '비밀번호 불일치'; return; }
-    call('apiChangePassword', token, a).then(function (u) { $('np1').value = $('np2').value = ''; enter(u); toast('변경 완료'); })
+    call('apiChangePassword', token, a).then(function (u) { $('np1').value = $('np2').value = ''; enter(u); toast('변경 완료'); if (GD_ON) gdOpen('start'); })
       .catch(function (e) { $('ePw').textContent = e.message; });
   };
+
+  $('np2').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('bPw').click(); });
 
   $('bLogout').onclick = function () {
     if (optN()) { toast('저장 중입니다. 잠시 후 다시 눌러 주세요.'); return; }
@@ -1913,7 +1945,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     ['vPhoto', function () { $('vPhoto').classList.add('hide'); }], ['vBell', function () { $('vBell').close(); }],
     ['vScan', scanClose], ['vLabels', function () { $('vLabels').classList.add('hide'); }], ['jnPanelEl', jnClose],
     ['vItem', function () { $('vItem').classList.add('hide'); }], ['vCase', csHide], ['vChg', chgClose],
-    ['vPick', function () { $('vPick').classList.add('hide'); }], ['vInst', function () { $('vInst').classList.add('hide'); }], ['vMe', meClose],
+    ['vPick', function () { $('vPick').classList.add('hide'); }], ['vGuide', function () { $('vGuide').classList.add('hide'); }], ['vInst', function () { $('vInst').classList.add('hide'); }], ['vMe', meClose],
     ['lvCday', function () { $('lvCdim').click(); }], ['lvReqBox', closeReq], ['dcDetail', dcCloseDetail]
   ];
   function layerOpen(id) {
@@ -3993,6 +4025,65 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     document.querySelectorAll('#instSeg button').forEach(function (b) { b.onclick = function () { tab = b.dataset.v; draw(); }; });
   })();
 
+  // ----- 사용 안내 -----
+  // GD_ON을 false로 바꾸면 메뉴·창·첫 로그인 안내가 모두 사라짐. GD_TRIAL은 가오픈 안내 줄이 보이는 기간(첫날, 마지막 날)
+  var GD_ON = true, GD_TRIAL = ['2026-12-28', '2027-01-03'];
+  function gdTrial() { var d = kDay(); return GD_ON && d >= GD_TRIAL[0] && d <= GD_TRIAL[1]; }
+  function gdPages() {
+    var ph = !matchMedia('(min-width: 900px)').matches, viewer = me && me.role === '열람자';
+    var on = function (t) { var b = document.querySelector('#nav button[data-t="' + t + '"]'); return b && !b.classList.contains('menuOff') && !b.classList.contains('hide'); };
+    var P = [['start', '시작', [
+      ph ? '<b>홈 화면에 앱 추가</b>를 먼저 하고, 추가한 아이콘으로 열어 로그인합니다.' : '맥북과 휴대폰에서 <b>각각 한 번씩</b> 로그인하면 이후 자동으로 로그인됩니다.',
+      '아이폰은 사파리에서 로그인했어도 아이콘에서 한 번 더 로그인할 수 있습니다.',
+      '비밀번호를 잊으면 관리자에게 <b>재발급</b>을 요청합니다. 변경은 「내 정보」에서 합니다.']]];
+    if (gdTrial()) P.push(['trial', '가오픈', [
+      '<b>공식 기록은 기존 방식대로</b> 남깁니다. 앱에는 연습으로 입력합니다.',
+      '연습은 <b>12월 날짜</b>로 합니다. 12월 기록은 정식 사용 전에 정리합니다.',
+      '자재 출고 연습은 실제 수량이 바뀌므로 등록 직후 <b>「등록 취소」</b>를 누릅니다.'].concat(on('tLeave') ? ['대휴 신청 연습은 휴가의 <b>「+ 근무 등록」</b>으로 12월 주말 근무를 먼저 넣고 합니다.'] : [])]);
+    if (on('tHome')) P.push(['tHome', '오늘', [
+      '달력에서 <b>날짜</b>를 누르면 그날의 휴가·근무·예정 업무가 나옵니다.',
+      viewer ? '「예정 업무」에서 이사·업체 방문 등 다음 일정을 확인합니다.' : '이사·업체 방문 등은 예정 업무의 <b>「+ 등록」</b>으로 넣습니다. 업체는 전화번호가 필요합니다.',
+      viewer ? '완료된 업무는 가로줄로 표시됩니다.' : '끝난 업무는 왼쪽 <b>동그라미</b>를 누르면 완료됩니다. 담당자가 아니어도 됩니다.']]);
+    if (on('tLeave')) P.push(['tLeave', '휴가', [
+      '<b>「대휴 신청」</b>에서 날짜를 누릅니다. 누를 때마다 종일 → 오전 → 오후로 바뀝니다.',
+      '제출하면 승인 대기로 표시되고, <b>승인되면 달력에 표시</b>됩니다.',
+      '연차는 기존대로 결재받은 뒤 <b>「+ 연차 등록」</b>으로 날짜만 넣습니다.'].concat(lv && lv.canAdmin ? ['승인자: <b>「승인 관리」</b>에서 승인하거나 사유를 적어 반려합니다.'] : [])]);
+    if (on('tCal') && !viewer) P.push(['tCal', '일지', [
+      ph ? '<b>일일 업무</b>: 내 업무를 확인하고 추가·수정합니다. 작성은 PC가 편합니다.' : '<b>일일 업무</b>: 표에서 내 이름의 시간 칸을 눌러 작성합니다.',
+      '<b>시설 점검</b>: 구역을 고르고 O·X를 누른 뒤 저장합니다. X를 누르면 특이사항을 적습니다.',
+      '<b>업무분류</b>: 작업 내용을 입력하면 대분류·중분류를 찾아 줍니다.']]);
+    if (on('tDocs')) P.push(['tDocs', '자료', [
+      '도면·매뉴얼을 <b>자료명·분류·위치</b>로 검색합니다.',
+      '자료를 누르면 설명이 나오고 <b>「열기」</b>로 파일을 엽니다. 업무용 지메일로 로그인되어 있어야 합니다.',
+      '자주 보는 자료는 <b>별표</b>를 눌러 즐겨찾기에 모읍니다.']]);
+    if (on('tStock')) P.push(['tStock', '자재', viewer ? ['품목명·규격·분류로 자재를 검색합니다.', '네임택 QR을 찍으면 해당 품목이 바로 열립니다.'] : [
+      '네임택 <b>QR</b>을 찍거나 품목명으로 검색해 자재를 엽니다.',
+      '<b>출고·입고·반납</b>을 고르고 수량을 넣어 등록합니다. 쓰고 남은 것은 반납입니다.',
+      '잘못 등록하면 바로 <b>「등록 취소」</b>, 나중에는 「입출고」에서 당일 본인 건을 취소합니다.'].concat(isMgr() ? ['자재담당: <b>「실사」</b>에서 수량과 보관 위치를, 「품목 관리」에서 최소 수량을 입력합니다.'] : [])]);
+    return P;
+  }
+  function gdDraw(k) {
+    var P = gdPages(), p = P.filter(function (x) { return x[0] === k; })[0] || P[0];
+    $('gdSeg').innerHTML = P.map(function (x) { return '<button data-v="' + x[0] + '"' + (x === p ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>'; }).join('');
+    $('gdBody').innerHTML = '<ol class="steps">' + p[2].map(function (t, i) { return '<li><span class="no">' + (i + 1) + '</span><span>' + t + '</span></li>'; }).join('') + '</ol>' +
+      (p[0] === 'start' && window.instOpen ? '<button class="btn" id="gdInst">홈 화면에 앱 추가</button>' : '') +
+      (/^t[A-Z]/.test(p[0]) && p[0] !== curTab() ? '<button class="btn" id="gdGo">' + p[1] + ' 화면으로 이동</button>' : '');
+    $('gdSeg').querySelectorAll('button').forEach(function (b) { b.onclick = function () { gdDraw(b.dataset.v); }; });
+    var on = $('gdSeg').querySelector('.on'); $('gdSeg').scrollLeft = on.offsetLeft - $('gdSeg').offsetLeft - 60;
+    if ($('gdInst')) $('gdInst').onclick = function () { gdClose(); window.instOpen(); };
+    if ($('gdGo')) $('gdGo').onclick = function () { gdClose(); go(p[0]); };
+  }
+  function gdOpen(k) { $('vGuide').classList.remove('hide'); gdDraw(k); }
+  function gdClose() { $('vGuide').classList.add('hide'); }
+  function gdBar() { $('gdBar').classList.toggle('hide', !gdTrial()); }
+  $('meGuide').classList.toggle('hide', !GD_ON);
+  $('meGuide').onclick = function () { meClose(); gdOpen(curTab()); };
+  $('gdBarGo').onclick = function () { gdOpen('trial'); };
+  $('gdClose').onclick = gdClose;
+  $('vGuide').onclick = function (e) { if (e.target === $('vGuide')) gdClose(); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') gdClose(); });
+  gdBar(); setInterval(gdBar, 60000);
+
   // ----- 일지 (업무분류) -----
   var cl = null, clView = 'run', clLast = null, clBulkData = null, clExIdx = 0;
   document.querySelectorAll('#clSeg button').forEach(function (b) { b.onclick = function () { clView = b.dataset.v; setSeg('clSeg', clView); renderClass(); }; });
@@ -4651,7 +4742,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       b.disabled = true; b.textContent = '반영 중…';
       call('apiCheckSyncNow', token, d.date.slice(0, 7)).then(function (r) {
         var bad = (r.log || []).filter(function (x) { return /없음/.test(x); }), ok = r.url && /^https:\/\/docs\.google\.com\//.test(r.url);
-        toast(bad.length ? '반영 완료 · 확인 필요 ' + bad.length + '곳' : '점검표 파일 반영 완료');
+        toast(!r.url ? '점검표 파일 반영 시작일 전입니다. 파일은 바뀌지 않았습니다.' : bad.length ? '반영 완료 · 확인 필요 ' + bad.length + '곳' : '점검표 파일 반영 완료');
         if (ok) {
           try { localStorage.setItem(CK_FILE, JSON.stringify({ ym: d.date.slice(0, 7), url: r.url })); } catch (e) {}
           var a = $('ckFileLink'); if (a) { a.href = r.url; a.classList.remove('hide'); $('ckSyncOpen').classList.add('hide'); }
