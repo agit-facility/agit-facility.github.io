@@ -458,6 +458,20 @@
   .sheet .steps .no { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--y); border: 2px solid var(--ink); font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 13px; }
   .sheet .tip { margin-top: 12px; background: #fff8c4; border: 1.5px solid var(--ink); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
   .sheet kbd { font-family: inherit; font-weight: 700; background: #f3f3ef; border: 1px solid #ccc; border-radius: 5px; padding: 0 5px; }
+  .clGuide { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 8px; }
+  .clGuide i { font-style: normal; color: var(--sub); margin: 0 5px; }
+  .clStep { display: inline-block; font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; color: var(--sub); background: #fff; }
+  .clStep.on { border-color: #1e7a3c; color: #1e7a3c; background: #e7f6ec; font-weight: 700; }
+  .clTag { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 3px 8px; background: #e7f6ec; color: #1e7a3c; }
+  .clTag.wait { background: #fff3dc; color: #8a4b00; }
+  .clQ { margin: 8px 0 10px; }
+  .clOpts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .clOpt { text-align: left; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); padding: 12px; min-height: 60px; font: inherit; }
+  .clOpt b { display: block; font-size: 15px; line-height: 1.4; }
+  .clOpt span { display: block; font-size: 13px; color: var(--sub); margin-top: 3px; }
+  .clOpt:hover, .clOpt:focus-visible { border-color: var(--ink); }
+  .clAlt { display: flex; gap: 8px; margin-top: 10px; }
+  .clAlt .mini { min-height: 40px; padding: 0 14px; font-size: 14px; }
   .clCat { font-size: 26px; font-weight: 800; margin: 2px 0 8px; }
   .clBar { height: 8px; background: #eee; border-radius: 99px; overflow: hidden; margin-bottom: 6px; }
   .clBar i { display: block; height: 100%; border-radius: 99px; }
@@ -466,6 +480,8 @@
   .dcT.sub { padding-left: 22px; font-size: 13px; }
   .dcT.on { background: var(--blue-soft); color: var(--blue); font-weight: 700; }
   .dcR.on { box-shadow: 0 0 0 1px #8eb6f7 inset; background: var(--blue-soft); }
+  .dcMemo { margin-top: 8px; font-size: 13px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+  .dcMemo a { color: inherit; text-decoration: underline; }
   .dcPv { width: 100%; height: 340px; border: 1px solid var(--line); border-radius: 10px; margin-top: 10px; background: #fafafa; }
   .sxTh { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; flex: none; }
   .sxPh { display: block; max-width: 100%; max-height: 260px; border-radius: 10px; margin: 6px 0; }
@@ -1047,7 +1063,10 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     <details class="man"><summary>원래 접수 내용</summary><div class="small" id="csOrig"></div></details>
     <label style="margin-top:0">매뉴얼에 표시할 핵심 작업</label><input class="in" id="csMan" maxlength="200">
     <div class="csPrev" id="csPrev"></div>
-    <details class="man" style="margin-top:6px"><summary>같은 말·현장 적용 기준</summary><div id="csSame"></div></details>
+    <details class="man" style="margin-top:6px"><summary>같은 말·현장 적용 기준</summary>
+      <label>같은 말</label><textarea class="in" id="csSyn" style="min-height:56px" maxlength="500" placeholder="예: 스툴 = 스튤, 스틀 (한 줄에 하나)"></textarea>
+      <label>현장 적용 기준</label><textarea class="in" id="csRule" style="min-height:56px" maxlength="500" placeholder="이 분류를 적용하는 조건"></textarea>
+      <div class="schead">같은 분류의 승인 사례</div><div id="csSame"></div></details>
     <label class="crAll" style="font-weight:400;margin-top:4px"><input type="checkbox" id="csOk">등록 문구·분류·적용 기준을 확인했습니다.</label>
     <details class="man"><summary>변경 이력</summary><div class="small" id="csHist" style="white-space:pre-line"></div></details>
   </div>
@@ -1162,7 +1181,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     <div id="tCal" class="tab hide">
       <div class="top"><h2>일지</h2>
         <div class="seg" id="jnSeg"><button data-v="day" class="on">일일 업무</button><button data-v="check">시설 점검</button><button data-v="class">업무분류</button></div>
-        <div class="seg hide" id="clSeg"><button data-v="run" class="on">분류</button><button data-v="rev" class="hide" id="clRevBtn"><span id="clRevT">사례 검토</span><i class="lk" data-lk="승인자"></i></button><button data-v="bulk" class="hide" id="clBulkBtn">대량 검증<i class="lk" data-lk="관리자"></i></button></div>
+        <div class="seg hide" id="clSeg"><button data-v="run" class="on">분류</button><button data-v="rev" class="hide" id="clRevBtn"><span id="clRevT">사례 검토</span><i class="lk" data-lk="승인자"></i></button><button data-v="bulk" class="hide" id="clBulkBtn">대량 검증<i class="lk" data-lk="관리자"></i></button><button data-v="month" class="hide" id="clMonBtn">월별 자료<i class="lk" data-lk="관리자"></i></button></div>
       </div>
       <div class="pad" id="jnBody"><div class="loadIl"><img src="assets/illust/loading.png" alt="" width="40" height="40"><span class="muted">불러오는 중…</span></div></div>
       <div class="pad hide" id="ckOfc"></div>
@@ -1172,7 +1191,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
 
     <!-- 자료·분류 -->
     <div id="tDocs" class="tab hide">
-      <div class="top"><h2>자료</h2><div class="searchRow" style="margin-top:10px"><input class="search" id="dcQ" placeholder="자료명·분류·위치" type="search"><button class="scanBtn hide" id="dcNewP">+ 자료 등록<i class="lk" data-lk="관리자"></i></button></div>
+      <div class="top"><h2>자료</h2><div class="searchRow" style="margin-top:10px"><input class="search" id="dcQ" placeholder="자료명·분류·위치·설명" type="search"><button class="scanBtn hide" id="dcNewP">+ 자료 등록<i class="lk" data-lk="관리자"></i></button></div>
         <div class="catRow" id="dcCats"></div></div>
       <div class="pad"><div class="dcWrap" id="dcWrap">
         <div class="card dcTree" id="dcTree"></div>
@@ -3981,7 +4000,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if (cl) { renderClass(); return; }
     call('apiClassInit', token).then(function (d) {
       cl = d;
-      $('clRevBtn').classList.toggle('hide', !d.canReview); $('clBulkBtn').classList.toggle('hide', !d.isAdmin);
+      $('clRevBtn').classList.toggle('hide', !d.canReview); $('clBulkBtn').classList.toggle('hide', !d.isAdmin); $('clMonBtn').classList.toggle('hide', !d.isAdmin);
       if (d.pending && d.canReview) $('clRevT').textContent = '사례 검토 ' + d.pending;
       renderClass();
     }).catch(function (e) {
@@ -4713,56 +4732,125 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
         (m.notes.length ? '<h3 style="margin-top:14px">특이사항</h3>' + m.notes.map(function (n, i) { return '<div class="jnRes"><div class="d">' + (i + 1) + ' · ' + esc(jnDayTxt(n.date)) + ' · ' + esc(n.by) + '</div>' + esc((n.floor ? n.floor + ' ' : '') + (n.place ? n.place + ' ' : '') + n.text) + (n.result ? ' → ' + esc(n.result) : '') + '</div>'; }).join('') : '');
     }).catch(function (e) { $('ckMBody').textContent = e.message; });
   }
-  function renderClass() { if (!cl) return; ({ run: clRun, rev: clRev, bulk: clBulk, space: clSpace })[clView](); }
+  function renderClass() { if (!cl) return; ({ run: clRun, rev: clRev, bulk: clBulk, month: clMonth, space: clSpace })[clView](); }
+  // 분류 화면 (v0.9.20): 작성 순서 안내 → 바로 분류 / 되묻기 / 후보 선택 / AI 제안. 바로 분류 외에는 관리자 확정 필요
+  var CL_ACT = /점검|확인|교체|보수|수리|조치|조임|조여|부착|설치|해체|제거|이동|재배치|조정|리셋|초기화|청소|측정|동행|지원|대여|반납|정리|작성|고정|체결|도포|배치|실사|타공|연결|분리|살포|보충/;
+  var CL_END = /완료|정상|양호|이상 ?없|예정|필요|접수|불가|배수됨|점등|해결|전달/;
+  function clGuide() {
+    var t = $('clIn').value.trim(), obj = t.split(/→|->|>/)[0].replace(new RegExp(CL_ACT.source, 'g'), '').replace(new RegExp(CL_END.source, 'g'), '').replace(/[^가-힣A-Za-z]/g, '');
+    var on = [obj.length >= 2, CL_ACT.test(t), CL_END.test(t)];
+    $('clGuide').innerHTML = ['대상', '조치', '결과'].map(function (x, i) { return '<span class="clStep' + (on[i] ? ' on' : '') + '">' + (on[i] ? '✓ ' : '') + x + '</span>'; }).join('<i>→</i>');
+  }
   function clRun() {
     if (!cl.manual && !cl._manLoad) {
       cl._manLoad = 1;
-      call('apiClassInit', token).then(function (d) { cl.manual = d.manual || []; cl.caseCount = d.caseCount; cl.cats = d.cats; })
+      call('apiClassInit', token).then(function (d) { cl.manual = d.manual || []; cl.caseCount = d.caseCount; cl.monthCount = d.monthCount; cl.cats = d.cats; })
         .catch(function () { cl.manual = []; }).then(function () { cl._manLoad = 0; if (clView === 'run' && !($('clIn') && $('clIn').value)) clRun(); });
     }
     var ex = cl.examples[clExIdx % cl.examples.length];
     $('clBody').innerHTML = '<div class="clWrap"><div class="card"><h3>업무 내용</h3>' +
-      '<textarea class="in" id="clIn" style="min-height:90px" placeholder="예: ' + esc(ex) + '"></textarea>' +
-      '<div id="clAsk"></div><button class="btn" id="clGo">분류</button><div class="err" id="clErr"></div>' +
-      '<div class="small" style="margin-top:8px">사례 ' + cl.caseCount + '건 기준' + (cl.ai ? ' · AI 보조' : '') + '</div></div>' +
-      '<div id="clOut"></div></div>' + clManHtml();
+      '<div class="clGuide"><span class="small">작성 순서</span><span id="clGuide"></span></div>' +
+      '<textarea class="in" id="clIn" maxlength="300" style="min-height:90px" placeholder="예: ' + esc(ex) + '"></textarea>' +
+      '<button class="btn" id="clGo">분류</button><div class="err" id="clErr"></div>' +
+      '<div class="small" style="margin-top:8px">공식 매뉴얼 · 승인 사례 ' + cl.caseCount + '건' + (cl.monthCount ? ' · 월별 확인 사례 ' + cl.monthCount + '건' : '') + (cl.ai ? ' · AI 제안' : '') + '</div></div>' +
+      '<div id="clOut" aria-live="polite"></div></div>' + clManHtml();
+    if (clLast) $('clIn').value = clLast.input;
+    clGuide();
     $('clGo').onclick = function () { clDo($('clIn').value); };
-    $('clIn').addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) clDo($('clIn').value); });
+    $('clIn').oninput = function () { clGuide(); if (clLast) { clLast = null; $('clOut').innerHTML = ''; } };
+    $('clIn').addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.isComposing && !$('clGo').disabled) { e.preventDefault(); clDo($('clIn').value); } });
     if (clLast) clShow(clLast);
   }
-  function clDo(text) {
+  function clBusy(on) { if ($('clGo')) $('clGo').disabled = on; if ($('clOut')) $('clOut').querySelectorAll('button').forEach(function (b) { b.disabled = on; }); }
+  function clDo(text, answer) {
     text = String(text || '').trim();
-    if (!text) { $('clErr').textContent = '문장 입력 필요'; return; }
-    $('clGo').disabled = true; $('clErr').textContent = ''; $('clAsk').innerHTML = '';
-    call('apiClassify', token, text).then(function (r) { r.input = text; clLast = r; clExIdx++; clShow(r); })
-      .catch(function (e) { $('clErr').textContent = e.message; }).then(function () { if ($('clGo')) $('clGo').disabled = false; });
+    if (!text) { $('clErr').textContent = '업무 내용 입력 필요'; return; }
+    clBusy(true); $('clErr').textContent = ''; $('clGo').textContent = '분류 중…';
+    call('apiClassify', token, text, answer || '').then(function (r) {
+      if (!$('clIn') || $('clIn').value.trim() !== text) return; // 기다리는 동안 내용을 고친 경우
+      r.input = text; r.answer = answer || ''; if (!r.state) r.state = r.ask ? 'ask' : r.cat ? 'pick' : 'none';
+      clLast = r; clExIdx++; clShow(r);
+    }).catch(function (e) { if ($('clErr')) $('clErr').textContent = e.message; }).then(function () { clBusy(false); if ($('clGo')) $('clGo').textContent = '분류'; });
   }
+  function clOpt(t, d, a) { return '<button class="clOpt" data-a="' + esc(a) + '"><b>' + esc(t) + '</b>' + (d ? '<span>' + esc(d) + '</span>' : '') + '</button>'; }
   function clShow(r) {
-    if (r.ask) {
-      $('clAsk').innerHTML = '<div class="lvnote info" style="margin-top:8px">' + esc(r.ask) + '<input class="in" id="clAskIn" style="margin-top:6px" placeholder="예: 소음, 누수, 고장, 교체"></div>';
-      $('clAskIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { $('clIn').value = r.input + ' ' + $('clAskIn').value; clDo($('clIn').value); } });
-      $('clGo').textContent = '덧붙여 다시 분류';
-      $('clGo').onclick = function () { var a = $('clAskIn') ? $('clAskIn').value : ''; if (a) $('clIn').value = r.input + ' ' + a; clDo($('clIn').value); };
-    } else { $('clGo').textContent = '분류'; $('clGo').onclick = function () { clDo($('clIn').value); }; }
-    var pct = Math.round(r.conf * 100);
-    var h = '<div class="card clRes"><div class="small">분류 결과</div><div class="clCat">' + esc(r.cat || '분류 불가') + '</div>' +
-      '<div class="clBar"><i style="width:' + pct + '%;background:' + (pct >= 60 ? 'var(--green)' : pct >= 35 ? '#c26a00' : 'var(--red)') + '"></i></div>' +
-      '<div class="small">확신 ' + pct + '% · ' + esc(r.how === 'AI' ? 'AI 보조' : '사례 비교') + (r.space ? ' · 공간 ' + esc(r.space) + (r.spaceFixed ? ' (' + esc(r.spaceFixed) + ')' : '') : '') + '</div>' +
-      (r.reason ? '<div class="small">' + esc(r.reason) + '</div>' : '') +
-      (r.alt && r.alt.length ? '<div class="small">다른 후보: ' + r.alt.map(esc).join(', ') + '</div>' : '') +
-      (r.similar.length ? '<div class="schead">비슷한 사례</div>' + r.similar.map(function (s) { return '<div class="lvday"><span>' + esc(s.text) + '</span><span class="small">' + esc(s.cat) + '</span></div>'; }).join('') : '') +
-      '<div class="lvbtns" style="margin-top:12px" id="clFb"><button class="btn" data-fb="ok">맞음</button><button class="btn gray" data-fb="no">다른 분류</button></div>' +
-      '<div class="hide" id="clFix"><select class="in" id="clFixSel">' + cl.cats.map(function (c) { return '<option>' + esc(c.name) + '</option>'; }).join('') + '</select><button class="btn" id="clFixGo">정정 보내기</button></div></div>';
-    $('clOut').innerHTML = h;
-    if (r.judged) { $('clFb').innerHTML = '<div class="small">' + esc(r.judged) + '</div>'; return; }
-    $('clFb').querySelector('[data-fb="ok"]').onclick = function () { clFeed(r, true); };
-    $('clFb').querySelector('[data-fb="no"]').onclick = function () { $('clFix').classList.toggle('hide'); };
-    $('clFixGo').onclick = function () { clFeed(r, false, $('clFixSel').value); };
+    var p = clSplit(r.cat), h = '<div class="card clRes">', ask = r.state === 'ask', pick = r.state === 'pick';
+    if (ask) {
+      h += '<span class="clTag wait">추가 확인</span><h3 class="clQ">' + esc(r.ask) + '</h3>' +
+        ((r.choices || []).length ? '<div class="clOpts">' + r.choices.map(function (c) { return clOpt(c.label, c.desc, c.answer); }).join('') + '</div>' : '') +
+        '<div id="clFree"' + ((r.choices || []).length ? ' class="hide"' : '') + '><input class="in" id="clAns" maxlength="200" placeholder="대상과 조치 내용 입력"><button class="btn" id="clAnsGo">답변으로 분류</button></div>' +
+        '<div class="clAlt">' + ((r.choices || []).length ? '<button class="mini" id="clDirect">직접 입력</button>' : '') + '<button class="mini" id="clIdk">잘 모르겠음</button></div>';
+    } else if (pick) {
+      h += '<span class="clTag wait">확정 전</span><h3 class="clQ">가까운 분류를 선택해 주세요.</h3><div class="clOpts">' + [r.cat].concat(r.alt || []).filter(Boolean).map(function (c) { var q = clSplit(c); return clOpt(q[1] || q[0], q[1] ? q[0] : '', c); }).join('') + '</div>' +
+        '<div class="clAlt"><button class="mini" id="clOther">다른 분류</button><button class="mini" id="clIdk">잘 모르겠음</button></div>';
+    } else if (r.cat) {
+      var ai = r.state === 'propose';
+      h += '<span class="clTag' + (ai ? ' wait' : '') + '">' + (ai ? 'AI 제안 · 확정 전' : esc(r.how) + ' 기준') + '</span><div class="small" style="margin-top:8px">' + esc(p[0]) + '</div><div class="clCat">' + esc(p[1] || p[0]) + '</div>' +
+        (r.basis ? '<div class="small">적용 근거: ' + esc(r.basis) + '</div>' : '') + (r.reason ? '<div class="small">' + esc(r.reason) + '</div>' : '') +
+        '<div class="lvbtns" style="margin-top:12px"><button class="btn" id="clYes">맞음</button><button class="btn gray" id="clOther">다른 분류</button></div>' + (ai ? '<div class="clAlt"><button class="mini" id="clIdk">잘 모르겠음</button></div>' : '');
+    } else h += '<span class="clTag wait">확정 전</span><h3 class="clQ">비슷한 사례가 없습니다.</h3><div class="clAlt"><button class="mini" id="clOther">분류 선택</button><button class="mini" id="clIdk">잘 모르겠음</button></div>';
+    h += '<div class="hide" id="clFix"><select class="in" id="clFixSel"><option value="">분류 선택</option>' + cl.cats.map(function (c) { return '<option>' + esc(c.name) + '</option>'; }).join('') + '</select><button class="btn" id="clFixGo">관리자 검토 요청</button></div>';
+    if (r.notice) h += '<div class="small" style="margin-top:8px">' + esc(r.notice) + '</div>';
+    if (r.state !== 'done') h += '<div class="small" style="margin-top:8px">' + (ask ? '「잘 모르겠음」은 관리자 검토로 넘어갑니다.' : '관리자 확정 후 매뉴얼에 반영됩니다.') + '</div>';
+    if (!ask && r.state !== 'done' && r.similar && r.similar.length) h += '<details class="man" style="margin-top:8px"><summary>비슷한 사례</summary>' + r.similar.map(function (s2) { return '<div class="manLine" style="padding-left:0">' + esc(s2.text) + ' → <b>' + esc(clSplit(s2.cat)[1] || s2.cat) + '</b></div>'; }).join('') + '</details>';
+    $('clOut').innerHTML = h + '</div>';
+    if (r.judged) { $('clOut').querySelectorAll('.clOpts,.clAlt,.lvbtns,#clFree,#clFix').forEach(function (x) { x.remove(); }); $('clOut').firstChild.insertAdjacentHTML('beforeend', '<div class="lvnote info" style="margin-top:10px">' + esc(r.judged) + '</div>'); return; }
+    function on(id, f) { if ($(id)) $(id).onclick = f; }
+    function more(a) { a = String(a || '').trim(); if (a) clDo(r.input, r.answer ? r.answer + ' / ' + a : a); }
+    $('clOut').querySelectorAll('.clOpt').forEach(function (b) { b.onclick = function () { if (ask) more(b.dataset.a); else clFeed(r, false, b.dataset.a); }; });
+    on('clDirect', function () { $('clFree').classList.remove('hide'); $('clAns').focus(); });
+    on('clAnsGo', function () { more($('clAns').value); });
+    if ($('clAns')) $('clAns').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); more($('clAns').value); } });
+    on('clIdk', function () { clFeed(r, false, ''); });
+    on('clYes', function () { clFeed(r, true); });
+    on('clOther', function () { $('clFix').classList.toggle('hide'); });
+    on('clFixGo', function () { if (!$('clFixSel').value) { toast('분류 선택 필요'); return; } clFeed(r, false, $('clFixSel').value); });
   }
   function clFeed(r, ok, cat) {
-    call('apiClassFeedback', token, r.logRow, ok, cat || '').then(function () {
-      r.judged = ok ? '확인 완료' : '정정 접수 · 사례 검토 대기'; toast(r.judged); clShow(r); if (!ok) { cl.pending++; }
-    }).catch(function (e) { toast(e.message); });
+    clBusy(true);
+    call('apiClassFeedback', token, r.logRow, ok, cat || '').then(function (d) {
+      var q = d && d.queued != null ? d.queued : !ok;
+      r.judged = q ? '관리자 검토 요청 완료' + (cat ? ' · ' + (clSplit(cat)[1] || cat) : '') : '확인 완료'; toast(q ? '관리자 검토 요청 완료' : '확인 완료'); if (clLast === r && $('clOut')) clShow(r);
+    }).catch(function (e) { toast(e.message); }).then(function () { clBusy(false); });
+  }
+  // 월별 자료 (관리자): 확인이 끝난 달의 업무 내용·대분류·중분류를 시트에서 복사해 등록
+  var clMon = { m: '', t: '' };
+  function clMonth() {
+    var d = new Date(), opts = [];
+    for (var i = 0; i < 18; i++) { var x = new Date(d.getFullYear(), d.getMonth() - i, 1), v = x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2); opts.push('<option value="' + v + '"' + (v === clMon.m ? ' selected' : '') + '>' + x.getFullYear() + '년 ' + (x.getMonth() + 1) + '월</option>'); }
+    $('clBody').innerHTML = '<div class="clGrid"><div class="card"><h3>월별 확인 자료 등록</h3><div class="small">월간 보고에서 확인이 끝난 달만 등록합니다. 시트에서 업무 내용·대분류·중분류 3개 열을 복사해 붙여 넣으세요.</div>' +
+      '<label>해당 월</label><select class="in" id="cmM"><option value="">선택</option>' + opts.join('') + '</select><label>업무 내용</label><textarea class="in" id="cmT" style="min-height:140px" placeholder="업무 내용 / 대분류 / 중분류"></textarea>' +
+      '<button class="btn" id="cmChk">내용 확인</button><div class="err" id="cmErr"></div><div id="cmOut"></div></div><div class="card"><h3>등록된 자료</h3><div id="cmList" class="muted">불러오는 중…</div></div></div>';
+    $('cmT').value = clMon.t;
+    $('cmM').onchange = $('cmT').oninput = function () { clMon = { m: $('cmM').value, t: $('cmT').value }; $('cmOut').innerHTML = ''; };
+    function list(r) {
+      cl.monthCount = r.total; $('cmList').className = '';
+      $('cmList').innerHTML = r.list.length ? r.list.map(function (x) { return '<div class="crRow"><div class="tx"><b>' + esc(x.month.replace('-', '년 ')) + '월</b> ' + x.n + '건<div class="small">' + esc(x.by) + ' · ' + esc(x.at) + '</div></div><button class="mini red" data-un="' + esc(x.id) + '">등록 취소</button></div>'; }).join('') : '<div class="muted">없음</div>';
+      $('cmList').querySelectorAll('[data-un]').forEach(function (b) { b.onclick = function () {
+        if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = '한 번 더 누르면 취소'; return; }
+        b.disabled = true;
+        call('apiClassMonthUndo', token, b.dataset.un).then(function (n) { toast(n.removed + '건 등록 취소'); if ($('cmList')) list(n); }).catch(function (e) { toast(e.message); b.disabled = false; });
+      }; });
+    }
+    call('apiClassMonths', token).then(function (r) { if ($('cmList')) list(r); }).catch(function (e) { if ($('cmList')) $('cmList').textContent = e.message; });
+    $('cmChk').onclick = function () {
+      var m = $('cmM').value, t = $('cmT').value, b = $('cmChk');
+      $('cmErr').textContent = '';
+      if (!m || !t.trim()) { $('cmErr').textContent = m ? '붙여 넣은 내용 없음' : '해당 월 선택 필요'; return; }
+      b.disabled = true;
+      call('apiClassMonthCheck', token, m, t).then(function (c) {
+        if (!$('cmOut') || $('cmT').value !== t || $('cmM').value !== m) return;
+        function rows(tt, a, f) { return a.length ? '<details class="man" open><summary>' + tt + ' ' + a.length + '건</summary>' + a.slice(0, 100).map(f).join('') + (a.length > 100 ? '<div class="small">외 ' + (a.length - 100) + '건</div>' : '') + '</details>' : ''; }
+        $('cmOut').innerHTML = '<div class="lvnote info" style="margin-top:10px">등록 가능 ' + c.ok + '건 · 이미 등록 ' + c.dup + '건 · 제외 ' + (c.clash.length + c.bad.length) + '건</div>' +
+          rows('기준과 달라 제외', c.clash, function (x) { return '<div class="manLine" style="padding-left:0">' + esc(x.text) + '<div class="small">입력 ' + esc(x.cat) + ' · 기준 ' + esc(x.base) + ' (' + esc(x.why) + ')</div></div>'; }) +
+          rows('확인 필요', c.bad, function (x) { return '<div class="manLine" style="padding-left:0">' + esc(x.text) + '<div class="small">' + esc(x.why) + (x.cat ? ' · ' + esc(x.cat) : '') + '</div></div>'; }) +
+          (c.ok ? '<details class="man"><summary>분류별 건수</summary>' + c.by.map(function (x) { return '<div class="lvday"><span>' + esc(x.cat) + '</span><span class="small">' + x.n + '건</span></div>'; }).join('') + '</details><button class="btn" id="cmSave">' + c.ok + '건 등록</button>' : '');
+        if ($('cmSave')) $('cmSave').onclick = function () {
+          $('cmSave').disabled = true;
+          call('apiClassMonthSave', token, m, t).then(function (n) { clMon = { m: '', t: '' }; toast(n.added + '건 등록 완료'); if ($('cmList')) clMonth(); }).catch(function (e) { if ($('cmErr')) $('cmErr').textContent = e.message; if ($('cmSave')) $('cmSave').disabled = false; });
+        };
+      }).catch(function (e) { if ($('cmErr')) $('cmErr').textContent = e.message; }).then(function () { b.disabled = false; });
+    };
   }
   /** 대분류 이름 「건축 · 누수 점검」 → [대분류, 중분류] */
   function clSplit(c) { var i = String(c || '').indexOf(' · '); return i < 0 ? [String(c || ''), ''] : [c.slice(0, i), c.slice(i + 3)]; }
@@ -4812,7 +4900,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
         : '<button class="mini red" id="crDel">휴지통으로</button>') + '</span></div>' +
       '<div class="small" style="text-align:right">총 ' + list.length + '건</div>' +
       (page.length ? page.map(function (p) {
-        return '<div class="crRow"><input type="checkbox" data-sel="' + esc(p.id) + '"' + (crSel[p.id] ? ' checked' : '') + '><div class="tx"><div>' + esc(p.manual || p.text) + (p.cat ? ' → <b>' + esc(clSplit(p.cat)[1] || p.cat) + '</b>' : '') + '</div>' +
+        return '<div class="crRow"><input type="checkbox" data-sel="' + esc(p.id) + '"' + (crSel[p.id] ? ' checked' : '') + '><div class="tx"><div>' + esc(crTab === 'wait' ? p.text : p.manual || p.text) + (p.cat ? ' → <b>' + esc(clSplit(p.cat)[1] || p.cat) + '</b>' : '') + '</div>' +
           '<div class="small">' + esc(p.cat ? clSplit(p.cat)[0] : '분류 없음') + ' · ' + esc(p.src) + ' · ' + esc(p.by) + ' ' + esc(String(p.at).slice(0, 10)) + (p.rev ? ' · 검토 ' + esc(p.rev) : '') + (trash && p.prev ? ' · 이전 ' + esc(p.prev === '버림' ? '제외' : p.prev) : '') + '</div></div>' +
           (trash ? '' : '<button class="mini" data-op="' + esc(p.id) + '">' + (crTab === 'wait' ? '검토·승인' : '수정') + '</button>') + '</div>';
       }).join('') : '<div class="muted" style="padding:10px 0">' + (q0() ? '검색 결과 없음' : '없음') + '</div>') + '</div>';
@@ -4866,7 +4954,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     fillMin(cur[1]);
     $('csMaj').onchange = function () { fillMin(''); csPrev(); };
     $('csMin').onchange = csPrev;
-    $('csMan').value = p.manual || p.text; $('csMan').oninput = csPrev; $('csText').oninput = csPrev;
+    $('csMan').value = p.manual || p.draft || p.text; $('csSyn').value = p.syn || ''; $('csRule').value = p.rule || ''; $('csMan').oninput = csPrev; $('csText').oninput = csPrev;
     $('csReason').value = p.reason || ''; $('csAlias').value = ''; $('csOk').checked = false; $('csErr').textContent = '';
     $('csOrig').innerHTML = esc(p.text) + '<br>' + esc(p.src) + ' · ' + esc(p.by) + ' · ' + esc(p.at) + (p.space ? ' · 공간 ' + esc(p.space) : '');
     $('csHist').textContent = p.hist || '이력 없음';
@@ -4889,7 +4977,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if (st === '승인' && !csCat()) { $('csErr').textContent = '대분류 선택 필요'; return; }
     if (st === '승인' && !$('csOk').checked) { $('csErr').textContent = '확인 체크 필요'; return; }
     var b = $('csGo'); b.disabled = true; $('csErr').textContent = '';
-    call('apiClassSave', token, { id: csCur.id, text: $('csText').value, memo: $('csMemo').value, st: st, cat: csCat(), manual: $('csMan').value === $('csText').value ? '' : $('csMan').value, reason: $('csReason').value, alias: $('csAlias').value })
+    call('apiClassSave', token, { id: csCur.id, text: $('csText').value, memo: $('csMemo').value, st: st, cat: csCat(), manual: $('csMan').value === $('csText').value ? '' : $('csMan').value, reason: $('csReason').value, alias: $('csAlias').value, syn: $('csSyn').value, rule: $('csRule').value })
       .then(function (nd) { csHide(); cl.manual = null; toast((st === '승인' ? '승인 완료' : '저장 완료') + (nd.added ? ' · 추가 표현 ' + nd.added + '건' : '')); delete crSel[csCur.id]; drawRev(nd); })
       .catch(function (e) { $('csErr').textContent = e.message; }).then(function () { b.disabled = false; });
   };
@@ -4906,12 +4994,13 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   function drawBulk() {
     var d = clBulkData;
     var h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">결과 ' + d.list.length + '건</h3><span class="small" id="clBstat"></span></div>' +
-      '<div class="small" style="margin:6px 0">판정 기본값: 정상. 틀린 줄만 바꾸고 저장</div><table><tr><th>문장</th><th>결과</th><th>판정</th><th>정정</th></tr>' +
+      '<div class="small" style="margin-top:6px">바로 분류 ' + d.list.filter(function (x) { return x.done; }).length + '건 · 확정 필요 ' + d.list.filter(function (x) { return !x.done; }).length + '건</div>' +
+      '<div class="small" style="margin:6px 0">판정 기본값: 정상. 틀린 줄만 바꾸고 저장</div><div style="overflow-x:auto"><table><tr><th>문장</th><th>결과</th><th>판정</th><th>정정</th></tr>' +
       d.list.map(function (x, i) {
         x.judge = x.judge || (x.cat ? '정상' : '불가');
         return '<tr><td>' + esc(x.text) + '</td><td>' + esc(x.cat || '-') + '<div class="small">' + Math.round(x.conf * 100) + '%</div></td><td><select data-bj="' + i + '">' + ['정상', '오분류', '불가'].map(function (j) { return '<option' + (x.judge === j ? ' selected' : '') + '>' + j + '</option>'; }).join('') + '</select></td>' +
-          '<td><select data-bf="' + i + '"><option value="">-</option>' + d.cats.map(function (c) { return '<option' + (x.fix === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></td></tr>';
-      }).join('') + '</table><button class="btn" id="clBsave">판정 저장</button><div id="clBres"></div></div>';
+          '<td><select style="max-width:160px" data-bf="' + i + '"><option value="">-</option>' + d.cats.map(function (c) { return '<option' + (x.fix === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></td></tr>';
+      }).join('') + '</table></div><button class="btn" id="clBsave">판정 저장</button><div id="clBres"></div></div>';
     $('clBout').innerHTML = h;
     function stat() { var ok = d.list.filter(function (x) { return x.judge === '정상'; }).length; $('clBstat').textContent = '정상 ' + Math.round(ok / d.list.length * 1000) / 10 + '%'; }
     $('clBout').querySelectorAll('[data-bj]').forEach(function (s) { s.onchange = function () { d.list[s.dataset.bj].judge = s.value; stat(); }; });
@@ -4965,7 +5054,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       if (x.old && !dcShowOld) return false;
       if (dcSel.cat === '★') { if (!fav[x.id]) return false; }
       else if (dcSel.cat && (x.cat !== dcSel.cat || (dcSel.sub && x.sub !== dcSel.sub))) return false;
-      var hay = (x.name + ' ' + x.cat + ' ' + x.sub + ' ' + x.loc).toLowerCase();
+      var hay = (x.name + ' ' + x.cat + ' ' + x.sub + ' ' + x.loc + ' ' + x.memo).toLowerCase();
       return !q || q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
     });
     if (dcPc.matches) { $('dcTree').innerHTML = ''; dcCards(rows, fav, cnt, favN); if (dcShown !== dcPick) dcDetail(); return; } // 검색·정렬 때는 보던 상세·적던 양식을 그대로 둠
@@ -5042,6 +5131,14 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     m = String(link).match(/docs\.google\.com\/(document|spreadsheets|presentation)\/d\/([\w-]+)/);
     return m ? 'https://docs.google.com/' + m[1] + '/d/' + m[2] + '/preview' : '';
   }
+  /** 메모: 줄바꿈 유지, https 주소는 눌러서 열기 */
+  function dcMemoHtml(t) {
+    return String(t).split(/(https:\/\/[^\s<>"]+)/).map(function (p, i) {
+      if (i % 2 === 0) return esc(p);
+      var u = p.replace(/[).,]+$/, '');
+      return '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u) + '</a>' + esc(p.slice(u.length));
+    }).join('');
+  }
   function dcDetail() {
     var x = dc.list.filter(function (y) { return y.id === dcPick; })[0], box = $('dcDetail');
     dcShown = dcPick;
@@ -5052,7 +5149,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     box.innerHTML = '<div class="lvReqHead dcHead"><b>자료 상세</b><button class="mini" id="dcClose">닫기</button></div>' +
       '<h3>' + esc(x.name) + '</h3><div class="small">' + esc([x.cat, x.sub, x.ver].filter(Boolean).join(' · ')) + '</div>' +
       (x.loc ? '<div class="lvnote info" style="margin-top:8px">보관 위치: <b>' + esc(x.loc) + '</b></div>' : '') +
-      (x.memo ? '<div class="small" style="margin-top:6px">' + esc(x.memo) + '</div>' : '') +
+      (x.memo ? '<div class="dcMemo">' + dcMemoHtml(x.memo) + '</div>' : '') +
       (pv ? '<iframe class="dcPv" src="' + esc(pv) + '" loading="lazy"></iframe>' : '') +
       '<div class="lvbtns" style="margin-top:10px">' + (x.link ? '<a class="btn" style="text-decoration:none;text-align:center;color:var(--ink)" href="' + esc(x.link) + '" target="_blank" rel="noopener">열기</a>' : '') +
       '<button class="btn gray" id="dcFavB">' + (fav[x.id] ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기') + '</button>' + (dc.canEdit ? '<button class="btn gray" id="dcEdit">수정' + lk('관리자') + '</button>' : '') + '</div>' +
@@ -5077,7 +5174,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       '<label>자료명</label><input class="in" id="dfN" value="' + esc(x.name) + '">' +
       '<div style="display:flex;gap:8px"><div style="flex:1"><label>버전</label><input class="in" id="dfV" value="' + esc(x.ver) + '"></div><div style="flex:1"><label>위치</label><input class="in" id="dfL" value="' + esc(x.loc) + '" placeholder="창고·캐비닛 번호"></div></div>' +
       '<label>링크 (드라이브)</label><input class="in" id="dfK" value="' + esc(x.link) + '" placeholder="https://drive.google.com/…">' +
-      '<label>메모</label><input class="in" id="dfM" value="' + esc(x.memo) + '"><label class="chk"><input type="checkbox" id="dfO"' + (x.old ? ' checked' : '') + '>구자료</label>' +
+      '<label for="dfM">메모</label><textarea class="in" id="dfM" maxlength="3000">' + esc(x.memo) + '</textarea><label class="chk"><input type="checkbox" id="dfO"' + (x.old ? ' checked' : '') + '>구자료</label>' +
       '<button class="btn" id="dfSave">저장</button>' + (x.id ? '<button class="btn gray" id="dfDel">삭제</button>' : '') + '<div class="err" id="dfErr"></div>';
     $('dcWrap').classList.add('has');
     if (window.innerWidth < 900) { box.classList.add('open'); $('dcDim').classList.remove('hide'); }
