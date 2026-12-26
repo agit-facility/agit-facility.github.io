@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>앱 알림 시험</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../assets/brand/agit-192.png">
+<style>
+  body { margin: 0; background: #f5f6f8; color: #191919; font: 16px/1.5 -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 24px 16px; }
+  h1 { font-size: 22px; margin: 0 0 16px; }
+  section { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  label { display: block; font-weight: 600; margin-bottom: 8px; }
+  input { width: 100%; box-sizing: border-box; padding: 12px; font-size: 16px; border: 1px solid #ccd0d5; border-radius: 10px; }
+  button { display: block; width: 100%; margin-top: 10px; padding: 14px 16px; font: inherit; font-weight: 600; border: 0; border-radius: 10px; background: #fee500; color: #191919; cursor: pointer; }
+  button:disabled { background: #eceef1; color: #6b7076; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eceef1; }
+  .row:last-of-type { border-bottom: 0; }
+  .ok { color: #0a7d33; } .no { color: #c62828; }
+  #msg { margin: 10px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>앱 알림 시험</h1>
+  <section>
+    <label for="url">시험 서버 주소 (/exec)</label>
+    <input id="url" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+  </section>
+  <section>
+    <div class="row"><span>홈 화면 앱으로 열림</span><b id="r1"></b></div>
+    <div class="row"><span>알림 지원</span><b id="r2"></b></div>
+    <div class="row"><span>알림 등록</span><b id="r3">대기</b></div>
+    <button id="on" type="button">1. 알림 켜기</button>
+    <button id="now" type="button" disabled>2. 바로 알림 보내기</button>
+    <button id="later" type="button" disabled>3. 1분 뒤 알림 예약</button>
+    <p id="msg" role="status"></p>
+  </section>
+</main>
+<script>
+(function () {
+  var RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+  var $ = function (id) { return document.getElementById(id); };
+  var sub = null;
+  var standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  var able = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+  function set(id, ok, text) { $(id).textContent = text; $(id).className = ok === null ? '' : ok ? 'ok' : 'no'; }
+  function say(t) { $('msg').textContent = t; }
+  function url() { var u = $('url').value.trim(); if (!RE.test(u)) throw new Error('/exec로 끝나는 서버 주소를 넣어 주세요.'); return u; }
+  function call(fn, extra) {
+    return fetch(url(), { method: 'POST', body: JSON.stringify(Object.assign({ fn: fn }, extra)), credentials: 'omit' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.ok) throw new Error(j.error); return j.data; });
+  }
+  function bytes(s) {
+    var b = atob(s.replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    return a;
+  }
+  function work(btn, fn) {
+    btn.disabled = true; say('처리 중');
+    Promise.resolve().then(fn).then(say, function (e) { say('실패: ' + e.message); }).then(function () { btn.disabled = false; });
+  }
+
+  var key = null;
+  /** 허용 창은 버튼을 누른 순간에만 뜨므로 서버 키는 미리 받아 둔다 */
+  function prepare() {
+    try { url(); } catch (e) { return; }
+    // 홈 화면 앱은 저장 공간이 따로라 서버 주소를 주소창에 남겨 둔다
+    history.replaceState(null, '', '?u=' + encodeURIComponent(url()));
+    call('key').then(function (k) { key = k; say('준비 완료'); }, function (e) { say('서버 연결 실패: ' + e.message); });
+  }
+
+  $('on').addEventListener('click', function () {
+    var asked = able ? Notification.requestPermission() : null;
+    work($('on'), function () {
+      var u = url();
+      if (!asked) throw new Error('이 화면에서는 알림을 쓸 수 없습니다. 아이폰은 홈 화면에 추가한 아이콘으로 열어 주세요.');
+      return asked.then(function (p) {
+        if (p !== 'granted') throw new Error('알림이 허용되지 않았습니다.');
+        return key || call('key');
+      }).then(function (k) {
+        key = k;
+        return navigator.serviceWorker.register('sw.js?u=' + encodeURIComponent(u));
+      }).then(function () { return navigator.serviceWorker.ready; })
+        .then(function (reg) {
+          return reg.pushManager.getSubscription().then(function (old) { return old ? old.unsubscribe() : null; })
+            .then(function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) }); });
+        }).then(function (s) { sub = s; return call('register', { endpoint: s.endpoint }); })
+        .then(function () { set('r3', true, '완료'); $('now').disabled = $('later').disabled = false; return '등록 완료'; });
+    });
+  });
+  $('now').addEventListener('click', function () {
+    work($('now'), function () { return call('send', { endpoint: sub.endpoint }).then(function () { return '발송 완료 · 알림이 뜨는지 확인'; }); });
+  });
+  $('later').addEventListener('click', function () {
+    work($('later'), function () { return call('later', { endpoint: sub.endpoint }).then(function () { return '예약 완료 · 앱을 닫고 화면을 잠근 뒤 기다리기'; }); });
+  });
+
+  $('url').value = new URLSearchParams(location.search).get('u') || '';
+  $('url').addEventListener('change', prepare);
+  set('r1', standalone, standalone ? '예' : '아니요');
+  set('r2', able, able ? '가능' : '불가');
+  prepare();
+})();
+</script>
+</body>
+</html>
