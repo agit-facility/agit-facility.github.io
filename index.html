@@ -466,6 +466,8 @@
   .dcT.sub { padding-left: 22px; font-size: 13px; }
   .dcT.on { background: var(--blue-soft); color: var(--blue); font-weight: 700; }
   .dcR.on { box-shadow: 0 0 0 1px #8eb6f7 inset; background: var(--blue-soft); }
+  .dcMemo { margin-top: 8px; font-size: 13px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+  .dcMemo a { color: inherit; text-decoration: underline; }
   .dcPv { width: 100%; height: 340px; border: 1px solid var(--line); border-radius: 10px; margin-top: 10px; background: #fafafa; }
   .sxTh { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; flex: none; }
   .sxPh { display: block; max-width: 100%; max-height: 260px; border-radius: 10px; margin: 6px 0; }
@@ -1172,7 +1174,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
 
     <!-- 자료·분류 -->
     <div id="tDocs" class="tab hide">
-      <div class="top"><h2>자료</h2><div class="searchRow" style="margin-top:10px"><input class="search" id="dcQ" placeholder="자료명·분류·위치" type="search"><button class="scanBtn hide" id="dcNewP">+ 자료 등록<i class="lk" data-lk="관리자"></i></button></div>
+      <div class="top"><h2>자료</h2><div class="searchRow" style="margin-top:10px"><input class="search" id="dcQ" placeholder="자료명·분류·위치·설명" type="search"><button class="scanBtn hide" id="dcNewP">+ 자료 등록<i class="lk" data-lk="관리자"></i></button></div>
         <div class="catRow" id="dcCats"></div></div>
       <div class="pad"><div class="dcWrap" id="dcWrap">
         <div class="card dcTree" id="dcTree"></div>
@@ -4965,7 +4967,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       if (x.old && !dcShowOld) return false;
       if (dcSel.cat === '★') { if (!fav[x.id]) return false; }
       else if (dcSel.cat && (x.cat !== dcSel.cat || (dcSel.sub && x.sub !== dcSel.sub))) return false;
-      var hay = (x.name + ' ' + x.cat + ' ' + x.sub + ' ' + x.loc).toLowerCase();
+      var hay = (x.name + ' ' + x.cat + ' ' + x.sub + ' ' + x.loc + ' ' + x.memo).toLowerCase();
       return !q || q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
     });
     if (dcPc.matches) { $('dcTree').innerHTML = ''; dcCards(rows, fav, cnt, favN); if (dcShown !== dcPick) dcDetail(); return; } // 검색·정렬 때는 보던 상세·적던 양식을 그대로 둠
@@ -5042,6 +5044,14 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     m = String(link).match(/docs\.google\.com\/(document|spreadsheets|presentation)\/d\/([\w-]+)/);
     return m ? 'https://docs.google.com/' + m[1] + '/d/' + m[2] + '/preview' : '';
   }
+  /** 메모: 줄바꿈 유지, https 주소는 눌러서 열기 */
+  function dcMemoHtml(t) {
+    return String(t).split(/(https:\/\/[^\s<>"]+)/).map(function (p, i) {
+      if (i % 2 === 0) return esc(p);
+      var u = p.replace(/[).,]+$/, '');
+      return '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u) + '</a>' + esc(p.slice(u.length));
+    }).join('');
+  }
   function dcDetail() {
     var x = dc.list.filter(function (y) { return y.id === dcPick; })[0], box = $('dcDetail');
     dcShown = dcPick;
@@ -5052,7 +5062,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     box.innerHTML = '<div class="lvReqHead dcHead"><b>자료 상세</b><button class="mini" id="dcClose">닫기</button></div>' +
       '<h3>' + esc(x.name) + '</h3><div class="small">' + esc([x.cat, x.sub, x.ver].filter(Boolean).join(' · ')) + '</div>' +
       (x.loc ? '<div class="lvnote info" style="margin-top:8px">보관 위치: <b>' + esc(x.loc) + '</b></div>' : '') +
-      (x.memo ? '<div class="small" style="margin-top:6px">' + esc(x.memo) + '</div>' : '') +
+      (x.memo ? '<div class="dcMemo">' + dcMemoHtml(x.memo) + '</div>' : '') +
       (pv ? '<iframe class="dcPv" src="' + esc(pv) + '" loading="lazy"></iframe>' : '') +
       '<div class="lvbtns" style="margin-top:10px">' + (x.link ? '<a class="btn" style="text-decoration:none;text-align:center;color:var(--ink)" href="' + esc(x.link) + '" target="_blank" rel="noopener">열기</a>' : '') +
       '<button class="btn gray" id="dcFavB">' + (fav[x.id] ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기') + '</button>' + (dc.canEdit ? '<button class="btn gray" id="dcEdit">수정' + lk('관리자') + '</button>' : '') + '</div>' +
@@ -5077,7 +5087,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       '<label>자료명</label><input class="in" id="dfN" value="' + esc(x.name) + '">' +
       '<div style="display:flex;gap:8px"><div style="flex:1"><label>버전</label><input class="in" id="dfV" value="' + esc(x.ver) + '"></div><div style="flex:1"><label>위치</label><input class="in" id="dfL" value="' + esc(x.loc) + '" placeholder="창고·캐비닛 번호"></div></div>' +
       '<label>링크 (드라이브)</label><input class="in" id="dfK" value="' + esc(x.link) + '" placeholder="https://drive.google.com/…">' +
-      '<label>메모</label><input class="in" id="dfM" value="' + esc(x.memo) + '"><label class="chk"><input type="checkbox" id="dfO"' + (x.old ? ' checked' : '') + '>구자료</label>' +
+      '<label for="dfM">메모</label><textarea class="in" id="dfM" maxlength="3000">' + esc(x.memo) + '</textarea><label class="chk"><input type="checkbox" id="dfO"' + (x.old ? ' checked' : '') + '>구자료</label>' +
       '<button class="btn" id="dfSave">저장</button>' + (x.id ? '<button class="btn gray" id="dfDel">삭제</button>' : '') + '<div class="err" id="dfErr"></div>';
     $('dcWrap').classList.add('has');
     if (window.innerWidth < 900) { box.classList.add('open'); $('dcDim').classList.remove('hide'); }
