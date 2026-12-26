@@ -531,6 +531,13 @@
   .useAdd .in { flex: 1; min-width: 0; margin: 0; }
   .useAdd .mini { flex: none; padding: 0 16px; font-size: 14px; white-space: nowrap; }
   #iDone .btn { margin-top: 10px; overflow-wrap: anywhere; }
+  /* 12/25 입출고 취소 */
+  .mvNow { float: right; margin: -4px 0 6px 10px; padding: 9px 12px; font-size: 14px; }
+  .mvC { text-align: right; white-space: nowrap; }
+  .mvC .mini { padding: 8px 10px; white-space: nowrap; }
+  .mvQ, #todayList td:nth-child(2), #iRecent td:nth-child(2) { white-space: nowrap; }
+  tr.mvOff td { color: var(--sub); }
+  .mvOff .mvQ { text-decoration: line-through; font-weight: 400; }
   @media (min-width: 900px) {
     .clWrap, .clGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
     .clWrap > *, .clGrid > .card { margin: 0 !important; }
@@ -2276,8 +2283,9 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     renderCatSel();
     if (it.recent) {
       $('iRecent').innerHTML = it.recent.length ? '<table>' + it.recent.map(function (r) {
-        return '<tr><td class="small">' + esc(r.at) + '</td><td>' + esc(r.nick) + '</td><td>' + esc(r.type) + ' ' + esc(r.qty) + '</td><td class="small">' + esc(r.memo) + '</td></tr>';
+        return '<tr' + (r.off ? ' class="mvOff"' : '') + '><td class="small">' + esc(r.at) + '</td><td>' + esc(r.nick) + '</td><td>' + mvQty(r) + '</td><td class="small">' + esc(r.memo) + '</td>' + mvCell(r) + '</tr>';
       }).join('') + '</table>' : '앱 기록 없음';
+      mvBind($('iRecent'));
     }
   }
   function setType(t) {
@@ -2319,17 +2327,49 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       if (openNo === String(r.no)) {
         itemClean('iQty');
         $('iCur').textContent = after;
-        $('iDone').innerHTML = '<div class="done"><b>' + esc(type) + ' ' + q + '개 등록 완료</b> · 현재 ' + esc(after) +
+        $('iDone').innerHTML = '<div class="done">' + (r.id ? '<button class="mini mvNow">등록 취소</button>' : '') + '<b>' + esc(type) + ' ' + q + '개 등록 완료</b> · 현재 ' + esc(after) +
           (typeof r.after === 'number' && r.after < 0 ? '<div class="warn">수량 0 미만 · 담당자 알림 완료</div>' : '') + '<div id="iAsk"></div></div>';
+        if (r.id) $('iDone').querySelector('.mvNow').onclick = function () { mvUndo(r.id, this); };
         if (type === '출고') askUse(r.no, memo);
         $('vItem').scrollTop = 0;
       }
-      stock.forEach(function (x) { if (String(x.no) === String(r.no)) x.cur = r.after; });
-      try { localStorage.setItem(ST, JSON.stringify(stock)); } catch (e) {}
-      renderStock(); loadToday(); if (isMgr()) loadAlerts();
-      openItemRefresh(r.no);
+      moveSync(r);
     }).catch(function (e) { $('eMove').textContent = e.message; }).then(function () { $('bMove').disabled = false; });
   };
+  /** 입출고 등록·취소 뒤 목록과 열린 품목의 수량을 맞춤 */
+  function moveSync(r) {
+    stock.forEach(function (x) { if (String(x.no) === String(r.no)) x.cur = r.after; });
+    try { localStorage.setItem(ST, JSON.stringify(stock)); } catch (e) {}
+    renderStock(); loadToday(); if (isMgr()) loadAlerts();
+    if (openNo === String(r.no)) openItemRefresh(r.no);
+  }
+  // 입출고 취소: 당일 본인, 그 외는 자재담당. 기록은 남기고 「취소됨」으로 표시. 서버가 취소 번호(id)를 주지 않으면 버튼이 나오지 않음
+  function mvQty(r) { return '<span class="mvQ">' + esc(r.type) + ' ' + esc(r.qty) + '</span>'; }
+  function mvCell(r) {
+    return '<td class="mvC">' + (r.off ? '<span class="small">취소됨' + (r.offBy && r.offBy !== r.nick ? ' · ' + esc(r.offBy) : '') + '</span>' :
+      r.can ? '<button class="mini" data-undo="' + esc(r.id) + '">취소' + (r.mg ? lk('자재담당') : '') + '</button>' : '') + '</td>';
+  }
+  function mvBind(box) {
+    box.querySelectorAll('[data-undo]').forEach(function (b) {
+      b.onclick = function () {
+        if (b.dataset.arm) { clearTimeout(b.armT); delete b.dataset.arm; mvUndo(b.dataset.undo, b); return; }
+        var h = b.innerHTML; b.dataset.arm = '1'; b.textContent = '취소 확인';
+        b.armT = setTimeout(function () { delete b.dataset.arm; b.innerHTML = h; }, 3000);
+      };
+    });
+  }
+  function mvUndo(id, btn) {
+    btn.disabled = true;
+    call('apiMoveUndo', token, id).then(function (r) {
+      var after = r.after == null ? '–' : (r.after === 99 ? '다량' : r.after), tx = r.type + ' ' + r.qty + '개 취소 완료';
+      if (openNo === String(r.no)) {
+        $('iCur').textContent = after;
+        $('iDone').innerHTML = '<div class="done"><b>' + esc(tx) + '</b> · 현재 ' + esc(after) + (r.kept ? '<div class="small">이후 실사한 수량이 있어 현재 수량은 그대로입니다.</div>' : '') + '</div>';
+      }
+      if ($('vItem').classList.contains('hide')) toast(tx + (r.kept ? ' · 실사 수량 유지' : ' · 현재 ' + after));
+      moveSync(r);
+    }).catch(function (e) { toast(e.message); }).then(function () { btn.disabled = false; if (btn.dataset.undo && btn.textContent === '취소 확인') btn.textContent = '취소'; });
+  }
   function openItemRefresh(no) { call('apiItem', token, no).then(function (it) { if (openNo === String(no)) fillItem(it); }).catch(function () {}); }
   $('bMin').onclick = function () {
     if (!curItem) return;
@@ -2343,8 +2383,9 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   function loadToday() {
     call('apiTodayMoves', token).then(function (list) {
       $('todayList').innerHTML = list.length ? '<table>' + list.map(function (r) {
-        return '<tr><td class="small">' + esc(r.at) + '</td><td>' + esc(r.nick) + '</td><td>' + esc(r.label) + '</td><td><b>' + esc(r.type) + ' ' + esc(r.qty) + '</b></td></tr>';
+        return '<tr' + (r.off ? ' class="mvOff"' : '') + '><td class="small">' + esc(r.at) + '</td><td>' + esc(r.nick) + '</td><td>' + esc(r.label) + '</td><td><b>' + mvQty(r) + '</b></td>' + mvCell(r) + '</tr>';
       }).join('') + '</table>' : emptyIl('empty_io.png', '금일 입출고 없음');
+      mvBind($('todayList'));
     }).catch(function (e) { $('todayList').textContent = e.message; });
   }
   function loadAlerts() {
