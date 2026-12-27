@@ -465,9 +465,10 @@
   #gdSeg button { padding: 8px 11px; background: #f3f4f6; }
   #gdSeg button.on { background: var(--blue-soft); }
   .gdVid { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; margin: 10px 0 4px; border: 0; border-radius: 12px; background: #f3f4f6; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .gdVid .th { position: relative; flex: none; }
   .gdVid img { width: 64px; height: 64px; border-radius: 10px; display: block; }
-  .gdVid b { display: block; font-size: 14px; }
-  .gdVid small { font-size: 12px; color: #6b7280; }
+  .gdVid svg { position: absolute; inset: 0; margin: auto; width: 30px; height: 30px; }
+  .gdVid b { font-size: 14px; }
   #vVid { position: fixed; inset: 0; z-index: 1000; background: #000; }
   #vVid video { width: 100%; height: 100%; object-fit: contain; display: block; }
   #vVid button { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); z-index: 1; min-width: 64px; min-height: 44px; border: 0; border-radius: 22px; background: rgba(255,255,255,.92); color: #111; font: inherit; font-weight: 700; cursor: pointer; }
@@ -1102,8 +1103,8 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   <div class="seg" id="gdSeg"></div>
   <div id="gdBody"></div>
 </div></div>
-<!-- 앱 소개 영상: 사용 안내에서 누를 때만 받는다 -->
-<div class="hide" id="vVid" role="dialog" aria-modal="true" aria-label="앱 소개 영상"><button id="vidClose">닫기</button><video id="vidEl" controls playsinline preload="none"></video></div>
+<!-- 앱 아이콘 소개 영상: 사용 안내에서 누를 때만 받는다 -->
+<div class="hide" id="vVid" role="dialog" aria-modal="true" aria-label="앱 아이콘 소개"><button id="vidClose">닫기</button><video id="vidEl" controls playsinline preload="none"></video></div>
 <div class="sheet hide" id="vInst"><div class="in2">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>홈 화면에 앱 추가</h3><button class="mini" id="instClose">닫기</button></div>
   <div class="small" style="margin-top:4px">주소 입력 없이 아이콘으로 바로 열립니다.</div>
@@ -4075,7 +4076,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   function gdDraw(k) {
     var P = gdPages(), p = P.filter(function (x) { return x[0] === k; })[0] || P[0];
     $('gdSeg').innerHTML = P.map(function (x) { return '<button data-v="' + x[0] + '"' + (x === p ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>'; }).join('');
-    $('gdBody').innerHTML = (p[0] === 'start' ? '<button class="gdVid" id="gdVid"><img src="assets/guide/intro.jpg" alt=""><span><b>앱 소개 영상 보기</b><small>11초 · 소리 있음 · 전체 화면</small></span></button>' : '') + '<ol class="steps">' + p[2].map(function (t, i) { return '<li><span class="no">' + (i + 1) + '</span><span>' + t + '</span></li>'; }).join('') + '</ol>' +
+    $('gdBody').innerHTML = (p[0] === 'start' ? '<button class="gdVid" id="gdVid"><span class="th"><img src="assets/guide/icon.jpg" alt=""><svg viewBox="0 0 30 30" role="img" aria-label="재생"><circle cx="15" cy="15" r="15" fill="#111" fill-opacity=".72"/><path d="M12 9.2v11.6l9.2-5.8z" fill="#fff"/></svg></span><b>앱 아이콘 소개</b></button>' : '') + '<ol class="steps">' + p[2].map(function (t, i) { return '<li><span class="no">' + (i + 1) + '</span><span>' + t + '</span></li>'; }).join('') + '</ol>' +
       (p[0] === 'start' && window.instOpen ? '<button class="btn" id="gdInst">홈 화면에 앱 추가</button>' : '') +
       (/^t[A-Z]/.test(p[0]) && p[0] !== curTab() ? '<button class="btn" id="gdGo">' + p[1] + ' 화면으로 이동</button>' : '');
     $('gdSeg').querySelectorAll('button').forEach(function (b) { b.onclick = function () { gdDraw(b.dataset.v); }; });
@@ -4088,7 +4089,8 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   function vidOpen() {
     var w = $('vVid'), v = $('vidEl');
     w.classList.remove('hide');
-    v.src = 'assets/guide/intro.mp4';
+    v.poster = 'assets/guide/icon-first.jpg'; // 받는 동안 첫 장면 표시
+    v.src = 'assets/guide/icon.mp4';
     var f = v.play(); if (f) f.catch(function () {}); // 자동 재생이 막히면 재생 버튼으로 시작
     if (w.requestFullscreen) w.requestFullscreen().catch(function () {});
     $('vidClose').focus();
