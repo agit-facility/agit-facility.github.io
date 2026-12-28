@@ -622,26 +622,65 @@
     .clGrid > .stats { grid-column: 1 / -1; }
     /* 12/25 해성: 자료 PC 화면을 자재와 같은 틀로 (검색 줄 → 분류 칩 → 카드). 상세 칸은 자료를 골랐을 때만 */
     #dcTree { display: none; }
-    .dcWrap.has { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 32vw, 620px); gap: 16px; align-items: start; }
+    /* 12/29 해성: 왼쪽 목록 | 오른쪽 큰 미리보기 */
+    .dcWrap { display: grid; grid-template-columns: clamp(300px, 27vw, 460px) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .dcWrap:not(.has) { grid-template-columns: minmax(0, 1fr); }
     .dcWrap .card { margin: 0; }
     .dcWrap:not(.has) .dcDetail { display: none; }
     .dcDetail { position: sticky; top: 238px; max-height: calc(calc(100vh / var(--z, 1)) - 254px); overflow-y: auto; overflow-wrap: anywhere; }
-    .dcHead { display: flex !important; justify-content: space-between; align-items: center; padding: 0 0 10px; }
-    .dcPv { height: max(340px, calc(calc(100vh / var(--z, 1)) - 540px)); }
+    .dcHead { display: none !important; } .dcHead.frm { display: flex !important; justify-content: space-between; align-items: center; padding: 0 0 10px; }
+    .dcDetail.fill { height: calc(calc(100vh / var(--z, 1)) - 254px); min-height: 420px; display: flex; flex-direction: column; }
+    .dcDetail.fill .dcImg, .dcDetail.fill .dcPv { flex: 1; min-height: 200px; height: auto; }
     .dcInfo { display: flex; align-items: center; gap: 14px; margin: 0 0 8px; }
     .dcInfo .chk { margin: 0 0 0 auto; font-size: 13px; }
     .dcInfo select { border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; padding: 5px 8px; }
     .dcG { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .dcG > .row { margin: 0; }
-    .dcG .name button { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; word-break: keep-all; overflow-wrap: anywhere; cursor: pointer; }
     .dcG .row.on { background: var(--blue-soft); }
-    .dcG .qty { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 4px; white-space: nowrap; }
-    .dcG .st { border: 0; background: none; width: 32px; height: 28px; margin: -4px -8px 0 0; padding: 0; font-size: 18px; line-height: 1; color: #aeb4bd; cursor: pointer; }
-    .dcG .st[aria-pressed="true"] { color: var(--ink); }
-    .dcG a { color: var(--blue); font-weight: 600; text-decoration: none; margin-right: 8px; }
   }
-  @media (min-width: 1280px) { .dcWrap:not(.has) .dcG { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 1680px) { .dcWrap:not(.has) .dcG { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dcWrap.has .dcG { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* 12/29 해성: 종류별로 다르게 열기 (독스 = 바로 원본 / 사진·파일 = 큰 미리보기 / 글 = 본문) */
+  .dcR { position: relative; }
+  .dcR .go { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; text-decoration: none; word-break: keep-all; overflow-wrap: anywhere; cursor: pointer; }
+  .dcR .go::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+  .dcR .st, .dcR .nf, .dcR .dcMemo, .dcR .dcAct { position: relative; z-index: 1; }
+  .dcR .st { border: 0; background: none; width: 36px; height: 32px; margin: -4px -8px 0 0; padding: 0; font-size: 18px; line-height: 1; color: #aeb4bd; cursor: pointer; }
+  .dcR .st[aria-pressed="true"] { color: var(--ink); }
+  .dcR .qty { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 4px; min-width: 0; flex: none; }
+  .dcK { display: inline-block; border-radius: 6px; padding: 1px 6px; font-size: 11px; font-weight: 700; background: var(--bg); color: var(--sub); }
+  .dcK.doc { background: var(--blue-soft); color: var(--blue); }
+  .dcPin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+  .dcPin b { font-size: 13px; }
+  .dcPin a { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; color: var(--ink); text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dcPin a:hover { background: var(--blue-soft); }
+  .dcImg { position: relative; display: grid; place-items: center; width: 100%; min-height: 200px; margin-top: 10px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: #fafafa; overflow: hidden; color: var(--sub); font-size: 13px; }
+  .dcImg img { display: block; max-width: 100%; }
+  .dcImg.on { cursor: zoom-in; }
+  .dcImg i { position: absolute; right: 10px; bottom: 10px; font-style: normal; font-size: 12px; background: rgba(0,0,0,.65); color: #fff; border-radius: 8px; padding: 5px 10px; }
+  .dcStrip { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; flex: none; }
+  .dcStrip button { flex: none; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 9px 12px; font-size: 13px; color: var(--ink); }
+  .dcStrip button.on { border-color: #8eb6f7; background: var(--blue-soft); color: var(--blue); font-weight: 700; }
+  .dcTxt { font-size: 16px; line-height: 1.75; }
+  .dcDetail h3 { margin-bottom: 2px; }
+  .dcDetail .lvbtns { flex: none; }
+  #vDoc { position: fixed; inset: 0; z-index: 86; background: #1b1d21; display: flex; flex-direction: column; }
+  #vDoc.hide { display: none; }
+  #vDoc .bar { display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; color: #fff; }
+  #vDoc .bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+  #vDoc .bar button { border: 0; border-radius: 9px; background: rgba(255,255,255,.16); color: #fff; min-width: 42px; height: 40px; padding: 0 12px; font-size: 15px; }
+  #vDoc .bar button:disabled { opacity: .35; }
+  #vDoc .bd { flex: 1; min-height: 0; overflow: auto; display: flex; overscroll-behavior: contain; }
+  #vDoc .bd img { margin: auto; flex: none; background: #fff; }
+  @media (max-width: 899px) {
+    .dcG { display: grid; gap: 8px; } .dcG > .row { margin: 0; }
+    .dcImg img { width: 100%; }
+    #dcList { padding-bottom: 60px; } /* 맨 위로 버튼이 마지막 줄을 가리지 않게 */
+    .dcR .qty { flex-direction: row-reverse; align-items: center; align-self: flex-start; gap: 10px; }
+    .dcTree .mSel { flex: 1 1 40% !important; width: auto; }
+    .dcR .nf { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 10px; font-size: 12px; color: var(--ink); }
+    .dcR .dcAct { display: flex; gap: 8px; margin-top: 10px; }
+    .dcPin { flex-wrap: nowrap; overflow-x: auto; margin: 0 0 10px; } .dcPin b { display: none; } .dcPin a { flex: none; max-width: 70vw; }
+  }
+  @media (min-width: 900px) { .dcDetail.fill .dcImg img { max-height: 100%; position: absolute; inset: 0; margin: auto; } }
   /* 12/24 해성: 관리 화면 규칙 = 같은 줄 카드는 같은 폭·같은 높이, 버튼은 카드 맨 아래 */
   .adSec.hide { display: none; }
   .adF2 .btn { width: 100%; }
@@ -1310,7 +1349,7 @@ table.jnT th.who { background: #fafbfc; }
     <div id="tDocs" class="tab hide">
       <div class="top"><h2>자료</h2><div class="searchRow" style="margin-top:10px"><input class="search" id="dcQ" placeholder="자료명·분류·위치·설명" type="search"><button class="scanBtn hide" id="dcNewP">+ 자료 등록<i class="lk" data-lk="관리자"></i></button></div>
         <div class="catRow" id="dcCats"></div></div>
-      <div class="pad"><div class="dcWrap" id="dcWrap">
+      <div class="pad"><div class="dcPin hide" id="dcPins"></div><div class="dcWrap" id="dcWrap">
         <div class="card dcTree" id="dcTree"></div>
         <div id="dcList"><div class="loadIl"><img src="assets/illust/loading.png" alt="" width="40" height="40"><span class="muted">불러오는 중…</span></div></div>
         <div class="card dcDetail" id="dcDetail"></div>
@@ -1515,6 +1554,10 @@ table.jnT th.who { background: #fafbfc; }
     <div class="fsKey"><span style="--c:#b10202">휴가</span><span style="--c:#f2b800">파견</span><span style="--c:#1e9e4a">출근 변경</span><span style="--c:#2f6fe4">주말 근무</span><span style="--c:#8a63e8">예정 업무</span></div>
     <span class="fsAt" id="fsAt"></span><button class="mini" id="fsMax">화면 채우기</button><button class="mini" id="fsX">닫기</button></div>
   <div class="fsBody"><div class="fsGrid" id="fsGrid"></div><div class="fsSide" id="fsSide"></div><div class="fsNote" id="fsNote"><h3>비고<small id="fsNoteBy"></small></h3><div id="fsNoteTx" tabindex="0" role="region" aria-label="비고 내용"></div></div></div>
+</div>
+<div id="vDoc" class="hide" role="dialog" aria-modal="true" aria-label="자료 크게 보기">
+  <div class="bar"><b id="vdT"></b><button id="vdP" aria-label="이전 파일">‹</button><button id="vdN" aria-label="다음 파일">›</button><button id="vdO" aria-label="작게">－</button><button id="vdI" aria-label="크게">＋</button><button id="vdX">닫기</button></div>
+  <div class="bd" id="vdB"></div>
 </div>
 <div id="vPhoto" class="hide" role="dialog" aria-modal="true" aria-label="자재 사진"><img alt="자재 사진"><button id="bPhotoClose">닫기</button></div>
 
@@ -1732,7 +1775,7 @@ table.jnT th.who { background: #fafbfc; }
     return p;
   }
   /** 12/23 버튼 딜레이: 저장·등록 버튼은 서버 답(약 2초)을 받을 때까지 도는 표시를 하고, 그동안 다시 눌리지 않게 함. 뒤에서 받는 조회는 제외 */
-  var tapBtn = null, BG_CALL = /^api(Resume|Links|MyMenus|Logout|Leave(Home|Calendar|Admin|Preview|Person)|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|InvSave|MinBulk|JournalDay|CheckDay|CheckMonth|CheckSyncNow|DocsList|ListUsers|DemoCount|ClassInit|ClassReview|ClassFails)$/;
+  var tapBtn = null, BG_CALL = /^api(Resume|Links|MyMenus|Logout|Leave(Home|Calendar|Admin|Preview|Person)|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|InvSave|MinBulk|JournalDay|CheckDay|CheckMonth|CheckSyncNow|DocsList|DocFiles|DocImg|DocFind|ListUsers|DemoCount|ClassInit|ClassReview|ClassFails)$/;
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('button') : null;
     if (b && b.classList.contains('ing')) { e.preventDefault(); e.stopPropagation(); return; }
@@ -1740,7 +1783,7 @@ table.jnT th.who { background: #fafbfc; }
   }, true);
   document.addEventListener('touchstart', function () {}, { passive: true }); // 아이폰에서도 누르는 순간 색이 바뀌게
   /** 여러 명이 동시에 열면 구글이 일부 요청을 거절함(동시 실행 30건). 조회와 로그인만 시간을 벌려 3번까지 다시 보냄. 저장은 중복될 수 있어 다시 보내지 않음 */
-  var RE_CALL = /^api(Login|Resume|Links|MyMenus|LeaveHome|LeaveCalendar|LeaveAdmin|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|JournalDay|CheckDay|DocsList|ClassInit)$/;
+  var RE_CALL = /^api(Login|Resume|Links|MyMenus|LeaveHome|LeaveCalendar|LeaveAdmin|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|JournalDay|CheckDay|DocsList|DocFiles|DocImg|ClassInit)$/;
   function callRaw(fn) {
     var a = arguments, n = 0;
     function run() {
@@ -2083,7 +2126,7 @@ table.jnT th.who { background: #fafbfc; }
   /** 열려 있는 창 목록(위에 있는 것부터): [열렸는지, 닫기] */
   var LAYERS = [
     ['vVid', vidClose],
-    ['vPhoto', function () { $('vPhoto').classList.add('hide'); }], ['vBell', function () { $('vBell').close(); }],
+    ['vDoc', function () { vdClose(); }], ['vPhoto', function () { $('vPhoto').classList.add('hide'); }], ['vBell', function () { $('vBell').close(); }],
     ['vScan', scanClose], ['vLabels', function () { $('vLabels').classList.add('hide'); }], ['jnPanelEl', jnClose],
     ['vItem', function () { $('vItem').classList.add('hide'); }], ['vCase', csHide], ['vChg', chgClose],
     ['vPick', function () { $('vPick').classList.add('hide'); }], ['vGuide', function () { $('vGuide').classList.add('hide'); }], ['vInst', function () { $('vInst').classList.add('hide'); }], ['vMe', meClose],
@@ -4480,9 +4523,9 @@ table.jnT th.who { background: #fafbfc; }
       ph ? '<b>일일 업무</b>: 내 업무를 확인하고 추가·수정합니다. 작성은 PC가 편합니다.' : '<b>일일 업무</b>: 표에서 내 이름의 시간 칸을 눌러 작성합니다.',
       '<b>시설 점검</b>: 구역을 고르고 O·X를 누른 뒤 저장합니다. X를 누르면 특이사항을 적습니다.'].concat(mtMe ? [] : ['<b>업무분류</b>: 작업 내용을 입력하면 대분류·중분류를 찾아 줍니다.'])]);
     if (on('tDocs')) P.push(['tDocs', '자료', [
-      '도면·매뉴얼을 <b>자료명·분류·위치</b>로 검색합니다.',
-      '자료를 누르면 설명이 나오고 <b>「열기」</b>로 파일을 엽니다. 업무용 지메일로 로그인되어 있어야 합니다.',
-      '자주 보는 자료는 <b>별표</b>를 눌러 즐겨찾기에 모읍니다.']]);
+      '<b>독스</b>는 누르면 바로 원본이 열립니다. 업무용 지메일로 로그인되어 있어야 합니다.',
+      '<b>사진·파일</b>은 앱 안에서 보고, 그림을 누르면 전체 화면이 됩니다. <b>글</b>은 바로 읽습니다.',
+      '자주 쓰는 독스는 <b>별표</b>를 누르면 맨 위에 고정됩니다.']]);
     if (on('tStock')) P.push(['tStock', '자재', viewer ? ['품목명·규격·분류로 자재를 검색합니다.', '네임택 QR을 찍으면 해당 품목이 바로 열립니다.'] : [
       '네임택 <b>QR</b>을 찍거나 품목명으로 검색해 자재를 엽니다.',
       '<b>출고·입고·반납</b>을 고르고 수량을 넣어 등록합니다. 쓰고 남은 것은 반납입니다.',
@@ -5670,7 +5713,7 @@ table.jnT th.who { background: #fafbfc; }
     };
   }
 
-  // ----- 자료 (PC 3단: 분류 / 목록 / 상세) -----
+  // ----- 자료 -----
   var dc = null, dcSel = { cat: '', sub: '' }, dcPick = '', dcShowOld = false, DC_FAV = 'fa_docfav';
   function dcFav() { try { return JSON.parse(localStorage.getItem(DC_FAV) || '{}'); } catch (e) { return {}; } }
   function dcFavSet(id) { var f = dcFav(); if (f[id]) delete f[id]; else f[id] = 1; try { localStorage.setItem(DC_FAV, JSON.stringify(f)); } catch (e) {} }
@@ -5682,91 +5725,123 @@ table.jnT th.who { background: #fafbfc; }
     return dcGet;
   }
   function loadDocs() {
+    dcUse = dcUses(); // 보는 중에 순서가 바뀌지 않게 자료를 열 때만 다시 셈
     if (dc) { renderDocs(); return; }
     docsGet().then(function () { renderDocs(); })
       .catch(function (e) { $('dcList').innerHTML = '<div class="card"><div class="muted" style="margin-bottom:10px">' + esc(offMsg(e) ? OFF_TXT : e.message) + '</div><a class="chip" href="' + esc(oldLink()) + '" target="_blank">기존 앱 열기</a></div>'; });
   }
-  $('dcQ').addEventListener('input', function () { if (dc) renderDocs(); });
+  $('dcQ').addEventListener('input', function () { if (dc) { renderDocs(); dcFind(); } });
+  // 12/29 해성: 즐겨찾기(북마크)를 대신하는 것이 목표. 독스는 한 번에 원본, 사진·파일은 앱 안에서, 글은 본문으로
+  var DC_KIND = { doc: '독스', file: '사진·파일', text: '글', web: '링크' }, dcKind = '', dcUse = {}, dcSort = 'use', dcShown = '', dcOpen = '', dcHit = { q: '', ids: {}, on: false }, dcHitT = 0;
+  var dcPc = window.matchMedia('(min-width: 900px)');
+  function dcKindOf(x) { return !/^https:\/\//.test(x.link || '') ? 'text' : /^https:\/\/docs\.google\.com\//.test(x.link) ? 'doc' : /^https:\/\/drive\.google\.com\//.test(x.link) ? 'file' : 'web'; }
+  function dcDirect(x) { var k = dcKindOf(x); return k === 'doc' || k === 'web'; }
+  function dcUses() { try { return JSON.parse(localStorage.getItem('fa_docuse') || '{}'); } catch (e) { return {}; } }
+  function dcUsed(id) { var u = dcUses(); u[id] = (u[id] || 0) + 1; try { localStorage.setItem('fa_docuse', JSON.stringify(u)); } catch (e) {} }
+  /** 파일 안의 내용 검색 (서버 DocView.gs, 없으면 조용히 건너뜀) */
+  function dcFind() {
+    var q = $('dcQ').value.trim().toLowerCase(); clearTimeout(dcHitT);
+    if (q.length < 2 || q === dcHit.q) return;
+    dcHitT = setTimeout(function () {
+      dcHit = { q: q, ids: {}, on: true }; renderDocs();
+      call('apiDocFind', token, q).then(function (r) { if (dcHit.q === q) r.ids.forEach(function (i) { dcHit.ids[i] = 1; }); }).catch(function () {})
+        .then(function () { if (dcHit.q === q) { dcHit.on = false; renderDocs(); } });
+    }, 700);
+  }
   function renderDocs() {
-    var fav = dcFav(), q = $('dcQ').value.trim().toLowerCase();
-    var cnt = {};
-    dc.list.forEach(function (x) { if (x.old && !dcShowOld) return; cnt[x.cat] = (cnt[x.cat] || 0) + 1; cnt[x.cat + '|' + x.sub] = (cnt[x.cat + '|' + x.sub] || 0) + 1; });
-    var favN = dc.list.filter(function (x) { return fav[x.id]; }).length;
-    var rows = dc.list.filter(function (x) {
-      if (x.old && !dcShowOld) return false;
+    var fav = dcFav(), q = $('dcQ').value.trim().toLowerCase(), pc = dcPc.matches, cnt = {}, kn = {};
+    var live = dc.list.filter(function (x) { return !x.old || dcShowOld; });
+    live.forEach(function (x) { cnt[x.cat] = (cnt[x.cat] || 0) + 1; cnt[x.cat + '|' + x.sub] = (cnt[x.cat + '|' + x.sub] || 0) + 1; });
+    var favN = live.filter(function (x) { return fav[x.id]; }).length, inFile = {};
+    var rows = live.filter(function (x) {
       if (dcSel.cat === '★') { if (!fav[x.id]) return false; }
       else if (dcSel.cat && (x.cat !== dcSel.cat || (dcSel.sub && x.sub !== dcSel.sub))) return false;
       var hay = (x.name + ' ' + x.cat + ' ' + x.sub + ' ' + x.loc + ' ' + x.memo).toLowerCase();
-      return !q || q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+      var hit = !q || q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+      if (!hit && dcHit.q === q && dcHit.ids[x.id]) hit = inFile[x.id] = true;
+      if (hit) kn[dcKindOf(x)] = (kn[dcKindOf(x)] || 0) + 1;
+      return hit;
     });
-    if (dcPc.matches) { $('dcTree').innerHTML = ''; dcCards(rows, fav, cnt, favN); if (dcShown !== dcPick) dcDetail(); return; } // 검색·정렬 때는 보던 상세·적던 양식을 그대로 둠
-    var t = '<div class="dcT' + (!dcSel.cat ? ' on' : '') + '" data-c="" data-s="">전체 <span>' + dc.list.filter(function (x) { return !x.old || dcShowOld; }).length + '</span></div>' +
-      '<div class="dcT' + (dcSel.cat === '★' ? ' on' : '') + '" data-c="★" data-s="">★ 즐겨찾기 <span>' + favN + '</span></div>';
-    dc.cats.forEach(function (c) {
-      t += '<div class="dcT' + (dcSel.cat === c && !dcSel.sub ? ' on' : '') + '" data-c="' + esc(c) + '" data-s="">' + esc(c) + ' <span>' + (cnt[c] || 0) + '</span></div>';
-      if (dcSel.cat === c) dc.subs.forEach(function (s) { if (cnt[c + '|' + s]) t += '<div class="dcT sub' + (dcSel.sub === s ? ' on' : '') + '" data-c="' + esc(c) + '" data-s="' + esc(s) + '">' + esc(s) + ' <span>' + cnt[c + '|' + s] + '</span></div>'; });
-    });
-    t += '<label class="chk" style="margin-top:10px"><input type="checkbox" id="dcOld"' + (dcShowOld ? ' checked' : '') + '>구자료 포함</label>';
-    if (dc.canEdit) t += '<button class="btn gray" id="dcNew" style="margin-top:8px">+ 자료 등록' + lk('관리자') + '</button>';
-    // 휴대폰: 분류를 드롭다운으로 (PC는 목록 그대로)
-    var opts = [['', '', '전체 분류'], ['★', '', '★ 즐겨찾기 (' + favN + ')']];
-    dc.cats.forEach(function (c) {
-      opts.push([c, '', c + ' (' + (cnt[c] || 0) + ')']);
-      dc.subs.forEach(function (s) { if (cnt[c + '|' + s]) opts.push([c, s, c + ' · ' + s + ' (' + cnt[c + '|' + s] + ')']); });
-    });
-    $('dcTree').innerHTML = '<select class="in mSel" id="dcSelM" aria-label="자료 분류">' + opts.map(function (o, i) {
-      return '<option value="' + i + '"' + (dcSel.cat === o[0] && (dcSel.sub || '') === o[1] ? ' selected' : '') + '>' + esc(o[2]) + '</option>';
-    }).join('') + '</select>' + t;
-    $('dcSelM').onchange = function () { var o = opts[this.value]; dcSel = { cat: o[0], sub: o[1] }; renderDocs(); };
-    $('dcTree').querySelectorAll('.dcT').forEach(function (el) { el.onclick = function () { dcSel = { cat: el.dataset.c, sub: el.dataset.s }; renderDocs(); }; });
-    $('dcOld').onchange = function () { dcShowOld = $('dcOld').checked; renderDocs(); };
-    if ($('dcNew')) $('dcNew').onclick = function () { dcForm(null); };
-    $('dcList').innerHTML = rows.map(function (x) {
-      return '<div class="row tap dcR' + (x.id === dcPick ? ' on' : '') + '" data-id="' + esc(x.id) + '"><div><div class="name">' + (fav[x.id] ? '★ ' : '') + esc(x.name) + (x.old ? ' <span class="badge wait">구자료</span>' : '') + '</div>' +
-        '<div class="small">' + esc([x.cat, x.sub].filter(Boolean).join(' · ')) + '</div></div><div class="qty small">' + esc(x.ver) + (x.loc ? '<div>' + esc(x.loc) + '</div>' : '') + '</div></div>';
-    }).join('') || '<div class="card muted">검색 결과 없음</div>';
-    $('dcList').querySelectorAll('.dcR').forEach(function (el) { el.onclick = function () { dcPick = el.dataset.id; renderDocs(); dcDetail(); }; });
-  }
-  /** PC 목록: 자재 「검색」과 같은 틀. 처음에는 분류 순서 → 자료명 순 */
-  var dcPc = window.matchMedia('(min-width: 900px)'), dcSort = 'cat', dcShown = '';
-  dcPc.addEventListener('change', function () { dcCloseDetail(); if (dc) renderDocs(); });
-  function dcCards(rows, fav, cnt, favN) {
-    var all = dc.list.filter(function (x) { return !x.old || dcShowOld; }).length;
-    var chip = function (c, s, t, n) { return '<button data-c="' + esc(c) + '" data-s="' + esc(s) + '"' + ((dcSel.cat || '') === c && (dcSel.sub || '') === s ? ' class="on"' : '') + '>' + esc(t) + '<span>' + n + '</span></button>'; };
-    var subsOf = function (c) { return dc.subs.filter(function (s) { return cnt[c + '|' + s]; }); };
-    $('dcCats').innerHTML = chip('', '', '전체', all) + chip('★', '', '★ 즐겨찾기', favN) + dc.cats.map(function (c) {
-      var sub = dcSel.cat === c ? subsOf(c) : [];
-      return chip(c, '', c, cnt[c] || 0) + (sub.length > 1 || dcSel.sub ? sub.map(function (s) { return chip(c, s, c + ' · ' + s, cnt[c + '|' + s]); }).join('') : '');
-    }).join('');
-    $('dcCats').querySelectorAll('button').forEach(function (b) { b.onclick = function () { dcSel = { cat: b.dataset.c, sub: b.dataset.s }; renderDocs(); }; });
-    $('dcNewP').classList.toggle('hide', !dc.canEdit); $('dcNewP').onclick = function () { dcForm(null); };
+    var allN = rows.length;
+    if (dcKind) rows = rows.filter(function (x) { return dcKindOf(x) === dcKind; });
     var cmp = function (a, b, k) { return String(a[k] || '').localeCompare(String(b[k] || ''), 'ko', { numeric: true }); };
-    rows = rows.slice().sort(function (a, b) {
-      return (dcSort === 'at' ? cmp(b, a, 'at') : dcSort === 'cat' ? dc.cats.indexOf(a.cat) - dc.cats.indexOf(b.cat) : 0) || cmp(a, b, 'name');
+    var byCat = function (a, b) { return dc.cats.indexOf(a.cat) - dc.cats.indexOf(b.cat); };
+    rows.sort(function (a, b) {
+      return (inFile[a.id] ? 1 : 0) - (inFile[b.id] ? 1 : 0) || (dcSort === 'use' ? (dcUse[b.id] || 0) - (dcUse[a.id] || 0) || byCat(a, b) : dcSort === 'at' ? cmp(b, a, 'at') : dcSort === 'cat' ? byCat(a, b) : 0) || cmp(a, b, 'name');
     });
+    // 맨 위 고정: 별표한 독스·링크
+    var pins = live.filter(function (x) { return fav[x.id] && dcDirect(x); }).sort(function (a, b) { return (dcUse[b.id] || 0) - (dcUse[a.id] || 0) || cmp(a, b, 'name'); });
+    $('dcPins').classList.toggle('hide', !pins.length);
+    $('dcPins').innerHTML = '<b>고정한 독스</b>' + pins.map(function (x) { return '<a href="' + esc(x.link) + '" target="_blank" rel="noopener" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>'; }).join('');
+    $('dcPins').querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { dcUsed(a.dataset.id); }); });
+    var kinds = [['', '전체', allN]].concat(Object.keys(DC_KIND).filter(function (k) { return kn[k] || dcKind === k; }).map(function (k) { return [k, DC_KIND[k], kn[k] || 0]; }));
+    var sorts = [['use', '자주 본 순'], ['cat', '분류순'], ['name', '이름순'], ['at', '최근 등록순']];
+    var sortSel = '<select id="dcSortP" aria-label="정렬">' + sorts.map(function (o) { return '<option value="' + o[0] + '"' + (dcSort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
+    var finding = dcHit.on && dcHit.q === q ? ' · 파일 내용에서 찾는 중…' : '';
+    if (pc) {
+      $('dcTree').innerHTML = '';
+      var chip = function (c, s, t, n) { return '<button data-c="' + esc(c) + '" data-s="' + esc(s) + '"' + ((dcSel.cat || '') === c && (dcSel.sub || '') === s ? ' class="on"' : '') + '>' + esc(t) + '<span>' + n + '</span></button>'; };
+      $('dcCats').innerHTML = chip('', '', '전체', live.length) + chip('★', '', '★ 즐겨찾기', favN) + dc.cats.map(function (c) {
+        var sub = dcSel.cat === c ? dc.subs.filter(function (s) { return cnt[c + '|' + s]; }) : [];
+        return chip(c, '', c, cnt[c] || 0) + (sub.length > 1 || dcSel.sub ? sub.map(function (s) { return chip(c, s, c + ' · ' + s, cnt[c + '|' + s]); }).join('') : '');
+      }).join('');
+      $('dcCats').querySelectorAll('button').forEach(function (b) { b.onclick = function () { dcSel = { cat: b.dataset.c, sub: b.dataset.s }; renderDocs(); }; });
+      $('dcNewP').classList.toggle('hide', !dc.canEdit); $('dcNewP').onclick = function () { dcForm(null); };
+    } else {
+      // 휴대폰: 분류·종류·정렬은 드롭다운
+      var opts = [['', '', '전체 분류'], ['★', '', '★ 즐겨찾기 (' + favN + ')']];
+      dc.cats.forEach(function (c) {
+        opts.push([c, '', c + ' (' + (cnt[c] || 0) + ')']);
+        dc.subs.forEach(function (s) { if (cnt[c + '|' + s]) opts.push([c, s, c + ' · ' + s + ' (' + cnt[c + '|' + s] + ')']); });
+      });
+      $('dcTree').innerHTML = '<select class="in mSel" id="dcSelM" aria-label="자료 분류">' + opts.map(function (o, i) {
+        return '<option value="' + i + '"' + (dcSel.cat === o[0] && (dcSel.sub || '') === o[1] ? ' selected' : '') + '>' + esc(o[2]) + '</option>';
+      }).join('') + '</select><select class="in mSel" id="dcKindS" aria-label="자료 종류">' + kinds.map(function (k) {
+        return '<option value="' + k[0] + '"' + (dcKind === k[0] ? ' selected' : '') + '>' + (k[0] ? k[1] : '모든 종류') + ' (' + k[2] + ')</option>';
+      }).join('') + '</select><label class="chk"><input type="checkbox" id="dcOld"' + (dcShowOld ? ' checked' : '') + '>구자료 포함</label>' +
+        (dc.canEdit ? '<button class="btn gray" id="dcNew">+ 자료 등록' + lk('관리자') + '</button>' : '');
+      $('dcSelM').onchange = function () { var o = opts[this.value]; dcSel = { cat: o[0], sub: o[1] }; renderDocs(); };
+      $('dcKindS').onchange = function () { dcKind = this.value; renderDocs(); };
+      $('dcOld').onchange = function () { dcShowOld = this.checked; renderDocs(); };
+      if ($('dcNew')) $('dcNew').onclick = function () { dcForm(null); };
+    }
     var manySub = dc.list.some(function (x) { return x.sub !== dc.list[0].sub; }); // 구분이 모두 같으면(예: 공통) 표시하지 않음
-    $('dcList').innerHTML = '<div class="small dcInfo"><span>' + esc(dcSel.cat ? (dcSel.cat === '★' ? '즐겨찾기' : dcSel.cat) + ' · ' : '') + '전체 ' + all + '개 중 ' + rows.length + '개</span>' +
-      '<label class="chk"><input type="checkbox" id="dcOldP"' + (dcShowOld ? ' checked' : '') + '>구자료 포함</label>' +
-      '<select id="dcSortP" aria-label="정렬">' + [['cat', '분류순'], ['name', '이름순'], ['at', '최근 등록순']].map(function (o) { return '<option value="' + o[0] + '"' + (dcSort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+    $('dcList').innerHTML = (pc ? '<div class="catRow" id="dcKinds" style="margin:0 0 8px">' + kinds.map(function (k) { return '<button data-k="' + k[0] + '"' + (dcKind === k[0] ? ' class="on"' : '') + '>' + k[1] + '<span>' + k[2] + '</span></button>'; }).join('') + '</div>' +
+      '<div class="small dcInfo"><span>' + rows.length + '개' + finding + '</span><label class="chk"><input type="checkbox" id="dcOldP"' + (dcShowOld ? ' checked' : '') + '>구자료 포함</label>' + sortSel + '</div>'
+      : finding ? '<div class="small" style="margin:0 0 8px">' + finding.slice(3) + '</div>' : '') +
       (rows.length ? '<div class="dcG">' + rows.map(function (x) {
+        var k = dcKindOf(x), go = dcDirect(x), open = !pc && dcOpen === x.id && k === 'text';
         var tags = [x.cat, manySub ? x.sub : '', x.loc, x.ver ? '버전 ' + x.ver : ''].filter(Boolean);
-        return '<div class="row tap dcR' + (x.id === dcPick ? ' on' : '') + '" data-id="' + esc(x.id) + '"><div><div class="name"><button>' + esc(x.name) + '</button>' + (x.old ? ' <span class="badge wait">구자료</span>' : '') + '</div>' +
-          '<div class="meta">' + tags.map(function (v) { return '<span>' + esc(v) + '</span>'; }).join('') + '</div></div>' +
-          '<div class="qty"><button class="st" data-fv="' + esc(x.id) + '" aria-label="즐겨찾기" aria-pressed="' + !!fav[x.id] + '">' + (fav[x.id] ? '★' : '☆') + '</button>' +
-          '<div class="small">' + (x.link ? '<a href="' + esc(x.link) + '" target="_blank" rel="noopener">열기</a>' : '') + esc(String(x.at || '').slice(0, 10)) + '</div></div></div>';
-      }).join('') + '</div>' : '<div class="card muted">검색 결과 없음</div>');
-    $('dcOldP').onchange = function () { dcShowOld = this.checked; renderDocs(); };
-    $('dcSortP').onchange = function () { dcSort = this.value; renderDocs(); };
+        return '<div class="row tap dcR' + (pc && x.id === dcPick ? ' on' : '') + '" data-id="' + esc(x.id) + '"><div style="min-width:0;flex:1"><div class="name">' +
+          (go ? '<a class="go" href="' + esc(x.link) + '" target="_blank" rel="noopener">' + esc(x.name) + ' ↗</a>' : '<button class="go"' + (!pc && k === 'text' ? ' aria-expanded="' + open + '"' : '') + '>' + esc(x.name) + '</button>') + (x.old ? ' <span class="badge wait">구자료</span>' : '') + '</div>' +
+          '<div class="small"><span class="dcK ' + k + '">' + DC_KIND[k] + '</span> ' + esc(tags.join(' · ')) + (inFile[x.id] ? ' · <b>파일 내용에 있음</b>' : '') + '</div>' +
+          (open ? '<div class="dcMemo dcTxt">' + (x.memo ? dcMemoHtml(x.memo) : '내용 없음') + '</div>' + (dc.canEdit ? '<div class="dcAct"><button class="mini" data-ed="1">수정' + lk('관리자') + '</button></div>' : '') : '') + '</div>' +
+          '<div class="qty"><button class="st" aria-label="즐겨찾기" aria-pressed="' + !!fav[x.id] + '">' + (fav[x.id] ? '★' : '☆') + '</button>' + (!pc && go ? '<button class="nf">설명</button>' : '') + '</div></div>';
+      }).join('') + '</div>' : '<div class="card muted">검색 결과 없음' + (finding ? ' (파일 내용은 찾는 중)' : '') + '</div>');
+    if (pc) {
+      $('dcKinds').querySelectorAll('button').forEach(function (b) { b.onclick = function () { dcKind = b.dataset.k; renderDocs(); }; });
+      $('dcOldP').onchange = function () { dcShowOld = this.checked; renderDocs(); };
+      $('dcSortP').onchange = function () { dcSort = this.value; renderDocs(); };
+    }
     $('dcList').querySelectorAll('.dcR').forEach(function (el) {
-      el.onclick = function (e) {
-        if (e.target.closest('a')) return;
-        var f = e.target.dataset.fv;
-        if (f) { dcFavSet(f); if (f === dcPick && $('dcFavB')) dcShown = null; }
-        else { dcPick = el.dataset.id; dcShown = null; }
-        renderDocs();
-      };
+      var id = el.dataset.id, x = dc.list.filter(function (y) { return y.id === id; })[0], go = el.querySelector('.go'), nf = el.querySelector('.nf'), ed = el.querySelector('[data-ed]');
+      var show = function () { dcPick = id; dcShown = null; renderDocs(); if (!pc) dcDetail(); };
+      el.querySelector('.st').onclick = function () { dcFavSet(id); if (id === dcPick && $('dcFavB')) $('dcFavB').textContent = dcFav()[id] ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기'; renderDocs(); };
+      if (nf) nf.onclick = show;
+      if (ed) ed.onclick = function () { dcForm(x); };
+      go.addEventListener('click', function () {
+        dcUsed(id);
+        if (dcDirect(x)) { if (pc) setTimeout(show, 0); } // 원본은 링크가 새 탭으로 엶. 오른쪽에는 설명을 보여 줌
+        else if (!pc && dcKindOf(x) === 'text') { dcOpen = dcOpen === id ? '' : id; renderDocs(); }
+        else show();
+      });
     });
+    if (pc) {
+      if (!dcPick && dcShown !== 'form' && !q && rows.length) { dcPick = (rows.filter(function (x) { return !dcDirect(x); })[0] || rows[0]).id; $('dcList').querySelector('[data-id="' + dcPick + '"]').classList.add('on'); }
+      if (dcShown !== dcPick && dcShown !== 'form') dcDetail(); // 검색·정렬 때는 보던 상세·적던 양식을 그대로 둠
+    }
   }
+  dcPc.addEventListener('change', function () { dcCloseDetail(); if (dc) renderDocs(); });
   function dcPreview(link) {
     var m = String(link).match(/drive\.google\.com\/file\/d\/([\w-]+)/) || String(link).match(/[?&]id=([\w-]+)/);
     if (m) return 'https://drive.google.com/file/d/' + m[1] + '/preview';
@@ -5781,36 +5856,111 @@ table.jnT th.who { background: #fafbfc; }
       return '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u) + '</a>' + esc(p.slice(u.length));
     }).join('');
   }
+  /** 그림: 서버가 공용 계정으로 만들어 보내므로 직원의 드라이브 공유·로그인과 관계없이 보임. 같은 그림은 다시 받지 않음 */
+  var dcFl = {}, dcIm = {}, dcCur = null;
+  function dcFiles(id) { return dcFl[id] || (dcFl[id] = call('apiDocFiles', token, id).then(function (r) { return r.files; }).catch(function (e) { delete dcFl[id]; throw e; })); }
+  function dcImage(id, f, big) { var k = f.id + (big ? '+' : ''); return dcIm[k] || (dcIm[k] = call('apiDocImg', token, id, f.id, !!big).then(function (r) { return r.src; }).catch(function (e) { delete dcIm[k]; throw e; })); }
+  function dcShowFile(i) {
+    var c = dcCur, f = c.files[i], box = $('dcImgB'); c.i = i;
+    if (!box) return;
+    $('dcStripB').querySelectorAll('button').forEach(function (b, n) { b.classList.toggle('on', n === i); });
+    $('dcAllB').classList.toggle('hide', /^image\//.test(f.type)); $('dcAllB').textContent = '모든 쪽 보기';
+    box.className = 'dcImg'; box.disabled = true; box.textContent = '미리보기 만드는 중…';
+    dcImage(c.id, f).then(function (src) {
+      if (dcCur !== c || c.i !== i) return;
+      box.innerHTML = '<img alt="' + esc(f.name) + '"><i>누르면 전체 화면</i>'; box.querySelector('img').src = src; box.className = 'dcImg on'; box.disabled = false;
+    }).catch(function (e) { if (dcCur === c && c.i === i) box.textContent = '미리보기를 만들 수 없습니다. 「드라이브에서 열기」로 확인하세요.'; });
+  }
+  function dcFrame(url) { var fr = document.createElement('iframe'); fr.className = 'dcPv'; fr.src = url; return fr; }
+  function dcLoad(x) {
+    var c = dcCur = { id: x.id, name: x.name, files: [], i: 0 };
+    dcFiles(x.id).then(function (fs) {
+      if (dcCur !== c || !$('dcImgB')) return;
+      c.files = fs;
+      if (!fs.length) { $('dcImgB').textContent = '폴더에 파일이 없습니다.'; return; }
+      $('dcStripB').innerHTML = fs.length > 1 ? fs.map(function (f) { return '<button>' + esc(f.name) + '</button>'; }).join('') : '';
+      $('dcStripB').querySelectorAll('button').forEach(function (b, n) { b.onclick = function () { if (!$('dcImgB')) return; var fr = $('dcDetail').querySelector('iframe'); if (fr) { fr.remove(); $('dcImgB').classList.remove('hide'); } dcShowFile(n); }; });
+      dcShowFile(0);
+    }).catch(function (e) {
+      if (dcCur !== c || !$('dcImgB')) return;
+      var pv = dcPreview(x.link); // 서버에 DocView.gs가 없거나 실패: 예전처럼 드라이브 화면을 끼워 넣음
+      if (pv) $('dcImgB').replaceWith(dcFrame(pv)); else $('dcImgB').textContent = (offMsg(e) ? '서버 업데이트(v0.9.30) 후 미리보기 가능. ' : '') + '「드라이브에서 열기」로 확인하세요.';
+    });
+  }
   function dcDetail() {
     var x = dc.list.filter(function (y) { return y.id === dcPick; })[0], box = $('dcDetail');
-    dcShown = dcPick;
+    dcShown = dcPick; dcCur = null;
     $('dcWrap').classList.toggle('has', !!x);
     if (!x) { box.innerHTML = ''; box.classList.remove('open'); $('dcDim').classList.add('hide'); return; }
-    var fav = dcFav(), same = dc.list.filter(function (y) { return y.name === x.name && y.id !== x.id; });
-    var pv = x.link ? dcPreview(x.link) : '';
+    var k = dcKindOf(x), fav = dcFav(), same = dc.list.filter(function (y) { return y.name === x.name && y.id !== x.id; });
+    box.classList.toggle('fill', k === 'file');
     box.innerHTML = '<div class="lvReqHead dcHead"><b>자료 상세</b><button class="mini" id="dcClose">닫기</button></div>' +
-      '<h3>' + esc(x.name) + '</h3><div class="small">' + esc([x.cat, x.sub, x.ver].filter(Boolean).join(' · ')) + '</div>' +
+      '<h3>' + esc(x.name) + '</h3><div class="small"><span class="dcK ' + k + '">' + DC_KIND[k] + '</span> ' + esc([x.cat, x.sub, x.ver, String(x.at || '').slice(0, 10)].filter(Boolean).join(' · ')) + '</div>' +
       (x.loc ? '<div class="lvnote info" style="margin-top:8px">보관 위치: <b>' + esc(x.loc) + '</b></div>' : '') +
-      (x.memo ? '<div class="dcMemo">' + dcMemoHtml(x.memo) + '</div>' : '') +
-      (pv ? '<iframe class="dcPv" src="' + esc(pv) + '" loading="lazy"></iframe>' : '') +
-      '<div class="lvbtns" style="margin-top:10px">' + (x.link ? '<a class="btn" style="text-decoration:none;text-align:center;color:var(--ink)" href="' + esc(x.link) + '" target="_blank" rel="noopener">열기</a>' : '') +
+      (x.memo ? '<div class="dcMemo' + (k === 'file' ? '' : ' dcTxt') + '"' + (k === 'file' ? ' style="max-height:110px;overflow-y:auto;flex:none"' : '') + '>' + dcMemoHtml(x.memo) + '</div>' : k === 'text' ? '<div class="muted" style="margin-top:8px">내용 없음</div>' : '') +
+      (k === 'file' ? '<button class="dcImg" id="dcImgB" disabled>미리보기 만드는 중…</button><div class="dcStrip" id="dcStripB"></div>' : '') +
+      '<div class="lvbtns" style="margin-top:10px">' + (k !== 'text' ? '<a class="btn" id="dcGo" style="text-decoration:none;text-align:center;color:var(--ink)" href="' + esc(x.link) + '" target="_blank" rel="noopener">' + (k === 'file' ? '드라이브에서 열기' : '원본 열기') + '</a>' : '') +
+      (k === 'file' ? '<button class="btn gray hide" id="dcAllB">모든 쪽 보기</button>' : '') +
       '<button class="btn gray" id="dcFavB">' + (fav[x.id] ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기') + '</button>' + (dc.canEdit ? '<button class="btn gray" id="dcEdit">수정' + lk('관리자') + '</button>' : '') + '</div>' +
       (same.length ? '<div class="schead">다른 버전</div>' + same.map(function (s) { return '<div class="lvday tap" data-ov="' + esc(s.id) + '" style="cursor:pointer"><span>' + esc(s.ver || '-') + (s.old ? ' (구자료)' : '') + '</span><span class="small">' + esc(s.at.slice(0, 10)) + '</span></div>'; }).join('') : '');
-    if (window.innerWidth < 900) { box.classList.add('open'); $('dcDim').classList.remove('hide'); }
+    if (!dcPc.matches) { box.classList.add('open'); $('dcDim').classList.remove('hide'); }
     $('dcClose').onclick = dcCloseDetail;
     $('dcFavB').onclick = function () { dcFavSet(x.id); renderDocs(); dcDetail(); };
+    if ($('dcGo')) $('dcGo').addEventListener('click', function () { dcUsed(x.id); });
     if ($('dcEdit')) $('dcEdit').onclick = function () { dcForm(x); };
     box.querySelectorAll('[data-ov]').forEach(function (el) { el.onclick = function () { dcPick = el.dataset.ov; renderDocs(); dcDetail(); }; });
+    if (k !== 'file') return;
+    $('dcImgB').onclick = function () { if (dcCur) vdOpen(dcCur); };
+    // 그림은 첫 쪽만 나옴. 나머지 쪽은 드라이브 화면으로(공유·로그인 필요)
+    $('dcAllB').onclick = function () {
+      var fr = box.querySelector('iframe');
+      if (fr) { fr.remove(); $('dcImgB').classList.remove('hide'); this.textContent = '모든 쪽 보기'; return; }
+      $('dcImgB').classList.add('hide'); $('dcImgB').after(dcFrame('https://drive.google.com/file/d/' + dcCur.files[dcCur.i].id + '/preview')); this.textContent = '첫 쪽 그림으로';
+    };
+    dcLoad(x);
   }
+  /** 전체 화면: ＋－·두 번 누르기로 확대, 넘기기는 화살표나 옆으로 밀기 */
+  var vd = null, vdZ = 1, vdS = null;
+  function vdFit() {
+    var im = $('vdB').querySelector('img'), b = $('vdB'); if (!im || !im.naturalWidth) return;
+    var w = Math.min(b.clientWidth, b.clientHeight * im.naturalWidth / im.naturalHeight) * vdZ, cx = (b.scrollLeft + b.clientWidth / 2) / b.scrollWidth, cy = (b.scrollTop + b.clientHeight / 2) / b.scrollHeight;
+    im.style.width = w + 'px'; b.scrollLeft = cx * b.scrollWidth - b.clientWidth / 2; b.scrollTop = cy * b.scrollHeight - b.clientHeight / 2;
+    $('vdO').disabled = vdZ <= 1; $('vdI').disabled = vdZ >= 6;
+  }
+  function vdZoom(z) { vdZ = Math.max(1, Math.min(6, z)); vdFit(); }
+  function vdOpen(c) { vd = c; $('vDoc').classList.remove('hide'); vdDraw(); $('vdX').focus(); }
+  function vdClose() { $('vDoc').classList.add('hide'); $('vdB').innerHTML = ''; vd = null; }
+  function vdGo(n) { if (vd && vd.files[vd.i + n]) { dcShowFile(vd.i + n); vdDraw(); } }
+  function vdDraw() {
+    var c = vd, i = c.i, f = c.files[i], im = new Image();
+    var on = function () { return vd === c && c.i === i; };
+    vdZ = 1; $('vdT').textContent = c.name + (c.files.length > 1 ? ' (' + (i + 1) + '/' + c.files.length + ') ' + f.name : '');
+    $('vdP').classList.toggle('hide', c.files.length < 2); $('vdN').classList.toggle('hide', c.files.length < 2); $('vdP').disabled = !i; $('vdN').disabled = i >= c.files.length - 1;
+    $('vdB').innerHTML = ''; im.alt = f.name; im.onload = vdFit; im.ondblclick = function () { vdZoom(vdZ > 1 ? 1 : 2.5); }; $('vdB').appendChild(im);
+    var big = false;
+    dcImage(c.id, f).then(function (s) { if (on() && !big) im.src = s; }).catch(function () {});
+    dcImage(c.id, f, true).then(function (s) { if (on()) { big = true; im.src = s; } }).catch(function () {}); // 선명한 그림이 오면 바꿔 끼움
+  }
+  $('vdX').onclick = vdClose; $('vdP').onclick = function () { vdGo(-1); }; $('vdN').onclick = function () { vdGo(1); };
+  $('vdI').onclick = function () { vdZoom(vdZ * 1.5); }; $('vdO').onclick = function () { vdZoom(vdZ / 1.5); };
+  window.addEventListener('resize', function () { if (vd) vdFit(); });
+  document.addEventListener('keydown', function (e) { if (!vd) return; if (e.key === 'Escape') vdClose(); else if (e.key === 'ArrowLeft') vdGo(-1); else if (e.key === 'ArrowRight') vdGo(1); });
+  $('vdB').addEventListener('touchstart', function (e) { vdS = e.touches.length === 1 && vdZ === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+  $('vdB').addEventListener('touchend', function (e) {
+    if (!vdS || (window.visualViewport && window.visualViewport.scale > 1.05)) return;
+    var t = e.changedTouches[0], x = t.clientX - vdS[0], y = t.clientY - vdS[1]; vdS = null;
+    if (Math.abs(x) > 60 && Math.abs(x) > Math.abs(y) * 2) vdGo(x < 0 ? 1 : -1);
+  });
   function dcCloseDetail() {
-    $('dcDetail').classList.remove('open'); $('dcDim').classList.add('hide');
+    $('dcDetail').classList.remove('open'); $('dcDim').classList.add('hide'); dcCur = null;
     if (dcPc.matches && dc) { dcPick = ''; dcShown = null; renderDocs(); }
   }
   $('dcDim').onclick = dcCloseDetail;
   function dcForm(x) {
     x = x || { cat: dcSel.cat && dcSel.cat !== '★' ? dcSel.cat : dc.cats[0], sub: dcSel.sub || '', name: '', ver: '', loc: '', link: '', old: false, memo: '' };
     var box = $('dcDetail');
-    box.innerHTML = '<div class="lvReqHead dcHead"><b>' + (x.id ? '자료 수정' : '자료 등록') + '</b><button class="mini" id="dcClose">닫기</button></div>' +
+    dcShown = 'form'; dcCur = null; box.classList.remove('fill');
+    box.innerHTML = '<div class="lvReqHead dcHead frm"><b>' + (x.id ? '자료 수정' : '자료 등록') + '</b><button class="mini" id="dcClose">닫기</button></div>' +
       '<label>대분류</label><select class="in" id="dfC">' + dc.cats.map(function (c) { return '<option' + (c === x.cat ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
       '<label>중분류</label><select class="in" id="dfS"><option value="">-</option>' + dc.subs.map(function (c) { return '<option' + (c === x.sub ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
       '<label>자료명</label><input class="in" id="dfN" value="' + esc(x.name) + '">' +
@@ -5823,9 +5973,9 @@ table.jnT th.who { background: #fafbfc; }
     $('dcClose').onclick = dcCloseDetail;
     $('dfSave').onclick = function () {
       call('apiDocsSave', token, { id: x.id || '', cat: $('dfC').value, sub: $('dfS').value, name: $('dfN').value, ver: $('dfV').value, loc: $('dfL').value, link: $('dfK').value, old: $('dfO').checked, memo: $('dfM').value })
-        .then(function (d) { dc = d; toast('저장 완료'); if (!x.id) dcPick = ''; renderDocs(); dcDetail(); }).catch(function (e) { $('dfErr').textContent = e.message; });
+        .then(function (d) { dc = d; delete dcFl[x.id]; toast('저장 완료'); if (!x.id) dcPick = ''; dcShown = null; dcPc.matches ? renderDocs() : (renderDocs(), dcPick ? dcDetail() : dcCloseDetail()); }).catch(function (e) { $('dfErr').textContent = e.message; });
     };
-    if ($('dfDel')) $('dfDel').onclick = function () { var b = $('dfDel'); twoTap(b, '한 번 더 누르면 삭제', function () { call('apiDocsDel', token, x.id).then(function (d) { dc = d; dcPick = ''; toast('삭제 완료'); renderDocs(); dcDetail(); }).catch(function (e) { toast(e.message); }); }); };
+    if ($('dfDel')) $('dfDel').onclick = function () { var b = $('dfDel'); twoTap(b, '한 번 더 누르면 삭제', function () { call('apiDocsDel', token, x.id).then(function (d) { dc = d; dcPick = ''; dcShown = null; toast('삭제 완료'); renderDocs(); if (!dcPc.matches) dcDetail(); }).catch(function (e) { toast(e.message); }); }); };
   }
 
   // ----- 자재: 용도·사진 매칭, 구매 중단 숨김, 관리 외 자재 -----
