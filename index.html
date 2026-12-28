@@ -963,8 +963,8 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   #calFs .fsKey span::before { content: ""; display: inline-block; width: 5px; height: 14px; margin-right: 6px; vertical-align: -2px; background: var(--c); }
   #calFs .fsAt { margin-left: auto; margin-right: 8px; font-size: 14px; color: var(--sub); }
   #calFs .mini { font-size: 15px; min-height: 38px; padding: 0 14px; }
-  #calFs .fsBody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 19vw, 460px); gap: 14px; }
-  #calFs .fsGrid { min-height: 0; overflow: hidden; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: max-content; grid-auto-rows: auto; align-content: stretch; border-top: 1px solid var(--line); border-left: 1px solid var(--line); font-size: 20px; }
+  #calFs .fsBody { flex: 1; min-height: 0; align-items: start; display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 19vw, 460px); gap: 14px; }
+  #calFs .fsGrid { min-height: 0; overflow: hidden; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: max-content; grid-auto-rows: minmax(var(--fh, 0px), max-content); align-content: start; border-top: 1px solid var(--line); border-left: 1px solid var(--line); font-size: 20px; }
   #calFs .dw { text-align: center; font-size: 15px; color: var(--sub); padding: 4px 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); align-self: start; }
   #calFs .fc { min-width: 0; padding: .3em .4em; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); overflow: hidden; }
   #calFs .fc.past { background: #fafafa; } #calFs .fc.past .fl { opacity: .55; }
@@ -3368,6 +3368,20 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
   /** 칸이 넘치면 글자를 한 단계씩 줄임 */
   function fsFit(el, max, min, over) { var f = max; do { el.style.fontSize = f + 'px'; } while (over() && --f >= min); }
+  /** 12/28 해성: 가로는 화면 가득, 세로는 날짜 칸 4:3 비율대로만 두고 화면 끝까지 늘리지 않음(남으면 아래를 비움).
+   *  세로가 모자라면 ① 칸 높이 ② 글자 순서로 줄임 */
+  function fsSize(weeks) {
+    var g = $('fsGrid'), s = $('fsSide'), room = g.parentNode.clientHeight, head = g.firstChild.offsetHeight + 1;
+    var fh = Math.floor(Math.min(g.clientWidth / 7 * .75, (room - head) / weeks));
+    var base = Math.max(14, Math.min(40, Math.round(window.innerWidth * .011), Math.round(window.innerHeight * .0225)));
+    var over = function () { return g.scrollHeight > g.clientHeight; };
+    g.style.maxHeight = s.style.maxHeight = room + 'px'; s.style.minHeight = '';
+    g.style.fontSize = base + 'px';
+    do { g.style.setProperty('--fh', fh + 'px'); } while (over() && (fh -= 4) > 0);
+    fsFit(g, base, 10, over);
+    s.style.minHeight = g.offsetHeight + 'px'; // 오른쪽 상세는 달력과 아래를 맞추고, 내용이 많을 때만 더 길어짐
+    fsFit(s, base, 11, function () { return [].some.call(s.children, function (x) { return x.scrollHeight > x.clientHeight + 1; }) || s.scrollHeight > s.clientHeight; });
+  }
   function fsDraw() {
     if (!fsOn || !lv) return;
     var ym = lvCalMonth, start = dObj(ym + '-01').getUTCDay(), last = +dAdd(ymAdd(ym, 1) + '-01', -1).slice(8, 10), today = lv.today;
@@ -3384,9 +3398,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     $('fsMonth').textContent = ymText(ym);
     $('fsGrid').innerHTML = h;
     $('fsSide').innerHTML = fsPick ? fsDay(fsPick, fsPick === dAdd(today, 1) ? '내일' : '', 'pick') + fsDay(today, '오늘', 'on') : fsDay(today, '오늘', 'on') + fsDay(dAdd(today, 1), '내일');
-    var g = $('fsGrid'), s = $('fsSide'), base = Math.max(14, Math.min(40, Math.round(window.innerHeight * .0195), Math.round(window.innerWidth * .0125)));
-    fsFit(g, base, 10, function () { return g.scrollHeight > g.clientHeight; });
-    fsFit(s, base, 11, function () { return [].some.call(s.children, function (x) { return x.scrollHeight > x.clientHeight + 1; }) || s.scrollHeight > s.clientHeight; });
+    fsSize((start + last + 6) / 7 | 0);
     fsAt();
   }
   /** 언제 기준 내용인지. 갱신이 멈추면 아래 안내(netBar) 대신 여기서 빨갛게 */
