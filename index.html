@@ -448,6 +448,8 @@
   .scmore .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .scmemo { font-size: 13px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
   .scmemo:last-child { border-bottom: 0; }
+  .fRow.vCt > div { flex: 3 1 0; min-width: 0; } .fRow.vCt > div + div { flex-grow: 4; } #scPhone { padding-left: 10px; padding-right: 8px; } /* 전화번호 13자리가 잘리지 않게 */
+  .scCt { font-size: 13px; color: var(--sub); margin-right: 8px; }
   .tmods { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
   .tmods button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; color: var(--sub); }
   .tmods button.on { border-color: #c7dbfd; background: var(--blue-soft); color: var(--blue); font-weight: 700; }
@@ -1202,12 +1204,13 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
             <div id="scTimeBox"><label>시간 (선택)</label><input type="time" class="in" id="scTime"></div></div>
             <div class="tmods" id="scTmods" role="group" aria-label="시간 표현"><button type="button" data-v="이후">이후</button><button type="button" data-v="까지">까지</button><button type="button" data-v="오전 중">오전 중</button><button type="button" data-v="오후 중">오후 중</button></div>
             <div id="scVendBox" class="hide">
-              <div class="fRow"><div><label>업체명 (선택)</label><input class="in" id="scVendor" maxlength="40" list="scVendList" autocomplete="off"></div>
-              <div><label>전화번호 (선택)</label><input class="in" id="scPhone" type="tel" maxlength="16" placeholder="010-0000-0000"></div></div>
+              <label>업체명</label><input class="in" id="scVendor" maxlength="40" list="scVendList" autocomplete="off">
+              <div class="fRow vCt"><div><label>업체 담당자 (선택)</label><input class="in" id="scContact" maxlength="20" autocomplete="off"></div>
+              <div><label>담당자 연락처 (선택)</label><input class="in" id="scPhone" type="tel" maxlength="16" placeholder="010-0000-0000" autocomplete="off"></div></div>
               <datalist id="scVendList"></datalist>
             </div>
             <label>업무 내용</label><input class="in" id="scText" maxlength="200">
-            <label>담당자 (선택, 여러 명)</label><div id="scOwners"></div>
+            <label>담당 직원 (선택, 여러 명)</label><div id="scOwners"></div>
             <div id="scMore"></div>
             <button class="mini" id="scMoreAdd" style="margin-top:8px">+ 같은 날 업무 줄 추가</button>
             <button class="btn" id="scSave">등록</button><button class="btn gray hide" id="scCancel">취소</button><div class="err" id="scErr"></div>
@@ -2669,7 +2672,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     lv = d; leaveLoaded = true; applyCalX();
     setBellFeed('휴가', d.notes || []);
     if (d.sched && d.monthFrom) {
-      resetSched(); if (!scInfo) scInfo = d.sched;
+      resetSched(); if (!scInfo) scInfo = d.sched; if (d.sched.contacts) scCon = d.sched.contacts;
       scSortL(d.sched.list).forEach(function (x) { (scData[x.date] = scData[x.date] || []).push(x); });
       scRanges.push([d.monthFrom, d.monthTo]);
     }
@@ -3057,7 +3060,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   /** 12/21 8번: 담당자 여러 명 (체크), 같은 날 업무 줄 추가 */
   var scPeople = [];
   function scOwnerFill() {
-    $('scOwners').innerHTML = scPeople.map(function (p) { return '<label class="chk"><input type="checkbox" value="' + esc(p.id) + '">' + esc(p.nick) + '</label>'; }).join('') || '<div class="small">담당자 목록 없음</div>';
+    $('scOwners').innerHTML = scPeople.map(function (p) { return '<label class="chk"><input type="checkbox" value="' + esc(p.id) + '">' + esc(p.nick) + '</label>'; }).join('') || '<div class="small">직원 목록 없음</div>';
   }
   function scOwnerGet() { return Array.prototype.map.call($('scOwners').querySelectorAll('input:checked'), function (c) { return c.value; }); }
   function scOwnerSet(ids) { ids = (ids || []).map(function (x) { return String(x).toLowerCase(); }); $('scOwners').querySelectorAll('input').forEach(function (c) { c.checked = ids.indexOf(c.value) >= 0; }); }
@@ -3087,15 +3090,21 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if (!text || text.length > 200) return '업무 내용을 1~200자로 입력해 주세요.';
     var vendor = type === '업체' ? String(o.vendor || '').trim().slice(0, 40) : '';
     var phone = type === '업체' ? String(o.phone || '').replace(/[^\d-]/g, '') : '';
-    if (phone && !/^\d[\d-]{6,14}\d$/.test(phone)) return '전화번호를 확인해 주세요.';
-    return { date: date, time: time, type: type, text: text, vendor: vendor, phone: phone, ownerId: String(o.ownerId || '').toLowerCase() };
+    var contact = type === '업체' ? String(o.contact || '').trim().slice(0, 20) : '';
+    if (type === '업체' && !vendor) return '업체명을 입력해 주세요.';
+    if (phone && !/^\d[\d-]{6,14}\d$/.test(phone)) return '담당자 연락처를 확인해 주세요.';
+    return { date: date, time: time, type: type, text: text, vendor: vendor, contact: contact, phone: phone, ownerId: String(o.ownerId || '').toLowerCase() };
   }
   var SC_ST = { '연기': '연기', '취소': '취소' };
   function scTimeTxt(t) { return t ? t : ''; }
   function scWhen(x) { return md(x.date) + (x.time ? ' ' + x.time : ''); }
   function scLate(x) { return x.st === '예정' && scInfo && x.date < scInfo.today; }
+  /** 업체 담당자: 서버 SchedContact.gs가 업무 ID별로 따로 보내 줌. 방금 넣거나 고친 건은 화면 값 사용 */
+  var scCon = {};
+  function scContactOf(x) { return x.type !== '업체' ? '' : x.contact != null ? x.contact : scCon[x.id] || ''; }
   function scRowHtml(x, inDay) {
     scById[x.id] = x;
+    var ct = scContactOf(x);
     var done = x.st === '완료', cx = x.st === '취소' || x.st === '연기', moved = x.date0 || x.time0;
     var old = moved ? '<span class="old">' + esc(md2(x.date0 || x.date) + (x.time0 && x.time0 !== '-' ? ' ' + x.time0 : '')) + '</span>' : '';
     var h = '<div class="scrow' + (done ? ' sdone' : '') + (cx ? ' cx' : '') + (x.tmp ? ' pend' : '') + '" data-sr="' + esc(x.id) + '"' + (x.by ? ' data-by="' + esc(x.by) + '"' : '') + '>' +
@@ -3105,7 +3114,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       (x.vendor ? '<b>' + esc(x.vendor) + '</b> ' : '') + esc(x.text) + '</div>' +
       (moved ? '<span class="chg">변경</span>' : '') + (SC_ST[x.st] ? '<span class="st">' + SC_ST[x.st] + '</span>' : '') +
       (x.memo && x.memo.length ? ' <span class="small">· 메모 ' + x.memo.length + '</span>' : '') +
-      (x.phone ? '<div><a class="tel" href="tel:' + esc(x.phone) + '" target="_top">' + IC.phone + ' ' + esc(x.phone) + '</a></div>' : '') +
+      (ct || x.phone ? '<div>' + (ct ? '<span class="scCt">업체 담당자 ' + esc(ct) + '</span>' : '') + (x.phone ? '<a class="tel" href="tel:' + esc(x.phone) + '" target="_top">' + IC.phone + ' ' + esc(x.phone) + '</a>' : '') + '</div>' : '') +
       ((x.owner || x.tmp || done) ? '<div class="small">' + [x.owner ? '담당 ' + esc(x.owner) : '', x.tmp ? '<span class="pendTx">저장 중</span>' : done ? '완료 ' + esc(x.doneBy) + ' ' + esc(String(x.doneAt).slice(5)) : ''].filter(String).join(' · ') + '</div>' : '') +
       (scOpen[x.id] ? scMoreHtml(x) : '') + '</div></div>';
     return h;
@@ -3217,7 +3226,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
   function loadSched() {
     call('apiSchedList', token).then(function (r) {
-      scInfo = r; scOff = false;
+      scInfo = r; scOff = false; scCon = r.contacts || {};
       renderOfc();
       $('scAddBtn').classList.toggle('hide', !r.canAdd);
       scTypeBtns();
@@ -3275,7 +3284,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
   $('scVendor').addEventListener('input', function () {
     var v = (scInfo && scInfo.vendors || []).filter(function (x) { return x.name === $('scVendor').value.trim(); })[0];
-    if (v && !$('scPhone').value) $('scPhone').value = v.phone;
+    if (v && !$('scPhone').value && !$('scContact').value) { $('scPhone').value = v.phone || ''; $('scContact').value = v.contact || ''; }
   });
   function scOpenForm(date, x) {
     scEditId = x ? x.id : '';
@@ -3288,7 +3297,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     $('scDate').value = date || (scInfo ? scInfo.today : '');
     $('scDate').min = x ? '' : (scInfo ? scInfo.today : '');
     scTimeSet(x ? x.time : '');
-    $('scText').value = x ? x.text : ''; $('scVendor').value = x ? x.vendor || '' : ''; $('scPhone').value = x ? x.phone || '' : '';
+    $('scText').value = x ? x.text : ''; $('scVendor').value = x ? x.vendor || '' : ''; $('scPhone').value = x ? x.phone || '' : ''; $('scContact').value = x ? scContactOf(x) : '';
     scOwnerSet(x ? (x.ownerIds || String(x.ownerId || '').split(',')) : []);
     $('scMore').innerHTML = ''; $('scMoreAdd').classList.toggle('hide', !!x); // 줄 추가는 새 등록 때만
     $('scErr').textContent = '';
@@ -3300,7 +3309,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   $('scCancel').onclick = scCloseForm;
   $('scSave').onclick = function () {
     var o = { date: $('scDate').value, time: scType === '이사' ? '' : scTimeGet(), type: scType, text: $('scText').value,
-      vendor: $('scVendor').value, phone: $('scPhone').value };
+      vendor: $('scVendor').value, contact: $('scContact').value.trim(), phone: $('scPhone').value };
     var owners = scOwnerGet(); o.ownerIds = owners; o.ownerId = owners.join(',');
     var editId = scEditId, c = scCheck(o, !editId);
     if (typeof c === 'string') { $('scErr').textContent = c; return; }
@@ -3312,7 +3321,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       var tx = ln.querySelector('[data-lt]').value.trim(), lo = ln.querySelector('[data-lo]').value;
       if (!tx) return;
       var ow = lo === '' ? owners.slice() : lo === '-' ? [] : [lo];
-      var oo = { date: o.date, time: o.time, type: o.type, text: tx, vendor: o.vendor, phone: o.phone, ownerIds: ow, ownerId: ow.join(',') };
+      var oo = { date: o.date, time: o.time, type: o.type, text: tx, vendor: o.vendor, contact: o.contact, phone: o.phone, ownerIds: ow, ownerId: ow.join(',') };
       var cc = scCheck(oo, true);
       if (typeof cc === 'string') { if (!bad) bad = (i + 2) + '번째 줄: ' + cc; return; }
       cc.owner = scNicks(ow); extra.push({ o: oo, c: cc });
@@ -3325,17 +3334,17 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       scMoveLocal(editId, function (x) {
         if (mv && !x.date0 && !x.time0) { x.date0 = od; x.time0 = ot || '-'; }
         if (mv && x.st === '연기') x.st = '예정';
-        x.date = c.date; x.time = c.time; x.type = c.type; x.text = c.text; x.vendor = c.vendor; x.phone = c.phone; x.ownerId = c.ownerId; x.ownerIds = owners.slice(); x.owner = c.owner; x.editBy = nk;
+        x.date = c.date; x.time = c.time; x.type = c.type; x.text = c.text; x.vendor = c.vendor; x.contact = c.contact; x.phone = c.phone; x.ownerId = c.ownerId; x.ownerIds = owners.slice(); x.owner = c.owner; x.editBy = nk;
       });
-    } else scPut({ id: tmpId, date: c.date, time: c.time, type: c.type, text: c.text, vendor: c.vendor, phone: c.phone, ownerId: c.ownerId, owner: c.owner,
+    } else scPut({ id: tmpId, date: c.date, time: c.time, type: c.type, text: c.text, vendor: c.vendor, contact: c.contact, phone: c.phone, ownerId: c.ownerId, owner: c.owner,
       by: nk, st: '예정', memo: [], mine: true, tmp: true });
     scCloseForm();
-    ['scText', 'scVendor', 'scPhone'].forEach(function (k) { $(k).value = ''; }); scTimeSet('');
+    ['scText', 'scVendor', 'scContact', 'scPhone'].forEach(function (k) { $(k).value = ''; }); scTimeSet('');
     scShow();
     (editId ? call('apiSchedEdit', token, editId, o) : call('apiSchedAdd', token, o)).then(function (r) {
       if (!editId) scEach(tmpId, function (y) { y.id = r && r.id ? r.id : y.id; delete y.tmp; });
-      if (c.type === '업체' && c.vendor && scInfo && scInfo.vendors && !scInfo.vendors.some(function (v) { return v.name === c.vendor; })) scInfo.vendors.unshift({ name: c.vendor, phone: c.phone });
-      toast(editId ? '수정 완료' : '등록 완료'); scShow();
+      if (c.type === '업체' && c.vendor && scInfo && scInfo.vendors && !scInfo.vendors.some(function (v) { return v.name === c.vendor; })) scInfo.vendors.unshift({ name: c.vendor, phone: c.phone, contact: c.contact });
+      toast((editId ? '수정 완료' : '등록 완료') + (r && r.contactFail ? ' · 업체 담당자 저장 실패, 다시 수정해 주세요.' : '')); scShow();
     }).catch(function (e) { scBack(snap); scShow(); scRestoreForm(o, editId, e.message); scResync(); });
   };
   /** 12/21 8번: 여러 건 한 번에. 모두 바로 화면에 넣고 서버에는 한꺼번에 보냄. 실패한 건만 빼고 알려 줌 */
@@ -3343,11 +3352,11 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     var nk = me ? me.nick : '', n0 = Date.now();
     items.forEach(function (it, i) {
       it.tmp = 'tmp' + n0 + '_' + i;
-      scPut({ id: it.tmp, date: it.c.date, time: it.c.time, type: it.c.type, text: it.c.text, vendor: it.c.vendor, phone: it.c.phone, ownerId: it.c.ownerId, owner: it.c.owner,
+      scPut({ id: it.tmp, date: it.c.date, time: it.c.time, type: it.c.type, text: it.c.text, vendor: it.c.vendor, contact: it.c.contact, phone: it.c.phone, ownerId: it.c.ownerId, owner: it.c.owner,
         by: nk, st: '예정', memo: [], mine: true, tmp: true });
     });
     scCloseForm();
-    ['scText', 'scVendor', 'scPhone'].forEach(function (k) { $(k).value = ''; }); scTimeSet(''); $('scMore').innerHTML = '';
+    ['scText', 'scVendor', 'scContact', 'scPhone'].forEach(function (k) { $(k).value = ''; }); scTimeSet(''); $('scMore').innerHTML = '';
     scShow();
     var fails = [], left = items.length;
     items.forEach(function (it) {
@@ -3356,7 +3365,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
         .then(function () {
           if (--left) return;
           var c0 = items[0].c;
-          if (c0.type === '업체' && c0.vendor && scInfo && scInfo.vendors && !scInfo.vendors.some(function (v) { return v.name === c0.vendor; })) scInfo.vendors.unshift({ name: c0.vendor, phone: c0.phone });
+          if (c0.type === '업체' && c0.vendor && scInfo && scInfo.vendors && !scInfo.vendors.some(function (v) { return v.name === c0.vendor; })) scInfo.vendors.unshift({ name: c0.vendor, phone: c0.phone, contact: c0.contact });
           scShow();
           if (fails.length) { toast((items.length - fails.length) + '건 등록, ' + fails.length + '건 실패: ' + fails[0]); scResync(); }
           else toast(items.length + '건 등록 완료');
@@ -3369,7 +3378,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if (editId) { scEditId = editId; $('scFormTitle').textContent = '예정 업무 수정'; $('scSave').textContent = '저장'; $('scCancel').classList.remove('hide'); $('scDate').min = ''; }
     scType = o.type; scTypeBtns(); scFormKind();
     scTimeSet(o.time);
-    $('scText').value = o.text || ''; $('scVendor').value = o.vendor || ''; $('scPhone').value = o.phone || ''; scOwnerSet(o.ownerIds || String(o.ownerId || '').split(','));
+    $('scText').value = o.text || ''; $('scVendor').value = o.vendor || ''; $('scPhone').value = o.phone || ''; $('scContact').value = o.contact || ''; scOwnerSet(o.ownerIds || String(o.ownerId || '').split(','));
     $('scErr').textContent = err;
   }
 
@@ -3379,7 +3388,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     var a = ym + '-01', b = dAdd(ymAdd(ym, 1) + '-01', -1);
     if (scRanges.some(function (r) { return r[0] <= a && r[1] >= b; })) { cb(); return; }
     call('apiSchedList', token, a, b).then(function (r) {
-      scInfo = r;
+      scInfo = r; scCon = r.contacts || {};
       Object.keys(scData).forEach(function (k) { if (k >= a && k <= b) delete scData[k]; });
       scSortL(r.list).forEach(function (x) { (scData[x.date] = scData[x.date] || []).push(x); });
       scRanges.push([a, b]); cb();
@@ -4129,7 +4138,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       '자재 출고 연습은 실제 수량이 바뀌므로 등록 직후 <b>「등록 취소」</b>를 누릅니다.'].concat(on('tLeave') ? ['대휴 신청 연습은 휴가의 <b>「+ 근무 등록」</b>으로 12월 주말 근무를 먼저 넣고 합니다.'] : [])]);
     if (on('tHome')) P.push(['tHome', '오늘', [
       '달력에서 <b>날짜</b>를 누르면 그날의 휴가·근무·예정 업무가 나옵니다.',
-      viewer ? '「예정 업무」에서 이사·업체 방문 등 다음 일정을 확인합니다.' : '이사·업체 방문 등은 예정 업무의 <b>「+ 등록」</b>으로 넣습니다. 업체명·전화번호는 아는 경우에만 적습니다.',
+      viewer ? '「예정 업무」에서 이사·업체 방문 등 다음 일정을 확인합니다.' : '이사·업체 방문 등은 예정 업무의 <b>「+ 등록」</b>으로 넣습니다. 업체 담당자와 연락처는 아는 경우에만 적습니다.',
       viewer ? '완료된 업무는 가로줄로 표시됩니다.' : '끝난 업무는 왼쪽 <b>동그라미</b>를 누르면 완료됩니다. 담당자가 아니어도 됩니다.']]);
     if (on('tLeave')) P.push(['tLeave', '휴가', [
       '<b>「대휴 신청」</b>에서 날짜를 누릅니다. 누를 때마다 종일 → 오전 → 오후로 바뀝니다.',
