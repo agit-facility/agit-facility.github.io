@@ -855,6 +855,7 @@ a.jnBtn { display: inline-flex; align-items: center; text-decoration: none; whit
 .jnBtn.y { background: var(--y); border-color: var(--y); color: var(--blue); font-weight: 700; }
 /* 단추 글자는 가로·세로 가운데, 줄바꿈 없이 (.pcOnly의 display:flex가 단추 안 글자를 두 줄·위쪽으로 밀던 문제) */
 button.jnBtn { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; }
+button.jnBtn.shB { flex: 1 1 100%; }
 button.jnBtn.pcOnly { display: none; }
 @media (min-width: 900px) { button.jnBtn.pcOnly { display: inline-flex; } .jnBtn .pcOnly { display: inline; margin-left: 5px; } }
 @media (min-width: 1100px) { .jnHead .jnBtn { font-size: 15px; padding: 0 14px; } }
@@ -4777,7 +4778,8 @@ table.jnT th.who { background: #fafbfc; }
     var toToday = d.date !== last ? '<button class="jnBtn" id="jnToday">' + (last === d.today ? '오늘로' : '최근 평일로') + '</button>' : '';
     var head = '<div class="card"><div class="jnHead"><div class="jnDate">' + esc(jnDayTxt(d.date)) + (d.past ? '<span class="jnPast">지난 날</span>' : ' · 오늘') +
       (d.holiday ? '<span class="jnPast">' + esc(d.holiday) + '</span>' : '') + '</div>' +
-      '<button class="jnBtn" id="jnFind" aria-label="일지 검색">🔍</button>' + prev + pick + next + toToday + '</div>' + flt + '</div>';
+      '<button class="jnBtn" id="jnFind" aria-label="일지 검색">🔍</button>' + prev + pick + next + toToday +
+      (d.shift ? '<button class="jnBtn shB" id="jnShift">출근 시간 교대' + lk('담당자') + '</button>' : '') + '</div>' + flt + '</div>';
     // PC: 사람 × 시간 표. 시간 없이 적은 예전 업무는 8시 칸에 둔다
     d.entries.forEach(function (e) { if (!e.time) e.time = '08'; });
     var early = d.hours.filter(function (h) { return Number(h) < JN_FROM; }), late = d.hours.filter(function (h) { return Number(h) > JN_TO; });
@@ -4788,6 +4790,7 @@ table.jnT th.who { background: #fafbfc; }
       '<span class="s">' + (d.past ? '지난 날' : '오늘') + (d.holiday ? ' · ' + esc(d.holiday) : '') + '</span>' +
       '<span class="lg"><i class="jnDot p1"></i>1인<i class="jnDot p2"></i>2인<i class="jnDot p3"></i>3인 이상</span>' +
       foldB('jnEarlyT', jnEarly, '07:00', early) + foldB('jnLateT', jnLate, '20:00~24:00', late) +
+      (d.shift ? '<button class="jnBtn" id="jnShift">출근 시간 교대' + lk('담당자') + '</button>' : '') +
       '<button class="jnBtn" id="jnFind">일지 검색</button><button class="jnBtn y" id="jnWrite">+ 일지 작성</button></div>' + flt +
       '<div class="jwW' + (jnEarly || jnLate ? '' : ' fit') + '"><table class="jwT" style="min-width:' + (212 + hrs.length * 76) + 'px"><colgroup><col class="cw">' + hrs.map(function () { return '<col>'; }).join('') + '</colgroup><thead><tr><th class="who">이름</th>' +
       hrs.map(function (h) { return '<th data-h="' + h + '">' + jnHour(h) + '</th>'; }).join('') + '</tr></thead>' +
@@ -4837,6 +4840,7 @@ table.jnT th.who { background: #fafbfc; }
     if ($('jnEarlyT')) $('jnEarlyT').onclick = function () { jnEarly = !jnEarly; renderJournal(); };
     if ($('jnLateT')) $('jnLateT').onclick = function () { jnLate = !jnLate; renderJournal(); };
     $('jnFind').onclick = jnSearchOpen;
+    if ($('jnShift')) $('jnShift').onclick = shOpen;
     if ($('jnTeamB')) $('jnTeamB').onclick = function () { jnTeam = !jnTeam; if (!jnTeam) jnPart = ''; renderJournal(); };
     document.querySelectorAll('#jnBody .jnFlt button').forEach(function (b) { b.onclick = function () { jnPart = b.dataset.p; renderJournal(); }; });
     document.querySelectorAll('#jnBody .jnE').forEach(function (b) {
@@ -4960,6 +4964,82 @@ table.jnT th.who { background: #fafbfc; }
       jnDr(); jnClose();
       optRun(jnSt, { date: d.date, apply: function (x) { x.entries = x.entries.filter(function (q) { return q.id !== e.id; }); },
         send: function () { return call('apiJournalDel', token, e.id); }, ok: function () { toast('삭제했습니다.'); }, fail: function (er) { toast('삭제 실패: ' + er.message); } });
+    };
+  }
+  // ----- 출근 시간 교대 (서버 Shift.gs가 있을 때만, 담당자에게만 d.shift가 옴) -----
+  // 기간마다 8시·11시 출근자를 정하면 그 기간 일지의 출근 시간이 바뀜. 나머지는 9시. 하루짜리는 달력의 「출근 변경」
+  function shNames(ids) {
+    return jn.shift.people.filter(function (p) { return ids.indexOf(String(p.id).toLowerCase()) >= 0; }).map(function (p) { return p.nick; }).join('·') || '없음';
+  }
+  function shLine(h8, h11) { return '<b>8시</b> ' + esc(shNames(h8)) + '<br><b>11시</b> ' + esc(shNames(h11)); }
+  function shOpen() {
+    var d = jn, L = d.shift.list.slice().reverse();
+    var at = function (h) { return d.people.filter(function (p) { return Number(p.start) === h; }).map(function (p) { return String(p.id).toLowerCase(); }); };
+    var pn = jnPanel('<h3>출근 시간 교대' + lk('담당자', true) + '</h3>' +
+      (L.length ? L.map(function (r) {
+        return '<div class="jnRes' + (r.pend ? ' pend' : '') + '" data-s="' + esc(r.id) + '"><div class="d">' + esc(md(r.from)) + ' ~ ' + (r.end ? esc(md(r.end)) : '다음 교대 전까지') +
+          (r.from <= d.today && (!r.end || d.today <= r.end) ? ' <span class="jnBadge st">적용 중</span>' : '') + '</div>' + shLine(r.h8, r.h11) + '</div>';
+      }).join('') : '<div class="muted">등록된 교대 없음</div><div class="jnRes" style="cursor:default"><div class="d">' + esc(md(d.date)) + ' 현재</div>' + shLine(at(8), at(11)) + '</div>') +
+      '<div class="jnAct"><button class="btn gray" id="jnX">닫기</button><button class="btn" id="shNew">+ 교대 등록</button></div>');
+    pn.querySelectorAll('[data-s]').forEach(function (b) {
+      b.onclick = function () { var r = L.filter(function (x) { return x.id === b.dataset.s; })[0]; if (r.pend) toast('저장 중입니다. 잠시 후 다시 눌러 주세요.'); else shEdit(r); };
+    });
+    $('jnX').onclick = jnClose;
+    $('shNew').onclick = function () { shEdit(null); };
+  }
+  /** r = 고칠 교대(없으면 새로), v = 저장 실패로 다시 열 때 적었던 내용 */
+  function shEdit(r, v) {
+    var d = jn, last = d.shift.list[d.shift.list.length - 1];
+    v = v || r || { from: last && last.to ? jnAdd(last.to, 1) : '', to: '', h8: [], h11: [] };
+    var who = {};
+    v.h8.forEach(function (i) { who[i] = 8; }); v.h11.forEach(function (i) { who[i] = 11; });
+    var row = function (h) {
+      return '<label>' + h + '시 출근 <span class="small" data-n="' + h + '"></span></label><div class="jnWho">' + d.shift.people.map(function (p) {
+        return '<button type="button" data-h="' + h + '" data-id="' + esc(String(p.id).toLowerCase()) + '">' + esc(p.nick) + '</button>';
+      }).join('') + '</div>';
+    };
+    var pn = jnPanel('<h3>' + (r ? '출근 시간 교대 수정' : '출근 시간 교대 등록') + '</h3>' +
+      '<div class="fRow"><div><label for="shFrom">시작일</label><input type="date" class="in" id="shFrom" value="' + esc(v.from) + '"></div>' +
+      '<div><label for="shTo">종료일 (선택)</label><input type="date" class="in" id="shTo" value="' + esc(v.to) + '"></div></div>' +
+      '<div class="small" style="margin-top:6px">종료일을 비우면 다음 교대 전까지 적용</div>' + row(8) + row(11) +
+      '<div class="small" style="margin-top:12px">선택하지 않은 직원은 9시 출근</div><div class="err" id="jnErr"></div>' +
+      '<div class="jnAct">' + (r ? '<button class="btn gray" id="shDel" style="color:var(--red)">삭제</button>' : '<button class="btn gray" id="shBack">이전</button>') + '<button class="btn" id="shSave">저장</button></div>');
+    var ids = function (h) { return Object.keys(who).filter(function (i) { return who[i] === h; }); };
+    var draw = function () {
+      pn.querySelectorAll('.jnWho button').forEach(function (b) { var on = who[b.dataset.id] === Number(b.dataset.h); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      [8, 11].forEach(function (h) { var n = ids(h).length; pn.querySelector('[data-n="' + h + '"]').textContent = n ? n + '명' : ''; });
+    };
+    pn.querySelectorAll('.jnWho button').forEach(function (b) {
+      b.onclick = function () { var h = Number(b.dataset.h); if (who[b.dataset.id] === h) delete who[b.dataset.id]; else who[b.dataset.id] = h; draw(); }; // 한 사람은 8시·11시 중 하나만
+    });
+    draw();
+    if ($('shBack')) $('shBack').onclick = shOpen;
+    // 저장·삭제하면 다른 날의 출근 시간도 바뀌므로 기억해 둔 날은 비우고 다시 받음
+    var send = function (o, fn, done, fail) {
+      jnClose();
+      optRun(jnSt, { date: d.date, apply: function (x) {
+        if (!x.shift) return;
+        x.shift.list = x.shift.list.filter(function (y) { return y.id !== o.id; });
+        if (o.from) { x.shift.list.push({ id: o.id || 'tmp', from: o.from, to: o.to, end: o.to, h8: o.h8, h11: o.h11, pend: true }); x.shift.list.sort(function (a, b) { return a.from < b.from ? -1 : 1; }); }
+      }, send: fn, ok: function () {
+        Object.keys(jnSt.cache).forEach(function (k) { if (k !== d.date) delete jnSt.cache[k]; });
+        toast(done);
+        if (jnDate !== d.date) loadJournal(jnDate, jnDate === jnKeep);
+      }, fail: fail });
+    };
+    $('shSave').onclick = function () {
+      var o = { id: r ? r.id : '', from: $('shFrom').value, to: $('shTo').value, h8: ids(8), h11: ids(11) };
+      var bad = !o.from ? '시작일을 선택해 주세요.' : o.to && o.to < o.from ? '종료일을 확인해 주세요.' : !o.h8.length && !o.h11.length ? '8시 또는 11시 출근자를 선택해 주세요.' : '';
+      if (bad) { $('jnErr').textContent = bad; return; }
+      send(o, function () { return call('apiShiftSave', token, o, d.date); }, '저장했습니다.', function (e) {
+        toast('출근 시간 교대 저장 실패');
+        optReopen(function () { if (!jn || !jn.shift) return; shEdit(r, o); $('jnErr').textContent = '저장 실패: ' + e.message; });
+      });
+    };
+    if ($('shDel')) $('shDel').onclick = function () {
+      twoTap(this, '한 번 더 누르면 삭제됩니다', function () {
+        send({ id: r.id }, function () { return call('apiShiftDel', token, r.id, d.date); }, '삭제했습니다.', function (e) { toast('삭제 실패: ' + e.message); });
+      });
     };
   }
   /** 일지 검색: 올해 기록에서 업무 내용·사람·위치로 */
