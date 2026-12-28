@@ -2908,7 +2908,10 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   }
 
   // ----- 내 대휴 -----
+  /** 직원은 연장근무만 등록. 주말 근무 등은 담당 4명이 등록 (서버 v0.9.27이 알려 줄 때만) */
+  function otOnly() { return !!lv && lv.canWork === false; }
   function renderMine() {
+    var only = otOnly();
     var T = lv.ledger.total, today = lv.today;
     var it = lvTmp.earn.concat(lv.ledger.items.filter(function (i) { return !lvTmp.gone[i.id]; })).sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : 0; });
     var rq = lvTmp.req.concat(lv.reqs.map(function (q) { return lvTmp.st[q.id] ? Object.assign({}, q, { status: lvTmp.st[q.id], tmp: 1 }) : q; }));
@@ -2922,10 +2925,10 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if (otH > 0) notes += '<div class="lvnote info">연장 잔여 ' + otH + '시간 · 조기 퇴근·지연 출근 신청 가능</div>';
     else if (!lv.hour && T.otBank > 0) notes += '<div class="lvnote info">연장 적립 ' + T.otBank + '시간 · 4시간 적립 시 0.5일 신청 가능</div>';
     if (notes) h += '<div class="lvnotes">' + notes + '</div>';
-    h += '<div class="lvbtns"><button class="btn" id="lvBtnReq">대휴 신청</button><button class="btn gray" id="lvBtnEarn">+ 근무 등록</button><button class="btn gray" id="lvBtnAnn">+ 연차 등록</button></div>';
+    h += '<div class="lvbtns"><button class="btn" id="lvBtnReq">대휴 신청</button><button class="btn gray" id="lvBtnEarn">' + (only ? '+ 연장근무 등록' : '+ 근무 등록') + '</button><button class="btn gray" id="lvBtnAnn">+ 연차 등록</button></div>';
     // 근무 등록
-    h += '<div class="card hide" id="lvEarnForm"><h3>근무 등록</h3>' +
-      '<div class="seg" id="lvEk"><button data-v="주말" class="on">주말 근무</button><button data-v="연장">연장근무</button></div>' +
+    h += '<div class="card hide" id="lvEarnForm"><h3>' + (only ? '연장근무 등록' : '근무 등록') + '</h3>' +
+      '<div class="seg' + (only ? ' hide' : '') + '" id="lvEk"><button data-v="주말"' + (only ? '' : ' class="on"') + '>주말 근무</button><button data-v="연장"' + (only ? ' class="on"' : '') + '>연장근무</button></div>' +
       '<label>근무일</label><input type="date" class="in" id="lvEd" value="' + today + '">' +
       '<div id="lvOtBox" class="hide">' +
       '<div style="display:flex;gap:8px"><div style="flex:1"><label>시작</label><input type="time" class="in" id="lvEs" value="18:00"></div>' +
@@ -2973,7 +2976,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
           '<td>' + (i.wait ? fmtH(i.actual) : fmtDay(i.credit)) + '</td><td>' + (used ? fmtDay(used) : '-') + '</td>' +
           '<td><span class="badge ' + (i.left > 0 ? 'ok' : 'wait') + '">' + (i.tmp ? '저장 중' : i.wait ? '인정 대기' : i.left > 0 ? fmtDay(i.left) : '소진') + '</span></td>' +
           '<td>' + (i.canDel ? '<button class="mini" data-del="' + esc(i.id) + '">삭제</button>' : '') + '</td></tr>';
-      }).join('') + '</tbody></table></div>' : '<div class="muted">내역 없음 「+ 근무 등록」으로 주말·연장 근무를 넣어 주세요.</div>') + '</div>';
+      }).join('') + '</tbody></table></div>' : '<div class="muted">내역 없음' + (only ? '' : ' 「+ 근무 등록」으로 주말·연장 근무를 넣어 주세요.') + '</div>') + '</div>';
     if (lv.annual.length) h += '<div class="card"><h3>연차 기록</h3>' + lv.annual.map(function (a) {
       return '<div class="lvday"><span>' + md(a.date) + ' ' + esc(a.part) + '</span><button class="mini" data-ad="' + esc(a.id) + '">삭제</button></div>';
     }).join('') + '</div>';
@@ -4413,7 +4416,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if (gdTrial()) P.push(['trial', '가오픈', [
       '<b>공식 기록은 기존 방식대로</b> 남깁니다. 앱에는 연습으로 입력합니다.',
       '연습은 <b>12월 날짜</b>로 합니다. 12월 기록은 정식 사용 전에 정리합니다.',
-      '자재 출고 연습은 실제 수량이 바뀌므로 등록 직후 <b>「등록 취소」</b>를 누릅니다.'].concat(on('tLeave') ? ['대휴 신청 연습은 휴가의 <b>「+ 근무 등록」</b>으로 12월 주말 근무를 먼저 넣고 합니다.'] : [])]);
+      '자재 출고 연습은 실제 수량이 바뀌므로 등록 직후 <b>「등록 취소」</b>를 누릅니다.'].concat(on('tLeave') ? [otOnly() ? '대휴 신청 연습은 휴가의 <b>「+ 연장근무 등록」</b>으로 12월 연장근무를 넣고, 인정받은 뒤 합니다.' : '대휴 신청 연습은 휴가의 <b>「+ 근무 등록」</b>으로 12월 주말 근무를 먼저 넣고 합니다.'] : [])]);
     if (on('tHome')) P.push(['tHome', '오늘', [
       '달력에서 <b>날짜</b>를 누르면 그날의 휴가·근무·예정 업무가 나옵니다.',
       viewer ? '「예정 업무」에서 이사·업체 방문 등 다음 일정을 확인합니다.' : '이사·업체 방문 등은 예정 업무의 <b>「+ 등록」</b>으로 넣습니다. 업체 담당자와 연락처는 아는 경우에만 적습니다.',
@@ -4421,7 +4424,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if (on('tLeave')) P.push(['tLeave', '휴가', [
       '<b>「대휴 신청」</b>에서 날짜를 누릅니다. 한 번 누르면 종일, 두 번 오전, 세 번 오후입니다.',
       '제출하면 승인 대기로 표시되고, <b>승인되면 달력에 표시</b>됩니다.',
-      '연차는 기존대로 결재받은 뒤 <b>「+ 연차 등록」</b>으로 날짜만 넣습니다.'].concat(lv && lv.hour ? ['연장근무는 <b>「+ 근무 등록」</b>으로 넣습니다. 팀장이 인정한 시간은 대휴 신청서의 <b>「시간」</b>으로 조기 퇴근·지연 출근에 씁니다.'] : []).concat(lv && lv.canAdmin ? ['승인자: <b>「승인 관리」</b>에서 승인하거나 사유를 적어 반려합니다.'] : [])]);
+      '연차는 기존대로 결재받은 뒤 <b>「+ 연차 등록」</b>으로 날짜만 넣습니다.'].concat(lv && lv.hour ? ['연장근무는 <b>「' + (otOnly() ? '+ 연장근무 등록' : '+ 근무 등록') + '」</b>으로 넣습니다. 팀장이 인정한 시간은 대휴 신청서의 <b>「시간」</b>으로 조기 퇴근·지연 출근에 씁니다.'] : []).concat(otOnly() ? ['주말 근무·출근 변경·파견은 담당자(우디·하기·빌리·호프)가 등록합니다.'] : []).concat(lv && lv.canAdmin ? ['승인자: <b>「승인 관리」</b>에서 승인하거나 사유를 적어 반려합니다.'] : [])]);
     if (on('tCal') && !viewer) P.push(['tCal', '일지', [
       ph ? '<b>일일 업무</b>: 내 업무를 확인하고 추가·수정합니다. 작성은 PC가 편합니다.' : '<b>일일 업무</b>: 표에서 내 이름의 시간 칸을 눌러 작성합니다.',
       '<b>시설 점검</b>: 구역을 고르고 O·X를 누른 뒤 저장합니다. X를 누르면 특이사항을 적습니다.',
