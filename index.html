@@ -906,7 +906,7 @@ table.jnT th.who { background: #fafbfc; }
 .jwT .dv td { height: 26px; padding: 0 16px; background: #f1f2f4; border-bottom: 1px solid var(--line); color: var(--sub); font-size: 12px; font-weight: 700; }
 @media (max-width: 1499px) { .jwH .lg { display: none; } .jwH .jnBtn { padding: 0 10px; } }
 /* 접은 상태로 폭이 다 들어가면 아래로 내려도 시간 줄이 위에 남음 */
-@media (min-width: 1400px) { .jwW.fit { overflow: clip; } .jwW.fit th { position: sticky; top: 64px; z-index: 2; } .jwW.fit th.who { z-index: 3; } }
+@media (min-width: 1400px) { .jwW.fit { overflow: clip; } .jwW.fit th { position: sticky; top: var(--jwTop, 187px); z-index: 2; } .jwW.fit th.who { z-index: 3; } }
 @media (max-width: 1599px) { .jwT th:not(.who) { font-size: 11px; letter-spacing: -.4px; } }
 .jnCards { display: flex; flex-direction: column; gap: 10px; }
 .jnCard { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
@@ -4823,6 +4823,7 @@ table.jnT th.who { background: #fafbfc; }
       (!mineP || jnTeam ? people.filter(function (p) { return p !== mineP; }).map(function (p, i, a) { var dv = jnDivAt(p, i, a); return (dv ? '<div class="jnDivM">' + dv + '</div>' : '') + mobCard(p); }).join('') : '') + '</div>';
     $('jnBody').innerHTML = isPc ? pc : head + mob;
     jnNow();
+    if (isPc) document.querySelector('#jnBody .jwW').style.setProperty('--jwTop', (parseFloat(getComputedStyle(document.querySelector('#tCal .top')).top) || 0) + document.querySelector('#tCal .top').offsetHeight + 'px'); // 위에 붙어 있는 「일지」 제목 줄 바로 아래
     $('jnPrev').onclick = function () { jnFwd = false; loadJournal(jnLast(jnAdd(jnDate || d.date, -1))); };
     $('jnNext').onclick = function () { var t = jnDate || d.date; if (t < jnLast(d.today)) { jnFwd = true; loadJournal(jnNextDay(t, d.today)); } };
     $('jnPick').onchange = function () {
