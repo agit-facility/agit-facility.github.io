@@ -2956,6 +2956,8 @@ table.jnT th.who { background: #fafbfc; }
   // ----- 내 대휴 -----
   /** 직원은 연장근무만 등록. 주말 근무 등은 담당 4명이 등록 (서버 v0.9.27이 알려 줄 때만) */
   function otOnly() { return !!lv && lv.canWork === false; }
+  /** 담당 4명에게만 보이는 근무 등록의 자물쇠. 회의실 파트는 본인 주말 근무라 붙이지 않음 */
+  function wkLk() { return lv && lv.canWork === true && !mtMe ? lk('근무 담당자') : ''; }
   function renderMine() {
     var only = otOnly();
     var T = lv.ledger.total, today = lv.today;
@@ -2974,13 +2976,13 @@ table.jnT th.who { background: #fafbfc; }
     h += '<div class="lvbtns"><button class="btn" id="lvBtnReq">대휴 신청</button><button class="btn gray" id="lvBtnEarn">' + (only ? '+ 연장근무 등록' : '+ 근무 등록') + '</button><button class="btn gray" id="lvBtnAnn">+ 연차 등록</button></div>';
     // 근무 등록
     h += '<div class="card hide" id="lvEarnForm"><h3>' + (only ? '연장근무 등록' : '근무 등록') + '</h3>' +
-      '<div class="seg' + (only ? ' hide' : '') + '" id="lvEk"><button data-v="주말"' + (only ? '' : ' class="on"') + '>주말 근무</button><button data-v="연장"' + (only ? ' class="on"' : '') + '>연장근무</button></div>' +
+      '<div class="seg' + (only ? ' hide' : '') + '" id="lvEk"><button data-v="주말"' + (only ? '' : ' class="on"') + '>주말 근무' + wkLk() + '</button><button data-v="연장"' + (only ? ' class="on"' : '') + '>연장근무</button></div>' +
       '<label>근무일</label><input type="date" class="in" id="lvEd" value="' + today + '">' +
       '<div id="lvOtBox" class="hide">' +
       '<div style="display:flex;gap:8px"><div style="flex:1"><label>시작</label><input type="time" class="in" id="lvEs" value="18:00"></div>' +
       '<div style="flex:1"><label>종료</label><input type="time" class="in" id="lvEe" value="20:00"></div></div></div>' +
       '<div class="lvnote info" id="lvEprev"></div>' +
-      '<div id="lvEmBox" class="hide"><label for="lvEm">작업 내용 (필수)</label><textarea class="in" id="lvEm" maxlength="200" rows="2" placeholder="예: A동 6층 회의실 도어클로저 교체"></textarea></div>' +
+      '<div id="lvEmBox" class="hide"><label for="lvEm">연장근무 사유 (필수)</label><textarea class="in" id="lvEm" maxlength="200" rows="2" placeholder="예: A동 6층 누수 긴급 조치"></textarea></div>' +
       '<button class="btn" id="lvEsave">등록</button><div class="err" id="lvEerr"></div></div>';
     // 연차 등록
     h += '<div class="card hide" id="lvAnnForm"><h3>연차 등록</h3><div class="small">원이앤에스 통합 인사 관리 시스템에서 결재 완료된 연차 입력 (달력 인원 반영)</div>' +
@@ -3041,7 +3043,7 @@ table.jnT th.who { background: #fafbfc; }
   function earnPreview() {
     var k = document.querySelector('#lvEk button.on').dataset.v;
     $('lvOtBox').classList.toggle('hide', k !== '연장');
-    $('lvEmBox').classList.toggle('hide', k !== '연장'); // 휴일근무는 작업 내용 안 적음, 연장근무는 필수
+    $('lvEmBox').classList.toggle('hide', k !== '연장'); // 휴일근무는 사유 안 적음, 연장근무는 필수
     if (k === '주말') { $('lvEprev').textContent = '주말 근무 12시간 = 1일 + 0.5일로 나눠 적립'; return; }
     var a = $('lvEs').value, b = $('lvEe').value;
     if (!a || !b) { $('lvEprev').textContent = '시작·종료 시각을 넣어 주세요.'; return; }
@@ -3071,7 +3073,7 @@ table.jnT th.who { background: #fafbfc; }
     ['lvEs', 'lvEe'].forEach(function (id) { $(id).onchange = earnPreview; $(id).oninput = earnPreview; });
     $('lvEsave').onclick = function () {
       var k = document.querySelector('#lvEk button.on').dataset.v, memo = k === '연장' ? $('lvEm').value.trim() : '';
-      if (k === '연장' && !memo) { $('lvEerr').textContent = '작업 내용을 적어 주세요.'; return; }
+      if (k === '연장' && !memo) { $('lvEerr').textContent = '연장근무 사유를 적어 주세요.'; return; }
       if (k === '연장' && lv.hour) { saveOt({ kind: k, day: $('lvEd').value, ot: '', start: $('lvEs').value, end: $('lvEe').value, memo: memo, ask: 1 }); return; }
       $('lvEsave').disabled = true; $('lvEerr').textContent = '';
       call('apiLeaveAddEarn', token, { kind: k, day: $('lvEd').value, ot: '', start: $('lvEs').value, end: $('lvEe').value, memo: memo })
@@ -3866,7 +3868,7 @@ table.jnT th.who { background: #fafbfc; }
       // 12/21 7a·15번: 「이 날 대휴 신청」은 빼고, 근무 등록·예정 업무 등록 두 버튼을 날짜 제목 옆 한 줄에
       var red = lv.holidays[d] || !dObj(d).getUTCDay();
       var h = '<div class="cdayHead"><h3' + (red ? ' class="red"' : dObj(d).getUTCDay() === 6 ? ' class="sat"' : '') + '>' + md(d) + (lv.holidays[d] ? ' · ' + esc(lv.holidays[d]) : '') + (isRec(d) ? ' · 리커버리 데이' : '') + '</h3><div class="cdayAct">' +
-        (canWk ? '<button class="mini" id="wkAdd">+ 근무</button>' : '') + (canSc ? '<button class="mini" id="lvDaySc">+ 예정 업무</button>' : '') +
+        (canWk ? '<button class="mini" id="wkAdd">+ 근무' + wkLk() + '</button>' : '') + (canSc ? '<button class="mini" id="lvDaySc">+ 예정 업무</button>' : '') +
         '<button class="mini cdayX" id="lvCdayX">닫기</button></div></div>' + (wkOff ? '' : wkFormHtml(d));
       $('lvCday').classList.remove('wkOn');
       if (!list.length && !pend && !sc.length && !(wkData[d] || []).length) h += emptyIl('empty_cal.png', '이 날 등록된 일정 없음');
