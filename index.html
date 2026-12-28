@@ -5024,14 +5024,19 @@ table.jnT th.who { background: #fafbfc; }
   }
   // ----- 출근 시간 교대 (서버 Shift.gs가 있을 때만, 담당자에게만 d.shift가 옴) -----
   // 기간마다 8시·11시 출근자를 정하면 그 기간 일지의 출근 시간이 바뀜. 나머지는 9시. 하루짜리는 달력의 「출근 변경」
+  // 시설과 회의실 파트는 기간을 따로 등록 (서버가 d.shift.meet를 보낼 때)
+  var shPart = '';
+  function shOf(d) { return shPart && d.shift.meet || d.shift; }
   function shNames(ids) {
-    return jn.shift.people.filter(function (p) { return ids.indexOf(String(p.id).toLowerCase()) >= 0; }).map(function (p) { return p.nick; }).join('·') || '없음';
+    return shOf(jn).people.filter(function (p) { return ids.indexOf(String(p.id).toLowerCase()) >= 0; }).map(function (p) { return p.nick; }).join('·') || '없음';
   }
   function shLine(h8, h11) { return '<b>8시</b> ' + esc(shNames(h8)) + '<br><b>11시</b> ' + esc(shNames(h11)); }
   function shOpen() {
-    var d = jn, L = d.shift.list.slice().reverse();
-    var at = function (h) { return d.people.filter(function (p) { return Number(p.start) === h; }).map(function (p) { return String(p.id).toLowerCase(); }); };
+    var d = jn, S = shOf(d), L = S.list.slice().reverse(), has = {};
+    S.people.forEach(function (p) { has[String(p.id).toLowerCase()] = 1; });
+    var at = function (h) { return d.people.filter(function (p) { return Number(p.start) === h && has[String(p.id).toLowerCase()]; }).map(function (p) { return String(p.id).toLowerCase(); }); };
     var pn = jnPanel('<h3>출근 시간 교대' + lk('담당자', true) + '</h3>' +
+      (d.shift.meet ? '<div class="seg" id="shSeg" style="margin:0 0 6px">' + [['', '시설'], ['회의실', '회의실 파트']].map(function (x) { return '<button data-v="' + x[0] + '"' + (x[0] === shPart ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>' : '') +
       (L.length ? L.map(function (r) {
         return '<div class="jnRes' + (r.pend ? ' pend' : '') + '" data-s="' + esc(r.id) + '"><div class="d">' + esc(md(r.from)) + ' ~ ' + (r.end ? esc(md(r.end)) : '다음 교대 전까지') +
           (r.from <= d.today && (!r.end || d.today <= r.end) ? ' <span class="jnBadge st">적용 중</span>' : '') + '</div>' + shLine(r.h8, r.h11) + '</div>';
@@ -5042,19 +5047,20 @@ table.jnT th.who { background: #fafbfc; }
     });
     $('jnX').onclick = jnClose;
     $('shNew').onclick = function () { shEdit(null); };
+    pn.querySelectorAll('#shSeg button').forEach(function (b) { b.onclick = function () { shPart = b.dataset.v; shOpen(); }; });
   }
   /** r = 고칠 교대(없으면 새로), v = 저장 실패로 다시 열 때 적었던 내용 */
   function shEdit(r, v) {
-    var d = jn, last = d.shift.list[d.shift.list.length - 1];
+    var d = jn, S = shOf(d), part = d.shift.meet ? shPart : '', last = S.list[S.list.length - 1];
     v = v || r || { from: last && last.to ? jnAdd(last.to, 1) : '', to: '', h8: [], h11: [] };
     var who = {};
     v.h8.forEach(function (i) { who[i] = 8; }); v.h11.forEach(function (i) { who[i] = 11; });
     var row = function (h) {
-      return '<label>' + h + '시 출근 <span class="small" data-n="' + h + '"></span></label><div class="jnWho">' + d.shift.people.map(function (p) {
+      return '<label>' + h + '시 출근 <span class="small" data-n="' + h + '"></span></label><div class="jnWho">' + S.people.map(function (p) {
         return '<button type="button" data-h="' + h + '" data-id="' + esc(String(p.id).toLowerCase()) + '">' + esc(p.nick) + '</button>';
       }).join('') + '</div>';
     };
-    var pn = jnPanel('<h3>' + (r ? '출근 시간 교대 수정' : '출근 시간 교대 등록') + '</h3>' +
+    var pn = jnPanel('<h3>' + (part ? '회의실 파트 ' : '') + (r ? '출근 시간 교대 수정' : '출근 시간 교대 등록') + '</h3>' +
       '<div class="fRow"><div><label for="shFrom">시작일</label><input type="date" class="in" id="shFrom" value="' + esc(v.from) + '"></div>' +
       '<div><label for="shTo">종료일 (선택)</label><input type="date" class="in" id="shTo" value="' + esc(v.to) + '"></div></div>' +
       '<div class="small" style="margin-top:6px">종료일을 비우면 다음 교대 전까지 적용</div>' + row(8) + row(11) +
@@ -5074,9 +5080,10 @@ table.jnT th.who { background: #fafbfc; }
     var send = function (o, fn, done, fail) {
       jnClose();
       optRun(jnSt, { date: d.date, apply: function (x) {
-        if (!x.shift) return;
-        x.shift.list = x.shift.list.filter(function (y) { return y.id !== o.id; });
-        if (o.from) { x.shift.list.push({ id: o.id || 'tmp', from: o.from, to: o.to, end: o.to, h8: o.h8, h11: o.h11, pend: true }); x.shift.list.sort(function (a, b) { return a.from < b.from ? -1 : 1; }); }
+        var s = x.shift && (part ? x.shift.meet : x.shift);
+        if (!s) return;
+        s.list = s.list.filter(function (y) { return y.id !== o.id; });
+        if (o.from) { s.list.push({ id: o.id || 'tmp', from: o.from, to: o.to, end: o.to, h8: o.h8, h11: o.h11, pend: true }); s.list.sort(function (a, b) { return a.from < b.from ? -1 : 1; }); }
       }, send: fn, ok: function () {
         Object.keys(jnSt.cache).forEach(function (k) { if (k !== d.date) delete jnSt.cache[k]; });
         toast(done);
@@ -5084,12 +5091,12 @@ table.jnT th.who { background: #fafbfc; }
       }, fail: fail });
     };
     $('shSave').onclick = function () {
-      var o = { id: r ? r.id : '', from: $('shFrom').value, to: $('shTo').value, h8: ids(8), h11: ids(11) };
+      var o = { id: r ? r.id : '', part: part, from: $('shFrom').value, to: $('shTo').value, h8: ids(8), h11: ids(11) };
       var bad = !o.from ? '시작일을 선택해 주세요.' : o.to && o.to < o.from ? '종료일을 확인해 주세요.' : !o.h8.length && !o.h11.length ? '8시 또는 11시 출근자를 선택해 주세요.' : '';
       if (bad) { $('jnErr').textContent = bad; return; }
       send(o, function () { return call('apiShiftSave', token, o, d.date); }, '저장했습니다.', function (e) {
         toast('출근 시간 교대 저장 실패');
-        optReopen(function () { if (!jn || !jn.shift) return; shEdit(r, o); $('jnErr').textContent = '저장 실패: ' + e.message; });
+        optReopen(function () { if (!jn || !jn.shift) return; shPart = part; shEdit(r, o); $('jnErr').textContent = '저장 실패: ' + e.message; });
       });
     };
     if ($('shDel')) $('shDel').onclick = function () {
