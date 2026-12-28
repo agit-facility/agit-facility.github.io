@@ -81,6 +81,7 @@
   .moreBtn { border: 0; background: none; color: var(--sub); font-size: 13px; padding: 6px 0; cursor: pointer; text-decoration: underline; }
   /* 12/21 10번: 같은 날·같은 구분 근무는 한 줄 */
   .wkp { display: inline-flex; align-items: center; gap: 2px; background: #f3f3ee; border-radius: 6px; padding: 1px 4px 1px 6px; margin: 2px 4px 2px 0; font-size: 14px; }
+  .wkp .k, .scrow .k { font-size: 11px; color: var(--sub); font-weight: 400; margin-left: 3px; } /* 12/28 해성: 달력처럼 장소·시간은 이름보다 작고 흐리게 */
   .wkp .x { border: 0; background: none; color: var(--sub); font-size: 14px; line-height: 1; padding: 2px 4px; cursor: pointer; }
   .wkp.pend { opacity: .55; }
   .scrow .when:empty { display: none; }
@@ -223,14 +224,28 @@
   .catRow button span { color: var(--sub); margin-left: 4px; font-size: 12px; }
   .catRow button.on { border-color: #c7dbfd; background: var(--blue-soft); color: var(--blue); font-weight: 700; }
   /* 12/21 모바일 달력: 날짜를 누르면 그날 상세가 아래에서 올라오는 창 */
-  .cdayHead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .cdayHead h3 { margin: 0; }
+  .cdayHead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 8px; }
+  .cdayHead h3 { margin: 0; white-space: nowrap; } /* 12/28 해성: 날짜·공휴일 이름은 한 줄, 색은 달력과 같게 */
+  .cdayHead h3.sat { color: var(--blue); } .cdayHead h3.red { color: var(--red); }
+  .cdayRec { text-align: right; margin-top: 6px; }
+  #wkType { flex-wrap: wrap; overflow-x: visible; }
+  .scFormT { font-weight: 700; } .scFormT:empty { display: none; }
   .cdayX { display: none; }
   @media (max-width: 899px) {
     #lvCday { display: none; }
-    #lvCday.open { display: block; position: fixed; left: 0; right: 0; bottom: 0; margin: 0 !important; max-height: calc(78vh / var(--z, 1)); overflow-y: auto; z-index: 60; border-radius: 18px 18px 0 0; padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
-    #lvCday.open::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: #d6d6cf; margin: 2px auto 12px; }
+    #lvCday.open { display: block; position: fixed; left: 0; right: 0; bottom: 0; margin: 0 !important; max-height: calc(88vh / var(--z, 1)); overflow-y: auto; z-index: 60; border-radius: 18px 18px 0 0; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
+    /* 12/28 해성: 크기 조절이 안 되는데 있던 손잡이 막대를 빼고, 높이는 내용에 맞춰 자동(최대 화면의 88%). 제목 줄은 고정 */
+    #lvCday.open .cdayHead { position: sticky; top: 0; z-index: 2; background: #fff; padding: 16px 0 10px; }
     .cdayX { display: inline-block; }
+    #lvCday.wkOn .cdayX, #lvCday.wkOn #lvDaySc { display: none; } /* 근무 등록이 펼쳐진 동안 「닫기」는 하나만 */
+    /* 예정 업무 등록·수정도 아래에서 올라오는 창 */
+    #scForm:not(.hide) { position: fixed; left: 0; right: 0; bottom: 0; margin: 0 !important; background: #fff; max-height: calc(88vh / var(--z, 1)); overflow-y: auto; z-index: 60; border-radius: 18px 18px 0 0; padding: 0 16px; box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
+    #scForm .scFormT { position: sticky; top: 0; z-index: 2; background: #fff; padding: 16px 0 6px; font-size: 16px; color: var(--ink); }
+    #scForm .scBtns { position: sticky; bottom: 0; z-index: 2; background: #fff; display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 12px; padding: 10px 0 calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+    #scForm .scBtns .btn { flex: 1; width: auto; margin: 0; } #scForm .scBtns #scCancel { order: -1; } #scForm .scBtns .err { flex: 0 0 100%; order: -2; } #scForm .scBtns .err:empty { display: none; }
+    /* 창이 열려 있으면 뒤 화면은 움직이지 않음 */
+    html.lock { overflow: hidden; }
+    #lvCday.open, #scForm, .lvReqBox.open, .dcDetail.open, .jnPanel, .sheet .in2 { overscroll-behavior: contain; }
   }
   /* 12/22 해성 B안: 위 요약 한 줄 + 아래 달력 | 예정 업무 (벤치: Jira 대시보드 줄 단위 박스) */
   .homeSum { display: none; }
@@ -370,6 +385,7 @@
     .lvReqHead { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 10px; font-size: 16px; }
     .lvDim { position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 59; }
   }
+  @media (min-width: 900px) { #scDim { display: none; } }
   .lvflt { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
   .lvflt button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
   .lvflt button.on { border-color: #d6dde6; background: #f2f4f7; font-weight: 700; }
@@ -1205,7 +1221,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
         <div class="card" id="scCard">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">예정 업무</h3><button class="mini hide" id="scAddBtn">+ 등록</button></div>
           <div class="hide" id="scForm" style="margin-top:8px">
-            <div class="small" id="scFormTitle" style="font-weight:700"></div>
+            <div class="small scFormT" id="scFormTitle"></div>
             <div class="seg" id="scType"></div>
             <div class="fRow"><div><label>날짜</label><input type="date" class="in" id="scDate"></div>
             <div id="scTimeBox"><label>시간 (선택)</label><input type="time" class="in" id="scTime"></div></div>
@@ -1220,8 +1236,9 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
             <label>담당 직원 (선택, 여러 명)</label><div id="scOwners"></div>
             <div id="scMore"></div>
             <button class="mini" id="scMoreAdd" style="margin-top:8px">+ 같은 날 업무 줄 추가</button>
-            <button class="btn" id="scSave">등록</button><button class="btn gray hide" id="scCancel">취소</button><div class="err" id="scErr"></div>
+            <div class="scBtns"><button class="btn" id="scSave">등록</button><button class="btn gray hide" id="scCancel">취소</button><div class="err" id="scErr"></div></div>
           </div>
+          <div class="lvDim hide" id="scDim"></div>
           <div id="scList" class="muted" style="margin-top:8px">불러오는 중…</div>
         </div>
         <div class="homeSide">
@@ -2008,13 +2025,14 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     ['vScan', scanClose], ['vLabels', function () { $('vLabels').classList.add('hide'); }], ['jnPanelEl', jnClose],
     ['vItem', function () { $('vItem').classList.add('hide'); }], ['vCase', csHide], ['vChg', chgClose],
     ['vPick', function () { $('vPick').classList.add('hide'); }], ['vGuide', function () { $('vGuide').classList.add('hide'); }], ['vInst', function () { $('vInst').classList.add('hide'); }], ['vMe', meClose],
-    ['lvCday', function () { $('lvCdim').click(); }], ['lvReqBox', closeReq], ['dcDetail', dcCloseDetail]
+    ['scForm', scCloseForm], ['lvCday', dayClose], ['lvReqBox', closeReq], ['dcDetail', dcCloseDetail]
   ];
   function layerOpen(id) {
     var el = $(id); if (!el) return false;
     if (id === 'vBell') return el.open;
     if (id === 'jnPanelEl') return true;
     if (id === 'lvCday' || id === 'lvReqBox' || id === 'dcDetail') return window.innerWidth < 900 && el.classList.contains('open');
+    if (id === 'scForm') return window.innerWidth < 900 && !el.classList.contains('hide') && !$('tHome').classList.contains('hide');
     return !el.classList.contains('hide');
   }
   function layersOpen() { return LAYERS.filter(function (l) { return layerOpen(l[0]); }); }
@@ -2024,7 +2042,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   var navD = 0, navWait = false;
   function curTab() { var t = document.querySelector('.tab:not(.hide)'); return t ? t.id : ''; }
   function baseTab() { var b = document.querySelector('#nav button[data-t]:not(.menuOff):not(.hide)'); return b ? b.dataset.t : 'tHome'; }
-  function navWant() { return $('main').classList.contains('hide') ? 0 : layersOpen().length + (curTab() !== baseTab() ? 1 : 0); }
+  function navWant() { return $('main').classList.contains('hide') ? 0 : layersOpen().length + (scFromDay ? 1 : 0) + (curTab() !== baseTab() ? 1 : 0); }
   function navSync() {
     if (navWait) return;
     var w = navWant();
@@ -2043,6 +2061,21 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     new MutationObserver(navSync).observe(document.body, { childList: true });
     navSync();
   }
+
+  /** 휴대폰에서 창이 열려 있으면 뒤 화면을 고정 (12/28). 창 안의 스크롤, 두 손가락 확대, 키보드가 올라온 상태는 그대로 둠 */
+  function lockSync() { document.documentElement.classList.toggle('lock', window.innerWidth < 900 && layersOpen().length > 0); }
+  new MutationObserver(lockSync).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'open'] });
+  window.addEventListener('resize', lockSync);
+  document.addEventListener('touchmove', function (e) {
+    var vv = window.visualViewport;
+    if (!e.cancelable || e.touches.length > 1 || !document.documentElement.classList.contains('lock') || (vv && (vv.scale > 1.01 || vv.height < window.innerHeight * .8))) return;
+    for (var el = e.target; el && el !== document.body && el.nodeType === 1; el = el.parentElement) {
+      if (el.type === 'range') return;
+      var c = getComputedStyle(el);
+      if ((/auto|scroll/.test(c.overflowY) && el.scrollHeight > el.clientHeight + 1) || (/auto|scroll/.test(c.overflowX) && el.scrollWidth > el.clientWidth + 1)) return;
+    }
+    e.preventDefault();
+  }, { passive: false });
 
   /** 맨 위로 */
   function topBtn() { $('bTop').classList.toggle('hide', window.scrollY < 600); }
@@ -3204,7 +3237,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       };
     });
     box.querySelectorAll('[data-ed]').forEach(function (b) {
-      b.onclick = function (ev) { ev.stopPropagation(); var x = scById[b.dataset.ed]; if (x) { go('tHome'); scOpenForm(x.date, x); } };
+      b.onclick = function (ev) { ev.stopPropagation(); var x = scById[b.dataset.ed]; if (x) { if (curTab() !== 'tHome') go('tHome'); scOpenForm(x.date, x); } };
     });
   }
   /** 오피스 점검 설정값 표기 정리: 「A 14·13·12」「a동14층·13층」 → 「A동 14·13·12층」 (층은 한 번만) */
@@ -3294,11 +3327,13 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     if (v && !$('scPhone').value && !$('scContact').value) { $('scPhone').value = v.phone || ''; $('scContact').value = v.contact || ''; }
   });
   function scOpenForm(date, x) {
+    var mob = window.innerWidth < 900;
+    if (mob && layerOpen('lvCday')) { dayClose(); scFromDay = true; } // 날짜 상세에서 연 경우: 닫으면 그날 상세로 돌아감
     scEditId = x ? x.id : '';
-    $('scForm').classList.remove('hide');
-    $('scFormTitle').textContent = x ? '예정 업무 수정' : '';
+    $('scForm').classList.remove('hide'); $('scDim').classList.remove('hide'); scBtnSync();
+    $('scFormTitle').textContent = x ? '예정 업무 수정' : mob ? '예정 업무 등록' : '';
     $('scSave').textContent = x ? '저장' : '등록';
-    $('scCancel').classList.toggle('hide', !x);
+    $('scCancel').classList.toggle('hide', !x && !mob); $('scCancel').textContent = mob ? '닫기' : '취소';
     if (x) scType = x.type; else if (scType === '기타') scType = '업체';
     scTypeBtns(); scFormKind();
     $('scDate').value = date || (scInfo ? scInfo.today : '');
@@ -3307,12 +3342,24 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     $('scText').value = x ? x.text : ''; $('scVendor').value = x ? x.vendor || '' : ''; $('scPhone').value = x ? x.phone || '' : ''; $('scContact').value = x ? scContactOf(x) : '';
     scOwnerSet(x ? (x.ownerIds || String(x.ownerId || '').split(',')) : []);
     $('scMore').innerHTML = ''; $('scMoreAdd').classList.toggle('hide', !!x); // 줄 추가는 새 등록 때만
-    $('scErr').textContent = '';
+    $('scErr').textContent = ''; scFirst = scVals();
+    if (mob) { $('scForm').scrollTop = 0; return; } // 창으로 뜨므로 화면 이동·키보드 자동 열기 없음
     $('scCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
     $('scText').focus();
   }
-  function scCloseForm() { $('scForm').classList.add('hide'); scEditId = ''; }
-  $('scAddBtn').onclick = function () { if ($('scForm').classList.contains('hide') || scEditId) scOpenForm(); else scCloseForm(); };
+  var scFromDay = false; // 날짜 상세에서 연 등록 창인지
+  function scCloseForm() {
+    $('scForm').classList.add('hide'); $('scDim').classList.add('hide'); scEditId = ''; scBtnSync();
+    if (scFromDay) { scFromDay = false; if (window.innerWidth < 900 && $('lvCday')) dayOpen(); }
+  }
+  function scBtnSync() { var on = !$('scForm').classList.contains('hide'); $('scAddBtn').textContent = on ? '닫기' : '+ 등록'; $('scAddBtn').setAttribute('aria-expanded', on); }
+  $('scAddBtn').onclick = function () { if ($('scForm').classList.contains('hide')) scOpenForm(); else scCloseForm(); };
+  $('scDim').onclick = function () { if (scTyped()) toast(WR_MSG); else scCloseForm(); };
+  dragClose($('scForm'), 'scForm', scTyped, scCloseForm);
+  /** 입력 중인지 (바깥을 눌러도 닫히지 않게). 수정 창은 처음 값과 비교 */
+  function scVals() { return ['scDate', 'scTime', 'scVendor', 'scContact', 'scPhone', 'scText'].map(function (k) { return $(k).value; }).concat(scType, scTmod, scOwnerGet().join(','), [].map.call($('scMore').querySelectorAll('input'), function (i) { return i.value; }).join('')).join('|'); }
+  function scTyped() { return scVals() !== scFirst; }
+  var scFirst = '', WR_MSG = '작성 중인 내용을 먼저 저장하거나 닫아 주세요.';
   $('scCancel').onclick = scCloseForm;
   $('scSave').onclick = function () {
     var o = { date: $('scDate').value, time: scType === '이사' ? '' : scTimeGet(), type: scType, text: $('scText').value,
@@ -3386,7 +3433,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     scType = o.type; scTypeBtns(); scFormKind();
     scTimeSet(o.time);
     $('scText').value = o.text || ''; $('scVendor').value = o.vendor || ''; $('scPhone').value = o.phone || ''; $('scContact').value = o.contact || ''; scOwnerSet(o.ownerIds || String(o.ownerId || '').split(','));
-    $('scErr').textContent = err;
+    $('scErr').textContent = err; scFirst = ''; // 저장 실패로 다시 연 창은 입력 중으로 봄
   }
 
   /** 예정 업무: 달 단위로 받아 합친다. 서버에 예정 업무 기능이 없으면 조용히 끈다 */
@@ -3550,6 +3597,21 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fsOn && !document.fullscreenElement) fsClose(); });
   window.addEventListener('resize', fsDraw);
+  /** 휴대폰: 맨 위에서 아래로 끌어내리면 창 닫기. 입력 중이면 닫지 않음 */
+  function dragClose(box, id, busy, close) {
+    var y0 = null;
+    box.addEventListener('touchstart', function (e) { y0 = layerOpen(id) && box.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+    box.addEventListener('touchend', function (e) { if (y0 !== null && e.changedTouches[0].clientY - y0 > 70 && !busy()) close(); y0 = null; });
+  }
+  function dayOpen() { $('lvCday').classList.add('open'); $('lvCdim').classList.remove('hide'); $('lvCday').scrollTop = 0; }
+  function dayClose() {
+    $('lvCday').classList.remove('open');
+    $('lvCdim').classList.add('hide');
+    var selected = $('lvCgrid').querySelector('.sel');
+    if (selected) selected.focus({ preventScroll: true });
+  }
+  /** 근무 등록 칸에 고르거나 적은 내용이 있는지 */
+  function wkTyped() { var f = $('wkForm'); return !!f && !f.classList.contains('hide') && (!!f.querySelector('#wkWho input:checked') || !!$('wkMemo').value.trim()); }
   function renderCal() {
     var h = '<div class="lvCalWrap"><div class="lvCalMain"><div class="card"><div class="lvhead"><button class="mini" id="lvCp">‹ 이전</button><b id="lvCm">' + ymText(lvCalMonth) + '</b><span class="lvNav"><button class="mini" id="lvCt">오늘</button><button class="mini" id="lvCn">다음 ›</button><button class="mini fsBtn" id="lvFs">전체 화면</button></span></div>' +
       '<div class="lvflt" id="lvFlt"><button data-f="vac"' + (lvFlt.vac ? ' class="on"' : '') + '><i class="b" style="background:#b10202"></i>휴가</button>' +
@@ -3565,7 +3627,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     function redraw() { if (!$('lvCgrid') || !lv) return; $('lvCm').textContent = ymText(lvCalMonth); $('lvCgrid').innerHTML = monthGrid(lvCalMonth, 'cal'); bindCal(); drawDay(); fsDraw(); }
     calRedraw = redraw;
     $('lvFs').onclick = function () {
-      if (writing()) { toast('작성 중인 내용을 먼저 저장하거나 닫아 주세요.'); return; } // 쓰다 만 내용이 있으면 자동 갱신이 멈춤
+      if (writing()) { toast(WR_MSG); return; } // 쓰다 만 내용이 있으면 자동 갱신이 멈춤
       fsOpen(); fsMaxGo();
     };
     function move(n) { lvCalMonth = ymAdd(lvCalMonth, n); redraw(); ensureMonth(lvCalMonth, function () { ensureSched(lvCalMonth, function () { ensureWork(lvCalMonth, redraw); }); }); }
@@ -3597,33 +3659,24 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       });
     }
     // 모바일: 그날 상세를 아래에서 올라오는 창으로 (달력은 그대로 보임). 닫기·바깥 누르기·아래로 끌어내리기로 닫힘
-    function dayOpen() { $('lvCday').classList.add('open'); $('lvCdim').classList.remove('hide'); $('lvCday').scrollTop = 0; }
-    function dayClose() {
-      $('lvCday').classList.remove('open');
-      $('lvCdim').classList.add('hide');
-      var selected = $('lvCgrid').querySelector('.sel');
-      if (selected) selected.focus({ preventScroll: true });
-    }
-    $('lvCdim').onclick = dayClose;
-    (function () {
-      var y0 = null, box = $('lvCday');
-      box.addEventListener('touchstart', function (e) { y0 = box.classList.contains('open') && box.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
-      box.addEventListener('touchend', function (e) { if (y0 !== null && e.changedTouches[0].clientY - y0 > 70) dayClose(); y0 = null; });
-    })();
+    $('lvCdim').onclick = function () { if (wkTyped()) toast(WR_MSG); else dayClose(); };
+    dragClose($('lvCday'), 'lvCday', wkTyped, dayClose);
     function drawDay() {
       var d = lvCalPick || lv.today, list = lvCalData[d] || [], pend = myPending()[d], sc = scData[d] || [];
       var canWk = !wkOff && wkInfo && wkInfo.canEdit, canSc = !scOff && scInfo && scInfo.canAdd && d >= lv.today;
       // 12/21 7a·15번: 「이 날 대휴 신청」은 빼고, 근무 등록·예정 업무 등록 두 버튼을 날짜 제목 옆 한 줄에
+      var red = lv.holidays[d] || !dObj(d).getUTCDay();
       var recBtn = calX && calX.canSkip && d === lastFri(d.slice(0, 7)) ? '<button class="mini" id="lvRecSkip">' + (isRec(d) ? '이달 리커버리 데이 생략' : '리커버리 데이 되살리기') + '</button>' : '';
-      var h = '<div class="cdayHead"><h3>' + md(d) + (lv.holidays[d] ? ' · ' + esc(lv.holidays[d]) : '') + (isRec(d) ? ' · 리커버리 데이' : '') + '</h3><div class="cdayAct">' + recBtn +
+      var h = '<div class="cdayHead"><h3' + (red ? ' class="red"' : dObj(d).getUTCDay() === 6 ? ' class="sat"' : '') + '>' + md(d) + (lv.holidays[d] ? ' · ' + esc(lv.holidays[d]) : '') + (isRec(d) ? ' · 리커버리 데이' : '') + '</h3><div class="cdayAct">' +
         (canWk ? '<button class="mini" id="wkAdd">+ 근무</button>' : '') + (canSc ? '<button class="mini" id="lvDaySc">+ 예정 업무</button>' : '') +
-        '<button class="mini cdayX" id="lvCdayX">닫기</button></div></div>';
+        '<button class="mini cdayX" id="lvCdayX">닫기</button></div></div>' + (recBtn ? '<div class="cdayRec">' + recBtn + '</div>' : '') + (wkOff ? '' : wkFormHtml(d));
+      $('lvCday').classList.remove('wkOn');
       if (!list.length && !pend && !sc.length && !(wkData[d] || []).length) h += emptyIl('empty_cal.png', '이 날 등록된 일정 없음');
       // 12/22 해성: 「휴가 0명 · 휴가자 없음」처럼 두 번 쓰지 않음. 있는 것만 「휴가 2명」 머리와 목록, 다 비면 그림 한 번만 (벤치: 구글 캘린더 하루 보기)
       if (list.length) h += '<div class="schead">휴가 ' + countOn(d) + '명</div><div>' + list.map(function (x) { return esc(x.nick) + ' <span class="small">' + esc(x.kind || '') + (x.part === '종일' ? '' : ' ' + x.part) + '</span>'; }).join(', ') + '</div>';
       if (pend) h += '<div class="small" style="margin-top:6px">승인 대기 (' + esc(pend) + ')</div>';
       var wk = wkData[d] || [];
-      if (!wkOff) h += (wk.length ? '<div class="schead">근무 현황</div>' : '') + wkFormHtml(d) + (wk.length ? moreWrap(wkDayHtml(wk), 'wk' + d) : '');
+      if (!wkOff) h += (wk.length ? '<div class="schead">근무 현황</div>' : '') + (wk.length ? moreWrap(wkDayHtml(wk), 'wk' + d) : '');
       if (!scOff && sc.length) h += '<div class="schead">예정 업무 ' + sc.length + '건</div>' + moreWrap(sc.map(function (x) { return scRowHtml(x, true); }), 'sc' + d);
       $('lvCday').innerHTML = h;
       if ($('lvRecSkip')) $('lvRecSkip').onclick = function () {
@@ -3633,7 +3686,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       $('lvCdayX').onclick = dayClose;
       bindScDel($('lvCday'));
       if (!wkOff) bindWork($('lvCday'), d, redraw);
-      if ($('lvDaySc')) $('lvDaySc').onclick = function () { dayClose(); go('tHome'); scOpenForm(d); };
+      if ($('lvDaySc')) $('lvDaySc').onclick = function () { scOpenForm(d); };
       $('lvCday').querySelectorAll('[data-more]').forEach(function (b) {
         b.onclick = function () { var k = b.dataset.more; dayMore[k] = !dayMore[k]; b.previousElementSibling.classList.toggle('hide', !dayMore[k]); b.textContent = dayMore[k] ? '접기' : b.previousElementSibling.children.length + '건 더 보기'; };
       });
@@ -3980,7 +4033,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   /** 12/21 결정 2: 「등록 호프」는 숨기고 우클릭(휴대폰은 길게 누르기)하면 보임 · 결정 3: 하루짜리는 날짜 없이, 며칠짜리만 기간 */
   function wkRowHtml(x) {
     return '<div class="scrow' + (x.tmp ? ' pend' : '') + '"' + (x.by ? ' data-by="' + esc(x.by) + '"' : '') + '><div class="when">' + (x.from === x.to ? '' : esc(md2(x.from) + '~' + md2(x.to))) + '</div><div class="tx"><span class="sctag tw tw-' + wkCat(x.type) + '">' + esc(wkLabel(x.type)) + '</span>' + esc(x.who) +
-      (x.time ? ' <b>' + esc(+x.time) + '시 출근</b>' : '') + (x.hours ? ' <b>' + esc(WK_SHIFT.indexOf(x.type) >= 0 ? x.hours + '시간' : x.hours.replace('-', '~')) + '</b>' : '') + (x.memo ? ' <span class="small">· ' + esc(x.memo) + '</span>' : '') + '</div>' +
+      (x.time ? ' <span class="k">' + esc(+x.time) + '시 출근</span>' : '') + (x.hours ? ' <span class="k">' + esc(WK_SHIFT.indexOf(x.type) >= 0 ? x.hours + '시간' : x.hours.replace('-', '~')) + '</span>' : '') + (x.memo ? ' <span class="k">' + esc(x.memo) + '</span>' : '') + '</div>' +
       (x.tmp ? '<span class="pendTx">저장 중</span>' : wkInfo && wkInfo.canEdit ? '<button class="mini" data-wd="' + esc(x.id) + '">삭제</button>' : '') + '</div>';
   }
   /** 12/21 10번: 하루짜리 근무는 구분별로 한 줄 (예: 시차출근 우디 8시 · 제로 8시 · 하기 11시), 사람마다 × 로 삭제 */
@@ -3992,7 +4045,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     var rows = order.map(function (k) {
       return '<div class="scrow"><div class="when"></div><div class="tx"><span class="sctag tw tw-' + wkCat(one[k][0].type) + '">' + esc(k) + '</span>' + one[k].map(function (x) {
         var tail = wkTail(x);
-        return '<span class="wkp' + (x.tmp ? ' pend' : '') + '"' + (x.by ? ' data-by="' + esc(x.by) + '"' : '') + '>' + esc(x.who + tail) +
+        return '<span class="wkp' + (x.tmp ? ' pend' : '') + '"' + (x.by ? ' data-by="' + esc(x.by) + '"' : '') + '>' + esc(x.who) + (tail ? '<span class="k">' + esc(tail.trim()) + '</span>' : '') +
           (x.tmp ? ' <span class="pendTx">저장 중</span>' : can ? '<button class="x" data-wd="' + esc(x.id) + '" aria-label="' + esc(x.who) + ' 삭제" title="삭제">×</button>' : '') + '</span>';
       }).join('') + '</div></div>';
     });
@@ -4046,7 +4099,14 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     });
     bindBy(box);
     if (!$('wkForm')) return;
-    if ($('wkAdd')) $('wkAdd').onclick = function () { $('wkForm').classList.toggle('hide'); if (!$('wkForm').classList.contains('hide')) $('wkForm').scrollIntoView({ block: 'nearest' }); };
+    function show(on) {
+      $('wkForm').classList.toggle('hide', !on); box.classList.toggle('wkOn', on);
+      if ($('wkAdd')) { $('wkAdd').textContent = on ? '닫기' : '+ 근무'; $('wkAdd').setAttribute('aria-expanded', on); }
+    }
+    if ($('wkAdd')) $('wkAdd').onclick = function () {
+      var on = $('wkForm').classList.contains('hide'); show(on);
+      if (window.innerWidth < 900) box.scrollTop = 0; else if (on) $('wkForm').scrollIntoView({ block: 'nearest' });
+    };
     function kind() {
       var pl = wkType === '파견' ? wkInfo.places : wkType === '지원' ? (wkInfo.floors || []) : [];
       $('wkPl').innerHTML = pl.map(function (p) { return '<button class="chip" data-pl="' + esc(p) + '">' + esc(p) + '</button>'; }).join('');
@@ -4064,7 +4124,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     kind();
     if (wkDraft) { // 저장 실패 후 다시 그린 폼: 입력값과 오류를 되살림
       var f = wkDraft; wkDraft = null;
-      $('wkForm').classList.remove('hide');
+      show(true);
       $('wkFrom').value = f.o.from; $('wkTo').value = f.o.to; $('wkMemo').value = f.o.memo;
       $('wkWho').querySelectorAll('input').forEach(function (c) { c.checked = f.o.ids.indexOf(c.value) >= 0; });
       $('wkErr').textContent = f.err;
