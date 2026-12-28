@@ -927,7 +927,8 @@ table.jnT tr.jnBarRow td:not(.who) { padding: 0; height: 9px; border-bottom: 0; 
 table.jnT tr.jnBarRow td.bw { background: #6aa84f; } table.jnT tr.jnBarRow td.bo { background: #7a7f87; }
 table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.boh { background: #bfc3c9; }
 .jnBadge.st { background: #d4edbc; color: #11734b; }
-.jnStrip { display: grid; grid-template-columns: repeat(17, 1fr); gap: 1px; margin: 6px 0 4px; }
+/* 12/28 해성: 휴대폰은 요약이라 PC에서 접은 것과 같은 08~20시만 (12칸) */
+.jnStrip { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1px; margin: 6px 0 4px; }
 .jnStrip i { height: 6px; background: #eceef1; border-radius: 1px; }
 .jnStrip i.bw { background: #6aa84f; } .jnStrip i.bwh { background: #b6d7a8; } .jnStrip i.bo { background: #7a7f87; } .jnStrip i.boh { background: #bfc3c9; }
 .jnLunch { margin-left: 4px; border: 1px dashed #c9b26a; background: #fff; color: #6b5200; border-radius: 6px; padding: 1px 7px; font-size: 12px; cursor: pointer; }
@@ -4751,7 +4752,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
       var es = byPerson[p.id] || [], off = jnOff(p) && !(p.bar && p.bar.length);
       if (my) es = es.slice().sort(function (a, b) { return a.time < b.time ? -1 : a.time > b.time ? 1 : 0; });
       return '<div class="jnCard' + (my ? ' jnMy' : '') + (off ? ' off' : '') + '"><div><span class="nm">' + (my ? '내 업무' : esc(p.nick)) + '</span>' + jnStartBadge(p) + jnBadges(p) + '</div>' +
-        '<div class="jnStrip" aria-hidden="true">' + d.hours.map(function (h) { var bc = jnBarCls(p, Number(h)); return '<i' + (bc ? ' class="b' + bc + '"' : '') + '></i>'; }).join('') + '</div>' +
+        '<div class="jnStrip" aria-hidden="true">' + d.hours.filter(function (h) { return Number(h) >= JN_FROM && Number(h) <= JN_TO; }).map(function (h) { var bc = jnBarCls(p, Number(h)); return '<i' + (bc ? ' class="b' + bc + '"' : '') + '></i>'; }).join('') + '</div>' +
         (es.length ? es.map(function (e) {
           var others = e.who.filter(function (n) { return n !== p.nick; });
           return '<div class="jnRow' + (e.pend ? ' pend' : '') + '"><span class="t">' + esc(jnHour(e.time, e.end)) + '</span><span class="jnDot ' + jnPpl(e) + '"></span><span class="x">' + esc(e.text) +
