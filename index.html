@@ -9,6 +9,10 @@
   // 화면 확대 허용. 아이폰은 maximum-scale이 있어도 확대되고, 없애면 입력칸을 누를 때 화면이 저절로 커져서 그대로 둠
   if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)) document.querySelector('meta[name="viewport"]').content = 'width=device-width, initial-scale=1';
 </script>
+<script>
+  // 글자 크기(내 정보): 이 기기에 저장한 값을 화면이 그려지기 전에 적용
+  try { var fz = localStorage.getItem('fa_fs'); if (fz === '110' || fz === '125') document.documentElement.setAttribute('data-fs', fz); } catch (e) {}
+</script>
 <meta name="theme-color" content="#fee500">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -33,7 +37,7 @@
   a { color: var(--ink); }
   input, textarea, select { font: inherit; }
   /* 로그인 */
-  .center { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .center { min-height: calc(100vh / var(--z, 1)); display: flex; align-items: center; justify-content: center; padding: 20px; }
   .box { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 28px 22px; width: 100%; max-width: 380px; }
   .box h1 { font-size: 20px; margin: 0 0 4px; text-align: center; }
   .box p.lead { margin: 0 0 20px; color: var(--sub); font-size: 13px; text-align: center; }
@@ -192,7 +196,7 @@
     #tHome .homeSide > .card, #tHome .pad > #scCard { margin: 0 !important; }
     .toast { bottom: 40px; }
     /* 자재 1개 화면: PC는 가운데 창으로 */
-    #vItem { inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 560px; max-height: 88vh; border-radius: 18px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.35), 0 12px 40px rgba(0,0,0,.2); }
+    #vItem { inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 560px; max-height: calc(88vh / var(--z, 1)); border-radius: 18px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.35), 0 12px 40px rgba(0,0,0,.2); }
     #vItem .head { border-radius: 18px 18px 0 0; padding: 18px 24px 22px; }
     #vItem .pad { padding: 0 24px; }
     #vItem .iFoot { padding: 12px 24px 16px; border-radius: 0 0 18px 18px; }
@@ -201,7 +205,7 @@
   /* 12/21 PC 내 정보: 휴대폰식 아래 창 대신 오른쪽 위 프로필 아래 펼침 창 (벤치: Google·GitHub·Microsoft 365) */
   @media (min-width: 900px) {
     #vMe.sheet { background: transparent; align-items: flex-start; justify-content: flex-end; padding: 68px 24px 0 0; }
-    #vMe .in2 { width: 340px; max-width: 340px; border-top: 0; border-radius: 14px; padding: 16px 16px 14px; max-height: calc(100vh - 90px); box-shadow: 0 0 0 1px var(--line), 0 14px 36px rgba(0,0,0,.18); }
+    #vMe .in2 { width: 340px; max-width: 340px; border-top: 0; border-radius: 14px; padding: 16px 16px 14px; max-height: calc(calc(100vh / var(--z, 1)) - 90px); box-shadow: 0 0 0 1px var(--line), 0 14px 36px rgba(0,0,0,.18); }
     #vMe #meClose { display: none; }
   }
   /* 12/21 대휴 탭(1600px 이상): 내 대휴 · 신청 달력 · 신청서 세 칸 */
@@ -223,7 +227,7 @@
   .cdayX { display: none; }
   @media (max-width: 899px) {
     #lvCday { display: none; }
-    #lvCday.open { display: block; position: fixed; left: 0; right: 0; bottom: 0; margin: 0 !important; max-height: 78vh; overflow-y: auto; z-index: 60; border-radius: 18px 18px 0 0; padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
+    #lvCday.open { display: block; position: fixed; left: 0; right: 0; bottom: 0; margin: 0 !important; max-height: calc(78vh / var(--z, 1)); overflow-y: auto; z-index: 60; border-radius: 18px 18px 0 0; padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
     #lvCday.open::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: #d6d6cf; margin: 2px auto 12px; }
     .cdayX { display: inline-block; }
   }
@@ -361,7 +365,7 @@
   /* v0.6 대휴 신청: 모바일은 아래에서 올라오는 창 */
   @media (max-width: 899px) {
     .lvReqBox { display: none; }
-    .lvReqBox.open { display: block; position: fixed; left: 0; right: 0; bottom: 0; max-height: 90vh; overflow-y: auto; background: var(--bg); z-index: 60; border-radius: 18px 18px 0 0; padding: 12px 12px 28px; box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
+    .lvReqBox.open { display: block; position: fixed; left: 0; right: 0; bottom: 0; max-height: calc(90vh / var(--z, 1)); overflow-y: auto; background: var(--bg); z-index: 60; border-radius: 18px 18px 0 0; padding: 12px 12px 28px; box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
     .lvReqHead { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 10px; font-size: 16px; }
     .lvDim { position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 59; }
   }
@@ -451,7 +455,7 @@
   /* v0.8 홈 화면 추가 안내 (모바일만) */
   .instBtn { display: block; width: 100%; margin-top: 12px; padding: 11px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; font-weight: 700; font-size: 15px; }
   .sheet { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
-  .sheet .in2 { background: #fff; width: 100%; max-width: 480px; border-radius: 20px 20px 0 0; padding: 20px 18px 28px; border-top: 3px solid var(--ink); max-height: 90vh; overflow: auto; }
+  .sheet .in2 { background: #fff; width: 100%; max-width: 480px; border-radius: 20px 20px 0 0; padding: 20px 18px 28px; border-top: 3px solid var(--ink); max-height: calc(90vh / var(--z, 1)); overflow: auto; }
   .sheet h3 { margin: 0; font-size: 18px; }
   .sheet .steps { margin: 14px 0 0; padding: 0; list-style: none; }
   .sheet .steps li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-size: 15px; line-height: 1.5; }
@@ -580,9 +584,9 @@
     .dcWrap.has { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 32vw, 620px); gap: 16px; align-items: start; }
     .dcWrap .card { margin: 0; }
     .dcWrap:not(.has) .dcDetail { display: none; }
-    .dcDetail { position: sticky; top: 238px; max-height: calc(100vh - 254px); overflow-y: auto; overflow-wrap: anywhere; }
+    .dcDetail { position: sticky; top: 238px; max-height: calc(calc(100vh / var(--z, 1)) - 254px); overflow-y: auto; overflow-wrap: anywhere; }
     .dcHead { display: flex !important; justify-content: space-between; align-items: center; padding: 0 0 10px; }
-    .dcPv { height: max(340px, calc(100vh - 540px)); }
+    .dcPv { height: max(340px, calc(calc(100vh / var(--z, 1)) - 540px)); }
     .dcInfo { display: flex; align-items: center; gap: 14px; margin: 0 0 8px; }
     .dcInfo .chk { margin: 0 0 0 auto; font-size: 13px; }
     .dcInfo select { border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; padding: 5px 8px; }
@@ -622,7 +626,7 @@
     .dcTree .dcT.sub { padding-left: 10px; }
     .dcTree .btn { margin-top: 4px !important; padding: 9px; font-size: 14px; }
     .dcDetail { display: none; }
-    .dcDetail.open { display: block; position: fixed; left: 0; right: 0; bottom: 0; max-height: 88vh; overflow-y: auto; z-index: 60; border-radius: 18px 18px 0 0; margin: 0; padding: 14px 16px 28px; box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
+    .dcDetail.open { display: block; position: fixed; left: 0; right: 0; bottom: 0; max-height: calc(88vh / var(--z, 1)); overflow-y: auto; z-index: 60; border-radius: 18px 18px 0 0; margin: 0; padding: 14px 16px 28px; box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
     .dcHead { display: flex; justify-content: space-between; align-items: center; padding: 0 0 8px; }
     .dcPv { height: 240px; }
   }
@@ -654,7 +658,7 @@
   #vBell::backdrop { background: rgba(0,0,0,.32); }
   .bellHead { display: flex; align-items: center; gap: 10px; padding: 18px; border-bottom: 1px solid var(--line); }
   .bellHead h3 { margin: 0 auto 0 0; font-size: 18px; }
-  #bellList { max-height: 65vh; overflow-y: auto; padding: 4px 18px 12px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+  #bellList { max-height: calc(65vh / var(--z, 1)); overflow-y: auto; padding: 4px 18px 12px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
   #bellList .unread { background: var(--blue-soft); border-radius: 10px; padding: 10px; margin: 6px 0; border: 0; }
   #bellList .small { margin-top: 3px; }
   @media (max-width: 899px) {
@@ -764,7 +768,7 @@ table.jnT td.c { vertical-align: top; height: 48px; }
 .ckOX { flex: none; width: 46px; height: 40px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-size: 17px; font-weight: 800; color: #b5b9c0; cursor: pointer; }
 .ckOX.o.on { background: #6aa84f; border-color: #6aa84f; color: #fff; }
 .ckOX.x.on { background: var(--red); border-color: var(--red); color: #fff; }
-@media (min-width: 900px) { .jnPanel.wide { width: min(1240px, 94vw); } }
+@media (min-width: 900px) { .jnPanel.wide { width: min(1240px, calc(94vw / var(--z, 1))); } }
 /* 12/23 해성: 이달 표 글자가 세로로 나오던 문제. 일지 표의 칸 균등 분할(fixed)이 같이 걸려 항목 칸이 날짜 칸만큼 좁아졌음 → 항목 칸 폭을 따로 */
 table.jnT.ckM { table-layout: auto; min-width: 1090px; }
 table.ckM td { text-align: center; min-width: 26px; padding: 4px 2px; }
@@ -864,7 +868,7 @@ table.jnT:not(.ckM) thead th { padding: 7px 2px; }
 .jnPc { display: none; }
 @media (min-width: 900px) { .jnPc { display: block; } .jnMob { display: none; } }
 .jnDim { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 40; }
-.jnPanel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 88vh; overflow-y: auto; background: #fff; border-radius: 16px 16px 0 0; padding: 16px; z-index: 41; box-shadow: 0 -6px 24px rgba(0,0,0,.15); }
+.jnPanel { position: fixed; left: 0; right: 0; bottom: 0; max-height: calc(88vh / var(--z, 1)); overflow-y: auto; background: #fff; border-radius: 16px 16px 0 0; padding: 16px; z-index: 41; box-shadow: 0 -6px 24px rgba(0,0,0,.15); }
 @media (min-width: 900px) { .jnPanel { left: auto; top: 0; bottom: 0; width: 440px; max-height: none; border-radius: 0; box-shadow: -8px 0 28px rgba(0,0,0,.15); } }
 .jnPanel h3 { margin: 0 0 10px; font-size: 17px; }
 .jnPanel label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px; }
@@ -1018,6 +1022,21 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   #minBar .mb { display: flex; align-items: center; gap: 8px; } #minBar .in { flex: 1; min-width: 0; margin: 0; } #minBar .btn { flex: none; width: auto; margin: 0; padding: 0 18px; min-height: 46px; } #minBar .mt { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px; }
   @media (min-width: 900px) { #invBox { max-width: 640px; } #minBar { left: 240px; bottom: 20px; } }
   @media (max-width: 899px) { .lkPc { display: none; } } /* 휴대폰 검색 목록에는 장부·실사가 안 나옴 */
+  /* 12/28 해성: 글자 크기 3단계(내 정보). 화면 전체를 같은 비율로 키우고, 화면 높이 기준 값은 --z로 나눠 창이 넘치지 않게 함 */
+  html[data-fs="110"] { --z: 1.1; zoom: 1.1; } html[data-fs="125"] { --z: 1.25; zoom: 1.25; }
+  html[data-fs="110"] #calFs { zoom: .90909; } html[data-fs="125"] #calFs { zoom: .8; } /* 달력 전체 화면은 화면 크기에 맞춰 글자를 따로 정함 */
+  .meFs { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); padding: 8px 2px; font-size: 15px; }
+  .meFs > div { display: flex; padding: 3px; border-radius: 10px; background: #eceef1; }
+  .meList .meFs button { display: block; width: auto; min-height: 36px; border: 0; border-radius: 8px; padding: 0 11px; font-size: 13px; color: var(--sub); text-align: center; white-space: nowrap; }
+  .meList .meFs button.on { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+  /* 시설 점검 주간 표: 글자를 키우면 폭이 모자라므로 특이사항을 아래로 내리는 기준도 함께 키움 */
+  @media (max-width: 1319px) { html[data-fs="110"] .cwG { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 1499px) { html[data-fs="125"] .cwG { grid-template-columns: minmax(0, 1fr); } }
+  #clSeg { position: relative; } /* 숨김 글자(자물쇠 설명)가 화면 폭을 넓히지 않게 */
+  @media (max-width: 899px) {
+    html[data-fs="125"] #lvCgrid .nm.vn { font-size: 8px; padding: 0 2px; letter-spacing: -.04em; }
+    html[data-fs="125"] #lvCm { font-size: 15px; }
+  }
 </style>
 </head>
 <body>
@@ -1057,6 +1076,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   <div class="pfRow big"><span class="pfAv" id="meAv2"></span><span class="pfT"><span class="pfN"><b id="meId2"></b></span><span class="pfS">● 온라인</span></span></div>
   <div class="meList">
     <button id="meRoleRow">권한<span id="meRole"></span></button>
+    <div class="meFs"><span id="meFsT">글자 크기</span><div id="meFs" role="group" aria-labelledby="meFsT"><button data-v="100">보통</button><button data-v="110">크게</button><button data-v="125">더 크게</button></div></div>
     <button id="meChar">AI 어시스턴트 캐릭터<span id="meCharName"></span></button>
     <button id="meAdmin" class="hide"><b class="lkN">관리<i class="lk" data-lk="관리자"></i></b><span>›</span></button>
     <button id="meGuide">사용 안내<span>›</span></button>
@@ -1773,6 +1793,19 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
   $('meClose').onclick = meClose;
   $('vMe').onclick = function (e) { if (e.target === $('vMe')) meClose(); };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('vMe').classList.contains('hide')) meClose(); });
+  /** 글자 크기: 기기별 저장. 실제 확대는 html[data-fs] 스타일이 처리 */
+  function fsMark() {
+    var v = document.documentElement.getAttribute('data-fs') || '100';
+    $('meFs').querySelectorAll('button').forEach(function (b) { var on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  }
+  $('meFs').onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var v = b.dataset.v, h = document.documentElement;
+    if (v === '100') h.removeAttribute('data-fs'); else h.setAttribute('data-fs', v);
+    try { if (v === '100') localStorage.removeItem('fa_fs'); else localStorage.setItem('fa_fs', v); } catch (x) {}
+    fsMark();
+  };
+  fsMark();
   $('meChar').onclick = function () { meClose(); inPickOpen(); };
   $('meAdmin').onclick = function () { meClose(); go('tAdmin'); };
   $('meInst').onclick = function () { meClose(); if (window.instOpen) window.instOpen(); };
@@ -4350,8 +4383,9 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     p.innerHTML = '<div class="t">' + esc(jnHour(e.time, e.end)) + ' · ' + esc(e.who.join(', ')) + '</div><div class="x">' + esc(e.text) + '</div>' +
       '<div class="small">적은 사람 ' + esc(e.by) + (e.edited ? ' · 고친 사람 ' + esc(e.editBy) : '') + '</div>';
     document.body.appendChild(p);
-    var r = b.getBoundingClientRect(), x = Math.min(r.left, window.innerWidth - p.offsetWidth - 8);
-    p.style.left = Math.max(8, x) + 'px'; p.style.top = (r.bottom + window.scrollY + 4) + 'px';
+    var z = +document.documentElement.getAttribute('data-fs') / 100 || 1, k = p.getBoundingClientRect().width / p.offsetWidth > (1 + z) / 2 ? z : 1; // 글자 크기 배율. k는 좌표에 배율이 이미 들어 있는지(브라우저마다 다름)
+    var r = b.getBoundingClientRect(), x = Math.min(r.left / k, window.innerWidth / z - p.offsetWidth - 8);
+    p.style.left = Math.max(8, x) + 'px'; p.style.top = (r.bottom / k + window.scrollY / z + 4) + 'px';
   }
   function renderJournal() {
     var d = jn; if (!d) return;
