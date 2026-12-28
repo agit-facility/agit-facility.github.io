@@ -1,0 +1,12 @@
+{
+  "name": "앱 알림 시험",
+  "short_name": "알림 시험",
+  "lang": "ko",
+  "display": "standalone",
+  "background_color": "#f5f6f8",
+  "theme_color": "#fee500",
+  "icons": [
+    { "src": "../assets/brand/agit-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "../assets/brand/agit-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
