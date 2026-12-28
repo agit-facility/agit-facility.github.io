@@ -13,6 +13,7 @@
   // 글자 크기(내 정보): 이 기기에 저장한 값을 화면이 그려지기 전에 적용
   try { var fz = localStorage.getItem('fa_fs'); if (fz === '110' || fz === '125') document.documentElement.setAttribute('data-fs', fz); } catch (e) {}
 </script>
+<meta name="color-scheme" content="only light"> <!-- 브라우저가 화면을 자동으로 어둡게 바꾸지 않게 함 -->
 <meta name="theme-color" content="#fee500">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4121,7 +4122,7 @@ table.jnT tr.jnBarRow td.bwh { background: #b6d7a8; } table.jnT tr.jnBarRow td.b
     var P = [['start', '시작', [
       ph ? '<b>홈 화면에 앱 추가</b>를 먼저 하고, 추가한 아이콘으로 열어 로그인합니다.' : '맥북과 휴대폰에서 <b>각각 한 번씩</b> 로그인하면 이후 자동으로 로그인됩니다.',
       '아이폰은 사파리에서 로그인했어도 아이콘에서 한 번 더 로그인할 수 있습니다.',
-      '비밀번호를 잊으면 관리자에게 <b>재발급</b>을 요청합니다. 변경은 「내 정보」에서 합니다.']]];
+      '비밀번호를 잊으면 관리자에게 <b>재발급</b>을 요청합니다. 변경은 「내 정보」에서 합니다.'].concat(/SamsungBrowser/i.test(navigator.userAgent) ? ['화면이 어둡게 보이면 삼성 인터넷 <b>메뉴</b>에서 <b>「밝은 웹페이지」</b>를 누릅니다.'] : [])]];
     if (gdTrial()) P.push(['trial', '가오픈', [
       '<b>공식 기록은 기존 방식대로</b> 남깁니다. 앱에는 연습으로 입력합니다.',
       '연습은 <b>12월 날짜</b>로 합니다. 12월 기록은 정식 사용 전에 정리합니다.',
