@@ -940,6 +940,9 @@ table.jnT th.who { background: #fafbfc; }
 .jwT tr.l2 td.c { border-bottom-color: var(--line); } .jwT tbody:last-child tr:last-child td, .jwT tbody:last-child td.who { border-bottom: 0; }
 .jwT td.nw { background: #f7f8f9; } .jwT td.c.now { background: #fffbe3; } .jwT tbody.off td.c { background: #f7f8f9; } .jwT tbody.off b { color: var(--sub); }
 .jwT td.c:not(.f):hover { background: #fff6c4; }
+/* 12/29 해성: 빈 칸을 누르면 그 시간·그 사람으로 적기 → 마우스를 올린 빈 칸에 「+」 */
+.jwT td.c:not(.f):hover { position: relative; }
+.jwT td.c:not(.f):hover::after { content: '+'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: #8a7400; pointer-events: none; }
 .jwT td.c.f.p1 { background: #f4cccc; } .jwT td.c.f.p2 { background: #ffff00; } .jwT td.c.f.p3 { background: #00ffff; }
 .jwT .jnE { height: 22px; margin: 0; padding: 0 7px; border-radius: 0; background: none; font-size: 12px; line-height: 22px; white-space: nowrap; overflow: hidden; } /* 시트의 「자르기」처럼 칸만큼만 보임 */
 .jwT .jwMe td.who { box-shadow: inset 4px 0 0 var(--y); } .jwT .jwMe b { font-weight: 800; }
@@ -5090,6 +5093,25 @@ table.jnT th.who { background: #fafbfc; }
         });
       };
       jnClose();
+      // 12/29 해성: 여러 건은 서버에 한 번에(JournalMany.gs가 있을 때 하루치에 saveMany가 옴). 없으면 예전처럼 한 건씩
+      if (!e && multi && d.saveMany) {
+        var tmp0 = 'tmp' + Date.now() + '_';
+        optRun(jnSt, { date: d.date, apply: function (x) {
+          var at = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16).replace('T', ' ');
+          list.forEach(function (it, i) {
+            x.entries.push({ id: tmp0 + i, date: d.date, by: nk, at: at, time: t, end: en, text: it.x.trim(), ids: it.ids.slice(), pend: true,
+              who: x.people.filter(function (p) { return it.ids.indexOf(p.id) >= 0; }).map(function (p) { return p.nick; }) });
+          });
+        }, send: function () { return call('apiJournalSaveMany', token, { date: d.date, time: t, end: en, items: list.map(function (it) { return { text: it.x, ids: it.ids }; }) }); },
+          keep: keep,
+          ok: function () { left = []; if (drGet(dr.key)) keep(); toast(list.length + '건 저장했습니다.'); },
+          fail: function (er) {
+            toast('일지 저장 실패 · 적은 내용은 보관했습니다.');
+            list.forEach(function (it) { it.open = true; }); keep();
+            optReopen(function () { jnOpen(null, { day: d, time: t, end: en, items: list, dk: dr.key }); $('jnErr').textContent = '저장 실패: ' + er.message; });
+          } });
+        return;
+      }
       list.forEach(function (it, i) {
         var o = { id: e ? e.id : '', date: d.date, time: t, end: en, text: it.x, ids: it.ids }, tmp = 'tmp' + Date.now() + '_' + i;
         optRun(jnSt, { date: d.date, apply: function (x) {
