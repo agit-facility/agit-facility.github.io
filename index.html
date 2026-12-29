@@ -942,6 +942,7 @@ table.jnT th.who { background: #fafbfc; }
 .jwT td.c:not(.f):hover { background: #fff6c4; }
 /* 12/29 해성: 빈 칸을 누르면 그 시간·그 사람으로 적기 → 마우스를 올린 빈 칸에 「+」 */
 .jwT td.c:not(.f):hover { position: relative; }
+.jwT td.c.drag, .jwT td.c.drag:hover { background: #ffe680; box-shadow: inset 0 0 0 1px #d9b800; } .jwT td.c.drag::after { content: none; }
 .jwT td.c:not(.f):hover::after { content: '+'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: #8a7400; pointer-events: none; }
 .jwT td.c.f.p1 { background: #f4cccc; } .jwT td.c.f.p2 { background: #ffff00; } .jwT td.c.f.p3 { background: #00ffff; }
 .jwT .jnE { height: 22px; margin: 0; padding: 0 7px; border-radius: 0; background: none; font-size: 12px; line-height: 22px; white-space: nowrap; overflow: hidden; } /* 시트의 「자르기」처럼 칸만큼만 보임 */
@@ -4611,6 +4612,16 @@ table.jnT th.who { background: #fafbfc; }
   var JN_PRESETS = ['오전 온도, 습도 점검', '오후 온도, 습도 점검', '오피스 점검 (내부, 캔틴, 자동문)', '리프레시존 점검 (리커버리, 수면실, 샤워실)', '지하 식당 점검', '저층부 가구 점검',
     '지하 1, 3, 4, 5층 창고 점검', '승강기 점검', '야외 테라스 점검', '화장실 점검', '임원실 온도 점검', '오전 B.IOT / 현장 점검 Biot /', '오후 B.IOT / 현장 점검 Biot /'];
   var calView = 'day', jn = null, jnDate = '', jnPart = '', jnEarly = false, jnLate = false, jnTeam = false;
+  /** 칸 끌기 중인 상태 {tr, id, a(시작 시간), b(지금 시간), moved}. 손을 떼면 그 시간대로 일지 작성 창을 엶 */
+  var jnDrag = null;
+  document.addEventListener('mouseup', function () {
+    var g = jnDrag; if (!g) return;
+    setTimeout(function () { if (jnDrag === g) jnDrag = null; }, 0); // 바로 뒤 click이 한 칸 창을 또 열지 않게
+    document.querySelectorAll('#jnBody td.drag').forEach(function (x) { x.classList.remove('drag'); });
+    if (!g.moved) return;
+    var lo = Math.min(Number(g.a), Number(g.b)), hi = Math.max(Number(g.a), Number(g.b)), pd = function (n) { return ('0' + n).slice(-2); };
+    jnOpen(null, { time: pd(lo), end: pd(hi), ids: [g.id] });
+  });
   var JN_FROM = 8, JN_TO = 19; // 기본으로 펼쳐 보이는 시간 칸 (8시~20시). 7시와 20~23시는 접어 두고 필요할 때 펼침
   document.querySelectorAll('#jnSeg button').forEach(function (b) { b.onclick = function () { calView = b.dataset.v; setSeg('jnSeg', calView); loadCal(); }; });
   function loadCal() {
@@ -4919,8 +4930,20 @@ table.jnT th.who { background: #fafbfc; }
       b.onmouseenter = function () { if (en) jnTip(b, en); };
       b.onmouseleave = function () { var t = $('jnTipEl'); if (t) t.remove(); };
     });
+    // 12/29 해성: 같은 사람 줄에서 칸을 옆으로 끌면 그 시간대(예: 09:00~11:00)로 적기. 한 칸 누르기는 그대로
     document.querySelectorAll('#jnBody td.c').forEach(function (td) {
-      td.onclick = function () { jnOpen(null, { time: td.dataset.h, ids: [td.dataset.id] }); };
+      td.onclick = function () { if (jnDrag && jnDrag.moved) return; jnOpen(null, { time: td.dataset.h, ids: [td.dataset.id] }); };
+      td.onmousedown = function (ev) {
+        if (ev.button !== 0 || (ev.target.closest && ev.target.closest('.jnE'))) return;
+        jnDrag = { tr: td.parentNode, id: td.dataset.id, a: td.dataset.h, b: td.dataset.h, moved: false };
+        ev.preventDefault(); // 끄는 동안 글자가 선택되지 않게
+      };
+      td.onmouseenter = function () {
+        var g = jnDrag; if (!g || td.parentNode !== g.tr || td.dataset.id !== g.id) return;
+        g.b = td.dataset.h; g.moved = g.b !== g.a;
+        var lo = Math.min(Number(g.a), Number(g.b)), hi = Math.max(Number(g.a), Number(g.b));
+        g.tr.querySelectorAll('td.c').forEach(function (x) { var n = Number(x.dataset.h); x.classList.toggle('drag', n >= lo && n <= hi && g.moved); });
+      };
     });
     document.querySelectorAll('#jnBody .ad').forEach(function (b) { b.onclick = function () { jnOpen(null, { ids: [b.dataset.add] }); }; });
     document.querySelectorAll('#jnBody .jnFix').forEach(function (b) { b.onclick = jnMineSheet; });
