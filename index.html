@@ -648,6 +648,8 @@
   .dcR .qty { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 4px; min-width: 0; flex: none; }
   .dcK { display: inline-block; border-radius: 6px; padding: 1px 6px; font-size: 11px; font-weight: 700; background: var(--bg); color: var(--sub); }
   .dcK.doc { background: var(--blue-soft); color: var(--blue); }
+  .dcK i.dcGi { display: inline-block; width: 8px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .dcK i.dcGi.gd { background: #4285f4; } .dcK i.dcGi.gs { background: #0f9d58; } .dcK i.dcGi.gp { background: #f4b400; } .dcK i.dcGi.gf { background: #7248b9; }
   .dcPin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
   .dcPin b { font-size: 13px; }
   .dcPin a { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; color: var(--ink); text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1125,6 +1127,7 @@ table.jnT th.who { background: #fafbfc; }
   .exH { margin: 16px 2px 8px; font-size: 13px; font-weight: 700; color: var(--sub); }
   .invTabs, .invQ2 { display: flex; gap: 8px; } .invTabs { margin-bottom: 10px; } .invQ2 { margin-top: 10px; }
   .invTabs button, .invQ2 button { flex: 1; min-width: 0; min-height: 44px; border: 1px solid var(--line); background: #fff; border-radius: 10px; font-size: 15px; }
+  .invB.invS { margin-top: 6px; } .invB.invS button { min-height: 34px; font-size: 13px; color: var(--sub); }
   .invB { display: flex; flex-wrap: wrap; gap: 6px; } .invB button { min-width: 38px; min-height: 42px; padding: 0 10px; border: 1px solid var(--line); background: #fff; border-radius: 10px; font-size: 15px; color: var(--ink); }
   .invTabs .on, .invQ2 .on, .invB .on { background: var(--blue-soft); color: var(--blue); border-color: #8eb6f7; font-weight: 700; }
   .invL { font-size: 12px; color: var(--sub); margin: 10px 0 5px; } .invOld { color: var(--blue); margin-top: 4px; }
@@ -2333,7 +2336,7 @@ table.jnT th.who { background: #fafbfc; }
     if (!o || !me || o.id !== me.id || Date.now() - o.at > 60000) return;
     if (o.month) lvCalMonth = o.month;
     jnDate = o.jnDate; ckDate = o.ckDate; ckZone = o.ckZone; calView = o.calView; setSeg('jnSeg', calView);
-    stockCat = o.cat; $('stockQ').value = o.q; setSeg('stockSeg', { status: 'inv', extra: 'search' }[o.seg] || o.seg || 'search'); dcSel = o.dcSel; $('dcQ').value = o.dcQ;
+    stockCat = o.seg === 'tool' ? TOOL : o.cat; $('stockQ').value = o.q; setSeg('stockSeg', { status: 'inv', extra: 'search', tool: 'match' }[o.seg] || o.seg || 'search'); dcSel = o.dcSel; $('dcQ').value = o.dcQ;
     if (o.tab && (o.tab !== 'tAdmin' || me.role === '관리자')) go(o.tab);
     if (o.tab === 'tStock') renderStock();
     if (o.fs) fsOpen(); // 새 버전으로 다시 열려도 달력은 그대로. 브라우저 전체 화면은 풀리므로 「화면 채우기」가 보임
@@ -2464,8 +2467,9 @@ table.jnT th.who { background: #fafbfc; }
       '</div><div class="lq"><b>' + (none ? '–' : many ? '다량' : esc(it.cur)) + '</b>' + (none || many ? '' : ' <span>' + esc(it.unit) + '</span>') + (it.loose ? '<div class="loose">+ 낱개 ' + esc(it.loose) + '</div>' : '') + (locTx(it) ? '<div class="locT">' + esc(locTx(it)) + '</div>' : '') + '</div></div>';
   }
   function renderStock() {
-    var mode = document.querySelector('#stockSeg button.on').dataset.v, inv = mode === 'inv', tool = mode === 'tool';
-    pool = stock.filter(function (it) { return isTool(it) === tool; });
+    // 12/29 PRD C1: 담당자 항목은 실사·품목 관리 2개. 공구·장비는 품목 관리의 마지막 분류 칩(기존 공구·장비 화면을 그대로 씀)
+    var mode = document.querySelector('#stockSeg button.on').dataset.v, inv = mode === 'inv', tool = mode === 'match' && stockCat === TOOL;
+    pool = mode === 'match' ? stock.slice() : stock.filter(function (it) { return !isTool(it); });
     $('invBox').classList.toggle('hide', !inv); $('stockSR').classList.toggle('hide', inv && invSub === 'in');
     if (inv) {
       invShow();
@@ -2473,13 +2477,13 @@ table.jnT th.who { background: #fafbfc; }
       mode = 'status'; // 재고 차이: 확정 대기 아래에 전체 현황
     }
     $('stockList').classList.toggle('liteOn', mode === 'search'); // 휴대폰 「검색」만 간결하게. 재고 차이는 장부·실사가 필요해 그대로
-    var io = mode === 'io', noCat = io || tool || (mode === 'match' && mtF === 'extra') || !stock.length;
+    var io = mode === 'io', noCat = io || (mode === 'match' && !tool && mtF === 'extra') || !stock.length;
     $('stockCats').classList.toggle('hide', noCat); $('stockCatSel').classList.toggle('hide', noCat);
     $('stockIo').classList.toggle('hide', !io); $('stockList').classList.toggle('hide', io); $('stockInfo').classList.toggle('hide', io);
     if (io) { $('stockStats').classList.add('hide'); $('minBar').classList.add('hide'); ioSeen(); return; }
-    $('minBar').classList.toggle('hide', mode !== 'match' && mode !== 'tool');
-    if (!tool) renderCats();
-    if (mode === 'match' || mode === 'tool') { renderMatch(tool); return; }
+    $('minBar').classList.toggle('hide', mode !== 'match');
+    renderCats();
+    if (mode === 'match') { renderMatch(tool); return; }
     var q = $('stockQ').value.trim().toLowerCase();
     var words = q ? q.split(/\s+/) : [];
     var counts = { ok: 0, over: 0, short: 0, wait: 0 }, byApp = { ok: 0, over: 0, short: 0 };
@@ -4539,9 +4543,9 @@ table.jnT th.who { background: #fafbfc; }
       ph ? '<b>일일 업무</b>: 내 업무를 확인하고 추가·수정합니다. 작성은 PC가 편합니다.' : '<b>일일 업무</b>: 표에서 내 이름의 시간 칸을 눌러 작성합니다.',
       '<b>시설 점검</b>: 구역을 고르고 O·X를 누른 뒤 저장합니다. X를 누르면 특이사항을 적습니다.'].concat(mtMe ? [] : ['<b>업무분류</b>: 작업 내용을 입력하면 대분류·중분류를 찾아 줍니다.'])]);
     if (on('tDocs')) P.push(['tDocs', '자료', [
-      '<b>독스</b>는 누르면 바로 원본이 열립니다. 업무용 지메일로 로그인되어 있어야 합니다.',
+      '<b>Google 문서</b>(문서·스프레드시트·프레젠테이션)는 누르면 바로 원본이 열립니다. 업무용 지메일로 로그인되어 있어야 합니다.',
       '<b>사진·파일</b>은 앱 안에서 보고, 그림을 누르면 전체 화면이 됩니다. <b>글</b>은 바로 읽습니다.',
-      '자주 쓰는 독스는 <b>별표</b>를 누르면 맨 위에 고정됩니다.']]);
+      '자주 쓰는 Google 문서는 <b>별표</b>를 누르면 맨 위에 고정됩니다.']]);
     if (on('tStock')) P.push(['tStock', '자재', viewer ? ['품목명·규격·분류로 자재를 검색합니다.', '네임택 QR을 찍으면 해당 품목이 바로 열립니다.'] : [
       '네임택 <b>QR</b>을 찍거나 품목명으로 검색해 자재를 엽니다.',
       '<b>출고·입고·반납</b>을 고르고 수량을 넣어 등록합니다. 쓰고 남은 것은 반납입니다.',
@@ -5887,9 +5891,12 @@ table.jnT th.who { background: #fafbfc; }
   }
   $('dcQ').addEventListener('input', function () { if (dc) { renderDocs(); dcFind(); } });
   // 12/29 해성: 즐겨찾기(북마크)를 대신하는 것이 목표. 독스는 한 번에 원본, 사진·파일은 앱 안에서, 글은 본문으로
-  var DC_KIND = { doc: '독스', file: '사진·파일', text: '글', web: '링크' }, dcKind = '', dcUse = {}, dcSort = 'use', dcShown = '', dcOpen = '', dcHit = { q: '', ids: {}, on: false }, dcHitT = 0;
+  var DC_KIND = { doc: 'Google 문서', file: '사진·파일', text: '글', web: '링크' }, dcKind = '', dcUse = {}, dcSort = 'use', dcShown = '', dcOpen = '', dcHit = { q: '', ids: {}, on: false }, dcHitT = 0;
   var dcPc = window.matchMedia('(min-width: 900px)');
   function dcKindOf(x) { return !/^https:\/\//.test(x.link || '') ? 'text' : /^https:\/\/docs\.google\.com\//.test(x.link) ? 'doc' : /^https:\/\/drive\.google\.com\//.test(x.link) ? 'file' : 'web'; }
+  /** 12/29 PRD A1: Google 문서 안에서 문서·스프레드시트·프레젠테이션을 아이콘으로 구분 */
+  function dcDocSub(x) { var m = /docs\.google\.com\/(document|spreadsheets|presentation|forms)\//.exec(x.link || ''); return m ? { document: ['gd', '문서'], spreadsheets: ['gs', '스프레드시트'], presentation: ['gp', '프레젠테이션'], forms: ['gf', '설문지'] }[m[1]] : null; }
+  function dcBadge(x) { var k = dcKindOf(x), d = k === 'doc' && dcDocSub(x); return '<span class="dcK ' + k + '">' + (d ? '<i class="dcGi ' + d[0] + '" aria-hidden="true"></i>' + 'Google ' + d[1] : DC_KIND[k]) + '</span>'; }
   function dcDirect(x) { var k = dcKindOf(x); return k === 'doc' || k === 'web'; }
   function dcUses() { try { return JSON.parse(localStorage.getItem('fa_docuse') || '{}'); } catch (e) { return {}; } }
   function dcUsed(id) { var u = dcUses(); u[id] = (u[id] || 0) + 1; try { localStorage.setItem('fa_docuse', JSON.stringify(u)); } catch (e) {} }
@@ -5927,7 +5934,7 @@ table.jnT th.who { background: #fafbfc; }
     // 맨 위 고정: 별표한 독스·링크
     var pins = live.filter(function (x) { return fav[x.id] && dcDirect(x); }).sort(function (a, b) { return (dcUse[b.id] || 0) - (dcUse[a.id] || 0) || cmp(a, b, 'name'); });
     $('dcPins').classList.toggle('hide', !pins.length);
-    $('dcPins').innerHTML = '<b>고정한 독스</b>' + pins.map(function (x) { return '<a href="' + esc(x.link) + '" target="_blank" rel="noopener" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>'; }).join('');
+    $('dcPins').innerHTML = '<b>고정한 Google 문서</b>' + pins.map(function (x) { return '<a href="' + esc(x.link) + '" target="_blank" rel="noopener" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>'; }).join('');
     $('dcPins').querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { dcUsed(a.dataset.id); }); });
     var kinds = [['', '전체', allN]].concat(Object.keys(DC_KIND).filter(function (k) { return kn[k] || dcKind === k; }).map(function (k) { return [k, DC_KIND[k], kn[k] || 0]; }));
     var sorts = [['use', '자주 본 순'], ['cat', '분류순'], ['name', '이름순'], ['at', '최근 등록순']];
@@ -5969,7 +5976,7 @@ table.jnT th.who { background: #fafbfc; }
         var tags = [x.cat, manySub ? x.sub : '', x.loc, x.ver ? '버전 ' + x.ver : ''].filter(Boolean);
         return '<div class="row tap dcR' + (pc && x.id === dcPick ? ' on' : '') + '" data-id="' + esc(x.id) + '"><div style="min-width:0;flex:1"><div class="name">' +
           (go ? '<a class="go" href="' + esc(x.link) + '" target="_blank" rel="noopener">' + esc(x.name) + ' ↗</a>' : '<button class="go"' + (!pc && k === 'text' ? ' aria-expanded="' + open + '"' : '') + '>' + esc(x.name) + '</button>') + (x.old ? ' <span class="badge wait">구자료</span>' : '') + '</div>' +
-          '<div class="small"><span class="dcK ' + k + '">' + DC_KIND[k] + '</span> ' + esc(tags.join(' · ')) + (inFile[x.id] ? ' · <b>파일 내용에 있음</b>' : '') + '</div>' +
+          '<div class="small">' + dcBadge(x) + ' ' + esc(tags.join(' · ')) + (inFile[x.id] ? ' · <b>파일 내용에 있음</b>' : '') + '</div>' +
           (open ? '<div class="dcMemo dcTxt">' + (x.memo ? dcMemoHtml(x.memo) : '내용 없음') + '</div>' + (dc.canEdit ? '<div class="dcAct"><button class="mini" data-ed="1">수정' + lk('관리자') + '</button></div>' : '') : '') + '</div>' +
           '<div class="qty"><button class="st" aria-label="즐겨찾기" aria-pressed="' + !!fav[x.id] + '">' + (fav[x.id] ? '★' : '☆') + '</button>' + (!pc && go ? '<button class="nf">설명</button>' : '') + '</div></div>';
       }).join('') + '</div>' : '<div class="card muted">검색 결과 없음' + (finding ? ' (파일 내용은 찾는 중)' : '') + '</div>');
@@ -6050,7 +6057,7 @@ table.jnT th.who { background: #fafbfc; }
     var k = dcKindOf(x), fav = dcFav(), same = dc.list.filter(function (y) { return y.name === x.name && y.id !== x.id; });
     box.classList.toggle('fill', k === 'file');
     box.innerHTML = '<div class="lvReqHead dcHead"><b>자료 상세</b><button class="mini" id="dcClose">닫기</button></div>' +
-      '<h3>' + esc(x.name) + '</h3><div class="small"><span class="dcK ' + k + '">' + DC_KIND[k] + '</span> ' + esc([x.cat, x.sub, x.ver, String(x.at || '').slice(0, 10)].filter(Boolean).join(' · ')) + '</div>' +
+      '<h3>' + esc(x.name) + '</h3><div class="small">' + dcBadge(x) + ' ' + esc([x.cat, x.sub, x.ver, String(x.at || '').slice(0, 10)].filter(Boolean).join(' · ')) + '</div>' +
       (x.loc ? '<div class="lvnote info" style="margin-top:8px">보관 위치: <b>' + esc(x.loc) + '</b></div>' : '') +
       (x.memo ? '<div class="dcMemo' + (k === 'file' ? '' : ' dcTxt') + '"' + (k === 'file' ? ' style="max-height:110px;overflow-y:auto;flex:none"' : '') + '>' + dcMemoHtml(x.memo) + '</div>' : k === 'text' ? '<div class="muted" style="margin-top:8px">내용 없음</div>' : '') +
       (k === 'file' ? '<button class="dcImg" id="dcImgB" disabled>미리보기 만드는 중…</button><div class="dcStrip" id="dcStripB"></div>' : '') +
@@ -6340,12 +6347,26 @@ table.jnT th.who { background: #fafbfc; }
     var cf = tool ? tlF : mtF;
     $('stockStats').classList.add('hide');
     if (!invLoaded && !invOff && !invShow.on) { invShow.on = true; invLoad().then(function () { invShow.on = false; if (/^(match|tool)$/.test(document.querySelector('#stockSeg button.on').dataset.v)) renderStock(); }); }
-    var all = pool.filter(function (it) { return tool || !stockCat || catOf(it) === stockCat; }), live = all.filter(function (it) { return !sxOf(it.no).stop; }), wait = !su;
+    var all = pool.filter(function (it) { return tool ? isTool(it) : !isTool(it) && (!stockCat || catOf(it) === stockCat); }), live = all.filter(function (it) { return !sxOf(it.no).stop; }), wait = !su;
     var F = [['inv', '미실사', live.filter(function (it) { return cntOf(it) === 'none'; })], ['old', '이전 수량', live.filter(function (it) { return cntOf(it) === 'old'; })], ['dup', '중복 의심', dupOf(live)], ['loc', '위치 미등록', live.filter(function (it) { return !it.place || it.place === '미정'; })], ['photo', '사진 미등록', live.filter(function (it) { return !sxOf(it.no).photo; })],
       ['use', '사용처 미등록', live.filter(function (it) { return !usesOf(it.no).length; })], ['min', '최소 수량 미설정', live.filter(function (it) { return it.min == null; })], ['link', '장부 연동 확인', live.filter(function (it) { return /확인/.test(it.book); })],
       ['stop', '구매 중단', all.filter(function (it) { return sxOf(it.no).stop; })], ['extra', '관리 외', sxExtra ? sxExtra.list : []], ['all', '전체 품목', all]];
     if (tool) F = [F[10], ['cnt', '수량 미등록', F[0][2]]].concat(F.filter(function (f) { return /^(loc|photo|dup|stop)$/.test(f[0]); }));
-    $('stockInfo').innerHTML = '<div class="invB">' + F.map(function (f) { return '<button data-mt="' + f[0] + '"' + (cf === f[0] ? ' class="on"' : '') + '>' + f[1] + ' ' + (f[0] === 'extra' && !sxExtra ? '' : f[2].length) + '</button>'; }).join('') + '</div>';
+    var fN = function (f) { return f[0] === 'extra' && !sxExtra ? '' : f[2].length; };
+    var fBtn = function (f) { return '<button data-mt="' + f[0] + '"' + (cf === f[0] ? ' class="on"' : '') + '>' + f[1] + ' ' + fN(f) + '</button>'; };
+    if (tool) $('stockInfo').innerHTML = '<div class="invB">' + F.map(fBtn).join('') + '</div>';
+    else {
+      // 12/29 PRD C1: 세부 11개를 5묶음으로. 기존 목록은 그대로 두고 묶음 안의 작은 칸으로 고름
+      F.push(['info', '빠진 칸 전체', live.filter(function (it) { return !it.place || it.place === '미정' || !sxOf(it.no).photo || !usesOf(it.no).length || it.min == null; })]);
+      var fOf = function (k) { return F.filter(function (f) { return f[0] === k; })[0]; };
+      var uniq = function (ks) { var seen = {}; ks.forEach(function (k) { fOf(k)[2].forEach(function (it) { seen[it.no || it.id] = 1; }); }); return Object.keys(seen).length; };
+      var G = [['미실사', ['inv', 'old'], uniq(['inv', 'old'])], ['정보 미등록', ['info', 'loc', 'photo', 'use', 'min'], fOf('info')[2].length], ['확인 필요', ['dup', 'link'], uniq(['dup', 'link'])],
+        ['구매 중단·관리 외', ['stop', 'extra'], fOf('stop')[2].length + (sxExtra ? sxExtra.list.length : 0)], ['전체', ['all'], fOf('all')[2].length]];
+      var g0 = G.filter(function (g) { return g[1].indexOf(cf) >= 0; })[0] || G[1];
+      $('stockInfo').innerHTML = '<div class="invB">' + G.map(function (g, i) { return '<button data-mg="' + i + '"' + (g === g0 ? ' class="on"' : '') + '>' + g[0] + ' ' + g[2] + '</button>'; }).join('') + '</div>' +
+        (g0[1].length > 1 ? '<div class="invB invS">' + g0[1].map(function (k) { return fBtn(fOf(k)); }).join('') + '</div>' : '');
+      $('stockInfo').querySelectorAll('[data-mg]').forEach(function (b) { b.onclick = function () { mtF = G[b.dataset.mg][1][0]; renderStock(); }; });
+    }
     $('stockInfo').querySelectorAll('[data-mt]').forEach(function (b) { b.onclick = function () { if (tool) tlF = b.dataset.mt; else mtF = b.dataset.mt; renderStock(); }; });
     if (cf === 'extra') { minBar([]); renderExtra(); return; }
     if (sxOff) { minBar([]); $('stockList').innerHTML = '<div class="card muted">' + OFF_TXT + '</div>'; return; }
@@ -6356,7 +6377,7 @@ table.jnT th.who { background: #fafbfc; }
     mtList = list;
     if (list.length) $('stockInfo').insertAdjacentHTML('beforeend', '<label class="mtAll"><input type="checkbox" id="mtAll">전체 선택 (' + list.length + '개)</label>');
     $('stockList').innerHTML = (cf === 'use' && wait ? '<div class="card muted">사용처 불러오는 중…</div>' : '') + (list.slice(0, 150).map(function (it) {
-      var s = sxOf(it.no), mate = cf === 'dup' ? dupMate(it.no) : null, no = [!it.place || it.place === '미정' ? '위치' : '', s.photo ? '' : '사진', tool || usesOf(it.no).length ? '' : '사용처'].filter(Boolean);
+      var s = sxOf(it.no), mate = cf === 'dup' ? dupMate(it.no) : null, no = [!it.place || it.place === '미정' ? '위치' : '', s.photo ? '' : '사진', tool || usesOf(it.no).length ? '' : '사용처', !tool && (cf === 'info' || cf === 'min') && it.min == null ? '최소 수량' : ''].filter(Boolean);
       return '<div class="row tap" data-no="' + esc(it.no) + '"><div class="mtL"><label class="ck"><input type="checkbox" data-ck="' + esc(it.no) + '" aria-label="선택"' + (mtSel[it.no] ? ' checked' : '') + '></label><div><div class="name">' + esc(tidy(it.field || it.name)) + '</div><div class="small">' + esc([liteSpec(it), catOf(it), it.vendor + ' #' + (it.num || it.no), it.min == null ? '' : '최소 ' + it.min].filter(Boolean).join(' · ')) + '</div>' + (mate ? '<div class="small invOld">중복 의심: ' + esc(mate.vendor + ' #' + (mate.num || mate.no) + ' · ' + lastQty(mate)) + '</div>' : '') + '</div></div>' +
         '<div class="qty">' + (tool || mate || cf === 'old' ? '<div><b>' + esc(lastQty(it)) + '</b></div>' : '') + (locTx(it) ? '<div class="locT">' + esc(locTx(it)) + '</div>' : '') + (s.stop ? '<span class="badge wait">구매 중단</span>' : mate ? '' : no.length ? '<div class="small">미등록</div><span class="badge wait">' + no.join(' · ') + '</span>' : '<span class="badge ok">등록 완료</span>') + '</div></div>';
     }).join('') || '<div class="muted">해당 품목 없음</div>') + (list.length > 150 ? '<div class="small">상위 150개 표시 · 검색으로 좁혀 보기</div>' : '');
