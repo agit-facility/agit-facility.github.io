@@ -1396,9 +1396,9 @@ table.jnT th.who { background: #fafbfc; }
         <div class="seg" id="stockSeg">
           <button data-v="search" class="on">검색</button>
           <button data-v="io">입출고<span class="stockOnly hide">·알림</span><i class="ioDot hide" aria-label="새 자재 알림"></i></button>
-          <button data-v="tool" class="stockOnly hide">공구·장비<i class="lk" data-lk="자재담당"></i></button>
           <button data-v="inv" class="stockOnly hide">실사<i class="lk" data-lk="자재담당"></i></button>
           <button data-v="match" class="stockOnly hide">품목 관리<i class="lk" data-lk="자재담당"></i></button>
+          <button data-v="tool" class="stockOnly hide">공구·장비<i class="lk" data-lk="자재담당"></i></button>
         </div>
         <div class="searchRow" id="stockSR" style="margin-top:10px"><input class="search" id="stockQ" placeholder="품목명·규격·분류·사용처" type="search"><button class="scanBtn" data-scan><i class="ic" data-ic="camera"></i>QR 스캔</button></div>
         <div class="catRow" id="stockCats"></div>
@@ -2253,7 +2253,7 @@ table.jnT th.who { background: #fafbfc; }
     } else if (t === 'tLeave') { loadLeave(); if (!$('lvAdm').classList.contains('hide')) { if (lvAdmLoaded) quietAdm(); else loadAdm(); } }
     else if (t === 'tStock') { sxExtra = null; loadStock(); loadStockInfo(); if (isMgr() && invLoaded) invLoad(); }
     else if (t === 'tCal') { if (calView !== 'class') loadCal(); else if (clView === 'rev') clRev(); }
-    else if (t === 'tDocs') call('apiDocsList', token).then(function (d) { dc = d; renderDocs(); }).catch(function (e) { toast(e.message); });
+    else if (t === 'tDocs') call('apiDocsList', token).then(function (d) { dc = dcNorm(d); renderDocs(); }).catch(function (e) { toast(e.message); });
     else if (t === 'tAdmin') loadUsers();
     if (!inflight) $('bRe').classList.remove('on');
   }
@@ -2397,7 +2397,7 @@ table.jnT th.who { background: #fafbfc; }
   }
   /** 12/21 자재 분류별 보기: 시트 「분류」 칸 기준. 자주 쓰는 순서로 앞에, 나머지는 가나다 */
   var stockCat = '', invSub = 'in';
-  var CAT_ORDER = ['전기', '소모품', '건축', '기계', '공구·장비', '소방·안전'];
+  var CAT_ORDER = ['전기', '소모품', '건축', '기계', '소방·안전']; // 12/29 PRD: 공구·장비는 맨 뒤(아래 정렬에서 처리)
   // 앱에서 바꾼 분류(서버 StockUse.gs 「자재_분류」)가 있으면 그 값, 없으면 시트 값. 첫 화면에 바로 쓰도록 기기에도 둠
   var catFix = {};
   try { catFix = JSON.parse(localStorage.getItem('fa_cats')) || {}; } catch (e) {}
@@ -2410,6 +2410,7 @@ table.jnT th.who { background: #fafbfc; }
     pool.forEach(function (it) { var c = catOf(it); n[c] = (n[c] || 0) + 1; });
     var cats = Object.keys(n).sort(function (a, b) {
       var ia = CAT_ORDER.indexOf(a), ib = CAT_ORDER.indexOf(b);
+      if (a === TOOL) return 1; if (b === TOOL) return -1;
       if (a === '미분류') return 1; if (b === '미분류') return -1;
       if (ia >= 0 || ib >= 0) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
       return a < b ? -1 : 1;
@@ -5856,6 +5857,18 @@ table.jnT th.who { background: #fafbfc; }
   }
 
   // ----- 자료 -----
+  /** 12/29 PRD: 「업체·계약」 분류 삭제. 서버 목록에 남아 있어도 화면에서 빼고, 그 분류 자료가 있으면 「기타」로 보여 줌(수정·저장하면 「기타」로 저장) */
+  var DC_GONE = ['업체·계약'];
+  function dcNorm(d) {
+    if (!d || !d.cats) return d;
+    var had = d.cats.some(function (c) { return DC_GONE.indexOf(c) >= 0; });
+    d.cats = d.cats.filter(function (c) { return DC_GONE.indexOf(c) < 0; });
+    var moved = (d.list || []).filter(function (x) { return DC_GONE.indexOf(x.cat) >= 0; });
+    moved.forEach(function (x) { x.cat = '기타'; });
+    if ((had || moved.length) && d.cats.indexOf('기타') < 0) d.cats.push('기타');
+    if (dcSel && DC_GONE.indexOf(dcSel.cat) >= 0) dcSel = { cat: '기타', sub: '' };
+    return d;
+  }
   var dc = null, dcSel = { cat: '', sub: '' }, dcPick = '', dcShowOld = false, DC_FAV = 'fa_docfav';
   function dcFav() { try { return JSON.parse(localStorage.getItem(DC_FAV) || '{}'); } catch (e) { return {}; } }
   function dcFavSet(id) { var f = dcFav(); if (f[id]) delete f[id]; else f[id] = 1; try { localStorage.setItem(DC_FAV, JSON.stringify(f)); } catch (e) {} }
@@ -5863,7 +5876,7 @@ table.jnT th.who { background: #fafbfc; }
   function docsGet() {
     if (dcGet) return dcGet;
     var end = function () { dcGet = null; };
-    dcGet = call('apiDocsList', token).then(function (d) { return dc || (dc = d); }); dcGet.then(end, end);
+    dcGet = call('apiDocsList', token).then(function (d) { return dc || (dc = dcNorm(d)); }); dcGet.then(end, end);
     return dcGet;
   }
   function loadDocs() {
@@ -6115,9 +6128,9 @@ table.jnT th.who { background: #fafbfc; }
     $('dcClose').onclick = dcCloseDetail;
     $('dfSave').onclick = function () {
       call('apiDocsSave', token, { id: x.id || '', cat: $('dfC').value, sub: $('dfS').value, name: $('dfN').value, ver: $('dfV').value, loc: $('dfL').value, link: $('dfK').value, old: $('dfO').checked, memo: $('dfM').value })
-        .then(function (d) { dc = d; delete dcFl[x.id]; toast('저장 완료'); if (!x.id) dcPick = ''; dcShown = null; dcPc.matches ? renderDocs() : (renderDocs(), dcPick ? dcDetail() : dcCloseDetail()); }).catch(function (e) { $('dfErr').textContent = e.message; });
+        .then(function (d) { dc = dcNorm(d); delete dcFl[x.id]; toast('저장 완료'); if (!x.id) dcPick = ''; dcShown = null; dcPc.matches ? renderDocs() : (renderDocs(), dcPick ? dcDetail() : dcCloseDetail()); }).catch(function (e) { $('dfErr').textContent = e.message; });
     };
-    if ($('dfDel')) $('dfDel').onclick = function () { var b = $('dfDel'); twoTap(b, '한 번 더 누르면 삭제', function () { call('apiDocsDel', token, x.id).then(function (d) { dc = d; dcPick = ''; dcShown = null; toast('삭제 완료'); renderDocs(); if (!dcPc.matches) dcDetail(); }).catch(function (e) { toast(e.message); }); }); };
+    if ($('dfDel')) $('dfDel').onclick = function () { var b = $('dfDel'); twoTap(b, '한 번 더 누르면 삭제', function () { call('apiDocsDel', token, x.id).then(function (d) { dc = dcNorm(d); dcPick = ''; dcShown = null; toast('삭제 완료'); renderDocs(); if (!dcPc.matches) dcDetail(); }).catch(function (e) { toast(e.message); }); }); };
   }
 
   // ----- 자재: 용도·사진 매칭, 구매 중단 숨김, 관리 외 자재 -----
