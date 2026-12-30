@@ -2029,7 +2029,7 @@ table.jnT th.who { background: #fafbfc; }
     if (optN()) { toast('저장 중입니다. 잠시 후 다시 눌러 주세요.'); return; }
     meClose();
     call('apiLogout', token).catch(function () {});
-    lvCacheClear(); drClear(); dayClear();
+    lvCacheClear(); drClear(); dayClear(); dcCacheClear();
     tokStore.clear(); token = null; me = null; show('vLogin');
     if (IS_GAS) { try { google.script.history.replace(null, {}); } catch (e) {} }
   };
@@ -2255,7 +2255,7 @@ table.jnT th.who { background: #fafbfc; }
     } else if (t === 'tLeave') { loadLeave(); if (!$('lvAdm').classList.contains('hide')) { if (lvAdmLoaded) quietAdm(); else loadAdm(); } }
     else if (t === 'tStock') { sxExtra = null; loadStock(); loadStockInfo(); if (isMgr() && invLoaded) invLoad(); }
     else if (t === 'tCal') { if (calView !== 'class') loadCal(); else if (clView === 'rev') clRev(); }
-    else if (t === 'tDocs') call('apiDocsList', token).then(function (d) { dc = dcNorm(d); renderDocs(); }).catch(function (e) { toast(e.message); });
+    else if (t === 'tDocs') call('apiDocsList', token).then(function (d) { dcSet(d); renderDocs(); }).catch(function (e) { toast(e.message); });
     else if (t === 'tAdmin') loadUsers();
     if (!inflight) $('bRe').classList.remove('on');
   }
@@ -5876,15 +5876,42 @@ table.jnT th.who { background: #fafbfc; }
   function dcFav() { try { return JSON.parse(localStorage.getItem(DC_FAV) || '{}'); } catch (e) { return {}; } }
   function dcFavSet(id) { var f = dcFav(); if (f[id]) delete f[id]; else f[id] = 1; try { localStorage.setItem(DC_FAV, JSON.stringify(f)); } catch (e) {} }
   var dcGet = null;
+  // 12/29 PRD B1: 자료 목록은 기기에 두고 먼저 보여 준 뒤 뒤에서 새로 받음. 그림은 한 번 받으면 기기(IndexedDB)에 저장. 로그아웃하면 지움
+  function dcCacheKey() { return 'fa_docs_' + (me ? String(me.id).toLowerCase() : ''); }
+  function dcCacheGet() { try { var o = JSON.parse(localStorage.getItem(dcCacheKey()) || 'null'); return o && o.list ? dcNorm(o) : null; } catch (e) { return null; } }
+  function dcCachePut(d) { try { localStorage.setItem(dcCacheKey(), JSON.stringify(d)); } catch (e) {} }
+  function dcCacheClear() {
+    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('fa_docs_') === 0) localStorage.removeItem(k); }); } catch (e) {}
+    dcIm = {}; dcFl = {}; dc = null; dcDb = null; try { indexedDB.deleteDatabase('fa_docimg'); } catch (e) {}
+  }
+  var dcDb = null;
+  function dcDB() {
+    if (dcDb) return dcDb;
+    dcDb = new Promise(function (ok) {
+      try { var q = indexedDB.open('fa_docimg', 1); q.onupgradeneeded = function () { q.result.createObjectStore('im'); }; q.onsuccess = function () { ok(q.result); }; q.onerror = function () { ok(null); }; } catch (e) { ok(null); }
+    });
+    return dcDb;
+  }
+  function dcIdb(k, v) {
+    return dcDB().then(function (db) {
+      if (!db) return null;
+      return new Promise(function (ok) {
+        try { var st = db.transaction('im', v === undefined ? 'readonly' : 'readwrite').objectStore('im'), q = v === undefined ? st.get(k) : st.put(v, k); q.onsuccess = function () { ok(q.result || null); }; q.onerror = function () { ok(null); }; } catch (e) { ok(null); }
+      });
+    }).catch(function () { return null; });
+  }
+  function dcSet(d) { dc = dcNorm(d); dcCachePut(dc); return dc; }
   function docsGet() {
     if (dcGet) return dcGet;
     var end = function () { dcGet = null; };
-    dcGet = call('apiDocsList', token).then(function (d) { return dc || (dc = dcNorm(d)); }); dcGet.then(end, end);
+    dcGet = call('apiDocsList', token).then(function (d) { return dcSet(d); }); dcGet.then(end, end);
     return dcGet;
   }
   function loadDocs() {
     dcUse = dcUses(); // 보는 중에 순서가 바뀌지 않게 자료를 열 때만 다시 셈
     if (dc) { renderDocs(); return; }
+    var c = dcCacheGet();
+    if (c) { dc = c; renderDocs(); docsGet().then(function () { renderDocs(); }).catch(function () {}); return; }
     docsGet().then(function () { renderDocs(); })
       .catch(function (e) { $('dcList').innerHTML = '<div class="card"><div class="muted" style="margin-bottom:10px">' + esc(offMsg(e) ? OFF_TXT : e.message) + '</div><a class="chip" href="' + esc(oldLink()) + '" target="_blank">기존 앱 열기</a></div>'; });
   }
@@ -6019,8 +6046,19 @@ table.jnT th.who { background: #fafbfc; }
   }
   /** 그림: 서버가 공용 계정으로 만들어 보내므로 직원의 드라이브 공유·로그인과 관계없이 보임. 같은 그림은 다시 받지 않음 */
   var dcFl = {}, dcIm = {}, dcCur = null;
-  function dcFiles(id) { return dcFl[id] || (dcFl[id] = call('apiDocFiles', token, id).then(function (r) { return r.files; }).catch(function (e) { delete dcFl[id]; throw e; })); }
-  function dcImage(id, f, big) { var k = f.id + (big ? '+' : ''); return dcIm[k] || (dcIm[k] = call('apiDocImg', token, id, f.id, !!big).then(function (r) { return r.src; }).catch(function (e) { delete dcIm[k]; throw e; })); }
+  // 서버 DocFast.gs(v0.9.32)가 있으면 목록에 파일 목록(files)이 함께 와서 파일 목록을 따로 묻지 않음
+  function dcFiles(id) {
+    if (dc && dc.files && dc.files[id]) return Promise.resolve(dc.files[id]);
+    return dcFl[id] || (dcFl[id] = call('apiDocFiles', token, id).then(function (r) { return r.files; }).catch(function (e) { delete dcFl[id]; throw e; }));
+  }
+  var DC_IM_DAYS = 7; // 파일 바뀐 시각(v)을 모를 때(서버 업데이트 전) 기기 그림을 쓰는 기간
+  function dcImage(id, f, big) {
+    var k = f.id + (big ? '+' : '');
+    return dcIm[k] || (dcIm[k] = dcIdb(k).then(function (c) {
+      if (c && c.src && (f.v ? String(c.v) === String(f.v) : Date.now() - c.at < DC_IM_DAYS * 864e5)) return c.src;
+      return call('apiDocImg', token, id, f.id, !!big).then(function (r) { dcIdb(k, { v: f.v || r.v || '', src: r.src, at: Date.now() }); return r.src; });
+    }).catch(function (e) { delete dcIm[k]; throw e; }));
+  }
   function dcShowFile(i) {
     var c = dcCur, f = c.files[i], box = $('dcImgB'); c.i = i;
     if (!box) return;
@@ -6134,9 +6172,9 @@ table.jnT th.who { background: #fafbfc; }
     $('dcClose').onclick = dcCloseDetail;
     $('dfSave').onclick = function () {
       call('apiDocsSave', token, { id: x.id || '', cat: $('dfC').value, sub: $('dfS').value, name: $('dfN').value, ver: $('dfV').value, loc: $('dfL').value, link: $('dfK').value, old: $('dfO').checked, memo: $('dfM').value })
-        .then(function (d) { dc = dcNorm(d); delete dcFl[x.id]; toast('저장 완료'); if (!x.id) dcPick = ''; dcShown = null; dcPc.matches ? renderDocs() : (renderDocs(), dcPick ? dcDetail() : dcCloseDetail()); }).catch(function (e) { $('dfErr').textContent = e.message; });
+        .then(function (d) { dcSet(d); delete dcFl[x.id]; toast('저장 완료'); if (!x.id) dcPick = ''; dcShown = null; dcPc.matches ? renderDocs() : (renderDocs(), dcPick ? dcDetail() : dcCloseDetail()); }).catch(function (e) { $('dfErr').textContent = e.message; });
     };
-    if ($('dfDel')) $('dfDel').onclick = function () { var b = $('dfDel'); twoTap(b, '한 번 더 누르면 삭제', function () { call('apiDocsDel', token, x.id).then(function (d) { dc = dcNorm(d); dcPick = ''; dcShown = null; toast('삭제 완료'); renderDocs(); if (!dcPc.matches) dcDetail(); }).catch(function (e) { toast(e.message); }); }); };
+    if ($('dfDel')) $('dfDel').onclick = function () { var b = $('dfDel'); twoTap(b, '한 번 더 누르면 삭제', function () { call('apiDocsDel', token, x.id).then(function (d) { dcSet(d); dcPick = ''; dcShown = null; toast('삭제 완료'); renderDocs(); if (!dcPc.matches) dcDetail(); }).catch(function (e) { toast(e.message); }); }); };
   }
 
   // ----- 자재: 용도·사진 매칭, 구매 중단 숨김, 관리 외 자재 -----
