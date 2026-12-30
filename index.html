@@ -649,7 +649,7 @@
   .dcK { display: inline-block; border-radius: 6px; padding: 1px 6px; font-size: 11px; font-weight: 700; background: var(--bg); color: var(--sub); }
   .dcK.doc { background: var(--blue-soft); color: var(--blue); }
   .exQR { margin: 6px 0; } .exQR img, .exQR canvas { width: 120px; height: 120px; } .exCard .sxPh { display: block; max-width: 100%; margin-top: 8px; }
-  .plBox { margin: 0 0 10px; } .plH { font-weight: 700; font-size: 13px; color: var(--sub); margin: 0 0 6px; }
+  .plBox { margin: 0 0 10px; } .sbBox { margin: 12px 0 0; } .plH { font-weight: 700; font-size: 13px; color: var(--sub); margin: 0 0 6px; }
   .plBox .plR { align-items: center; gap: 6px; margin: 0 0 6px; } .plAdm { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; }
   .dcK i.dcGi { display: inline-block; width: 8px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
   .dcK i.dcGi.gd { background: #4285f4; } .dcK i.dcGi.gs { background: #0f9d58; } .dcK i.dcGi.gp { background: #f4b400; } .dcK i.dcGi.gf { background: #7248b9; }
@@ -1795,7 +1795,7 @@ table.jnT th.who { background: #fafbfc; }
     return p;
   }
   /** 12/23 버튼 딜레이: 저장·등록 버튼은 서버 답(약 2초)을 받을 때까지 도는 표시를 하고, 그동안 다시 눌리지 않게 함. 뒤에서 받는 조회는 제외 */
-  var tapBtn = null, BG_CALL = /^api(Resume|Links|MyMenus|Logout|Leave(Home|Calendar|Admin|Preview|Person)|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|InvSave|MinBulk|JournalDay|CheckDay|CheckMonth|CheckSyncNow|DocsList|DocFiles|DocImg|DocFind|Places|ListUsers|DemoCount|ClassInit|ClassReview|ClassFails|ClassStats|ClassSample|ClassMonthFind|ClassFixLog|ClassRuleCheck)$/;
+  var tapBtn = null, BG_CALL = /^api(Resume|Links|MyMenus|Logout|Leave(Home|Calendar|Admin|Preview|Person)|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|InvSave|MinBulk|JournalDay|CheckDay|CheckMonth|CheckSyncNow|DocsList|DocFiles|DocImg|DocFind|Places|DocFavGet|DocFavSet|SearchCases|ListUsers|DemoCount|ClassInit|ClassReview|ClassFails|ClassStats|ClassSample|ClassMonthFind|ClassFixLog|ClassRuleCheck)$/;
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('button') : null;
     if (b && b.classList.contains('ing')) { e.preventDefault(); e.stopPropagation(); return; }
@@ -6001,7 +6001,24 @@ table.jnT th.who { background: #fafbfc; }
   }
   var dc = null, dcSel = { cat: '', sub: '' }, dcPick = '', dcShowOld = false, DC_FAV = 'fa_docfav';
   function dcFav() { try { return JSON.parse(localStorage.getItem(DC_FAV) || '{}'); } catch (e) { return {}; } }
-  function dcFavSet(id) { var f = dcFav(); if (f[id]) delete f[id]; else f[id] = 1; try { localStorage.setItem(DC_FAV, JSON.stringify(f)); } catch (e) {} }
+  function dcFavSet(id) { var f = dcFav(); if (f[id]) delete f[id]; else f[id] = 1; try { localStorage.setItem(DC_FAV, JSON.stringify(f)); } catch (e) {} dcFavPush(); }
+  // 12/29 PRD 자4: 즐겨찾기를 계정에 저장(서버 DocPlus.gs v0.9.35). 처음엔 기기 것과 계정 것을 합침
+  var dcFavT = 0, dcFavOff = false, dcFavDone = '';
+  function dcFavPush() {
+    if (dcFavOff || !token) return; clearTimeout(dcFavT);
+    dcFavT = setTimeout(function () { call('apiDocFavSet', token, Object.keys(dcFav())).catch(function (e) { if (offMsg(e)) dcFavOff = true; }); }, 800);
+  }
+  function dcFavLoad() {
+    if (dcFavOff || !me || dcFavDone === me.id) return;
+    dcFavDone = me.id;
+    call('apiDocFavGet', token).then(function (r) {
+      var f = dcFav(), sv = r.ids || [], add = 0;
+      sv.forEach(function (i) { if (!f[i]) { f[i] = 1; add++; } });
+      try { localStorage.setItem(DC_FAV, JSON.stringify(f)); } catch (e) {}
+      if (Object.keys(f).some(function (i) { return sv.indexOf(i) < 0; })) dcFavPush(); // 이 기기에만 있던 것을 계정에도
+      if (add && dc && curTab() === 'tDocs') renderDocs();
+    }).catch(function (e) { if (offMsg(e)) dcFavOff = true; dcFavDone = ''; });
+  }
   var dcGet = null;
   // 12/29 PRD B1: 자료 목록은 기기에 두고 먼저 보여 준 뒤 뒤에서 새로 받음. 그림은 한 번 받으면 기기(IndexedDB)에 저장. 로그아웃하면 지움
   function dcCacheKey() { return 'fa_docs_' + (me ? String(me.id).toLowerCase() : ''); }
@@ -6009,7 +6026,7 @@ table.jnT th.who { background: #fafbfc; }
   function dcCachePut(d) { try { localStorage.setItem(dcCacheKey(), JSON.stringify(d)); } catch (e) {} }
   function dcCacheClear() {
     try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('fa_docs_') === 0) localStorage.removeItem(k); }); } catch (e) {}
-    dcIm = {}; dcFl = {}; dc = null; dcDb = null; pl = null; plOff = false; try { indexedDB.deleteDatabase('fa_docimg'); } catch (e) {}
+    dcIm = {}; dcFl = {}; dc = null; dcDb = null; pl = null; plOff = false; if (dcFavDone && !dcFavOff) { try { localStorage.removeItem(DC_FAV); } catch (e) {} } dcFavDone = ''; // 계정에 저장된 뒤에만 기기 즐겨찾기를 지움 try { indexedDB.deleteDatabase('fa_docimg'); } catch (e) {}
   }
   var dcDb = null;
   function dcDB() {
@@ -6036,7 +6053,7 @@ table.jnT th.who { background: #fafbfc; }
   }
   function loadDocs() {
     dcUse = dcUses(); // 보는 중에 순서가 바뀌지 않게 자료를 열 때만 다시 셈
-    plLoad();
+    plLoad(); dcFavLoad();
     if (dc) { renderDocs(); return; }
     var c = dcCacheGet();
     if (c) { dc = c; renderDocs(); docsGet().then(function () { renderDocs(); }).catch(function () {}); return; }
@@ -6047,6 +6064,68 @@ table.jnT th.who { background: #fafbfc; }
   // 12/29 PRD 7: 같은 뜻 단어(비번 = 비밀번호 등)도 찾음
   var DC_SYN = [['비번', '비밀번호', '도어락', '암호'], ['도면', '평면도'], ['엘리베이터', '승강기', '엘베', 'ev'], ['에어컨', '냉난방기'], ['집무실', '임원실', '오피스']];
   function dcHas(hay, w) { if (hay.indexOf(w) >= 0) return true; var g = DC_SYN.filter(function (x) { return x.indexOf(w) >= 0; })[0]; return !!g && g.some(function (y) { return hay.indexOf(y) >= 0; }); }
+
+  // ===== 12/29 PRD F1: 자료 검색 한 칸에서 자재(현재 수량·보관 위치)와 비슷한 분류 사례도 =====
+  // 자재는 이미 받은 자재 목록에서 찾음(직원에게 장부 수량은 안 보임). 분류 사례는 서버 DocPlus.gs(v0.9.35)
+  function dcStockHits(q) {
+    if (!q || q.length < 2 || !stock.length) return [];
+    var ws = q.split(/\s+/), mgr = isMgr();
+    return stock.filter(function (it) { return (mgr || !sxOf(it.no).stop) && hasWords(it.name + ' ' + it.field + ' ' + it.spec + ' ' + catOf(it) + ' ' + usesOf(it.no).join(' '), ws); }).slice(0, 5);
+  }
+  function dcStockHtml(q) {
+    var hits = dcStockHits(q), ex = q && q.length >= 2 && sxExtra ? sxExtra.list.filter(function (x) { return hasWords(x.name + ' ' + x.loc + ' ' + x.memo, q.split(/\s+/)); }).slice(0, 3) : [];
+    if (!hits.length && !ex.length) return '';
+    return '<div class="plBox sbBox"><div class="plH">자재 ' + (hits.length + ex.length) + '개' + (hits.length === 5 ? '+' : '') + ' <button class="mini" id="sbMore">자재에서 보기</button></div>' + hits.map(function (it) {
+      return '<div class="row tap plR" data-sno="' + esc(it.no) + '"><div style="min-width:0;flex:1"><div class="name">' + esc(tidy(it.field || it.name)) + '</div><div class="small">' + esc([liteSpec(it), catOf(it), locTx(it)].filter(Boolean).join(' · ')) + '</div></div>' +
+        '<div class="qty"><b>' + esc(it.cur == null ? '–' : isMany(it) ? '다량' : it.cur) + '</b> <span class="small">' + esc(it.unit || '') + '</span></div></div>';
+    }).join('') + ex.map(function (x) { return '<div class="row tap plR" data-sex="' + esc(x.id) + '"><div style="min-width:0;flex:1"><div class="name">' + esc(x.name) + ' <span class="badge wait">관리 외</span></div><div class="small">' + esc(x.loc || '') + '</div></div></div>'; }).join('') + '</div>';
+  }
+  var dcCase = { q: '', list: [], on: false, off: false }, dcCaseT = 0;
+  function dcCaseHtml(q) {
+    if (!q || q.length < 2 || dcCase.off) return '';
+    if (dcCase.q !== q) {
+      clearTimeout(dcCaseT); dcCase = { q: q, list: [], on: true, off: false };
+      dcCaseT = setTimeout(function () {
+        call('apiSearchCases', token, q).then(function (r) { if (dcCase.q === q) { dcCase.list = r.list || []; dcCase.on = false; if (curTab() === 'tDocs') renderDocs(); } })
+          .catch(function (e) { if (offMsg(e)) dcCase.off = true; dcCase.on = false; });
+      }, 700);
+      return '';
+    }
+    if (!dcCase.list.length) return '';
+    return '<div class="plBox sbBox"><div class="plH">비슷한 분류 사례</div>' + dcCase.list.map(function (c) { var p = clSplit(c.cat); return '<div class="row plR"><div style="min-width:0;flex:1"><div>' + esc(c.text) + ' → <b>' + esc(p[1] || p[0]) + '</b></div><div class="small">' + esc(p[0]) + ' · ' + esc(c.src) + ' · ' + c.sim + '%</div></div></div>'; }).join('') + '</div>';
+  }
+  function dcStockBind() {
+    $('dcList').querySelectorAll('[data-sno]').forEach(function (el) { el.onclick = function () { openItem(el.dataset.sno); }; });
+    $('dcList').querySelectorAll('[data-sex]').forEach(function (el) { el.onclick = function () { openExtra(el.dataset.sex); }; });
+    if ($('sbMore')) $('sbMore').onclick = function () { var q = $('dcQ').value.trim(); go('tStock'); setSeg('stockSeg', 'search'); $('stockQ').value = q; stockCat = ''; renderStock(); };
+  }
+  // 12/29 PRD 자5: 관리자 자료 정리 — 삭제한 자료 복원, 중분류 한 번에 정리
+  function dcAdmHtml(q) { return dc && dc.canEdit && !q ? '<div class="small plAdm">자료 정리 <button class="mini" id="dcTrashB">삭제한 자료' + lk('관리자') + '</button><button class="mini" id="dcSubB">중분류 정리' + lk('관리자') + '</button></div>' : ''; }
+  function dcAdmBind() { if ($('dcTrashB')) $('dcTrashB').onclick = dcTrash; if ($('dcSubB')) $('dcSubB').onclick = dcSubs; }
+  function dcPanel(title, body) {
+    var box = $('dcDetail'); dcShown = 'form'; dcCur = null; box.classList.remove('fill');
+    box.innerHTML = '<div class="lvReqHead dcHead frm"><b>' + title + '</b><button class="mini" id="dcClose">닫기</button></div>' + body;
+    $('dcWrap').classList.add('has'); if (window.innerWidth < 900) { box.classList.add('open'); $('dcDim').classList.remove('hide'); }
+    $('dcClose').onclick = dcCloseDetail;
+  }
+  function dcTrash() {
+    dcPanel('삭제한 자료', '<div id="dtList" class="muted">불러오는 중…</div>');
+    call('apiDocsTrashList', token).then(function (r) {
+      if (!$('dtList')) return; $('dtList').className = '';
+      $('dtList').innerHTML = r.list.length ? r.list.map(function (x) { return '<div class="crRow"><div class="tx"><div>' + esc(x.name) + '</div><div class="small">' + esc(x.cat) + ' · ' + esc(x.by) + ' ' + esc(String(x.at).slice(0, 10)) + '</div></div><button class="mini" data-rs="' + esc(x.id) + '">복원</button></div>'; }).join('') : '<div class="muted">없음</div>';
+      $('dtList').querySelectorAll('[data-rs]').forEach(function (b) { b.onclick = function () { b.disabled = true; call('apiDocsRestore', token, b.dataset.rs).then(function (d) { dcSet(d); toast('복원 완료'); renderDocs(); dcTrash(); }).catch(function (e) { toast(e.message); b.disabled = false; }); }; });
+    }).catch(function (e) { if ($('dtList')) $('dtList').textContent = offMsg(e) ? '서버 업데이트(v0.9.35) 후 사용 가능' : e.message; });
+  }
+  function dcSubs() {
+    var list = dc.list.slice().sort(function (a, b) { return dc.cats.indexOf(a.cat) - dc.cats.indexOf(b.cat) || String(a.name).localeCompare(String(b.name), 'ko'); });
+    dcPanel('중분류 정리', '<div class="small" style="margin-bottom:8px">고르면 바로 저장됩니다. 지금 중분류: ' + esc(Object.keys(list.reduce(function (m, x) { m[x.sub || '-'] = 1; return m; }, {})).join(', ')) + '</div>' +
+      list.map(function (x) { return '<div class="crRow"><div class="tx"><div>' + esc(x.name) + '</div><div class="small">' + esc(x.cat) + '</div></div><select class="in" data-sb="' + esc(x.id) + '" style="width:auto;max-width:130px"><option value="">-</option>' + dc.subs.map(function (c) { return '<option' + (c === x.sub ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div>'; }).join(''));
+    $('dcDetail').querySelectorAll('[data-sb]').forEach(function (sel) { sel.onchange = function () {
+      var x = dc.list.filter(function (y) { return y.id === sel.dataset.sb; })[0]; sel.disabled = true;
+      call('apiDocsSave', token, { id: x.id, cat: x.cat, sub: sel.value, name: x.name, ver: x.ver || '', loc: x.loc || '', link: x.link || '', old: !!x.old, memo: x.memo || '' })
+        .then(function (d) { dcSet(d); toast(x.name + ' · ' + (sel.value || '중분류 없음')); renderDocs(); }).catch(function (e) { toast(e.message); }).then(function () { if (sel) sel.disabled = false; });
+    }; });
+  }
 
   // ===== 12/29 PRD E1: 위치 목록 (서버 Place.gs v0.9.33). 영문·한글 이름·동·층·구역으로 찾고 그 층 도면을 바로 엶 =====
   var pl = null, plOff = false;
@@ -6231,8 +6310,9 @@ table.jnT th.who { background: #fafbfc; }
           (open ? '<div class="dcMemo dcTxt">' + (x.memo ? dcMemoHtml(x.memo) : '내용 없음') + '</div>' + (dc.canEdit ? '<div class="dcAct"><button class="mini" data-ed="1">수정' + lk('관리자') + '</button></div>' : '') : '') + '</div>' +
           '<div class="qty"><button class="st" aria-label="즐겨찾기" aria-pressed="' + !!fav[x.id] + '">' + (fav[x.id] ? '★' : '☆') + '</button>' + (!pc && go ? '<button class="nf">설명</button>' : '') + '</div></div>';
       }).join('') + '</div>' : '<div class="card muted">검색 결과 없음' + (finding ? ' (파일 내용은 찾는 중)' : '') + '</div>');
-    var plB = plHtml(q);
-    if (plB) { $('dcList').insertAdjacentHTML('afterbegin', plB); plBind(); }
+    var plB = plHtml(q) + dcAdmHtml(q), sbB = dcStockHtml(q) + dcCaseHtml(q);
+    if (plB) { $('dcList').insertAdjacentHTML('afterbegin', plB); plBind(); dcAdmBind(); }
+    if (sbB) { $('dcList').insertAdjacentHTML('beforeend', sbB); dcStockBind(); }
     if (pc) {
       $('dcKinds').querySelectorAll('button').forEach(function (b) { b.onclick = function () { dcKind = b.dataset.k; renderDocs(); }; });
       $('dcOldP').onchange = function () { dcShowOld = this.checked; renderDocs(); };
