@@ -132,6 +132,24 @@
   /* AI 어시스턴트 캐릭터 */
   .inCard { display: flex; gap: 9px; align-items: center; margin: 8px 0; min-height: 42px; }
   .inAv { width: 30px; height: 30px; border-radius: 50%; flex: none; }
+  /* AI 어시스턴트 창 (v0.9.42) */
+  .aiGo { flex: none; margin-left: auto; min-height: 34px; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--y); font-size: 13px; font-weight: 700; white-space: nowrap; }
+  #vAi .in2 { display: flex; flex-direction: column; height: calc(88vh / var(--z, 1)); padding: 0; overflow: hidden; }
+  #vAi .aiHead { display: flex; align-items: center; gap: 10px; padding: 14px 18px 12px; border-bottom: 1px solid var(--line); }
+  #vAi .aiHead img { width: 40px; height: 40px; border-radius: 50%; }
+  #vAi .aiHead .pfN b { font-size: 16px; }
+  #aiLog { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; background: var(--bg); }
+  .aiQ { width: fit-content; max-width: 85%; margin: 14px 0 10px auto; padding: 9px 13px; border-radius: 14px 14px 4px 14px; background: var(--y); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+  .aiA { font-size: 14px; line-height: 1.5; margin: 0 0 8px; } .aiA .plR { cursor: default; } .aiA .plR.tap { cursor: pointer; }
+  .aiA .plR .name { overflow-wrap: anywhere; } .aiA .aiAt { font-size: 14px; font-weight: 700; color: var(--blue); margin-top: 3px; }
+  .aiA a.mini { text-decoration: none; }
+  .plR.dc { box-shadow: inset 4px 0 0 #9aa3ae; }
+  .aiEx { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  #vAi .aiBar { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
+  #vAi form { display: flex; gap: 8px; } #vAi form .in { flex: 1; min-width: 0; margin: 0; } #vAi form .btn { width: auto; flex: none; margin: 0; padding: 0 18px; }
+  #vAi .aiBar > .btn { margin-top: 8px; }
+  html.kb #vAi { bottom: var(--kb); } html.kb #vAi .in2 { height: calc(var(--vvh) - 10px); max-height: none; } html.kb #vAi .aiBar > .btn { display: none; }
+  @media (min-width: 900px) { #vAi.sheet { align-items: center; } #vAi .in2 { max-width: 560px; height: calc(80vh / var(--z, 1)); border-radius: 18px; } }
   .inTag { background: var(--ink); color: var(--y); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
   .inMsg { font-size: 14px; color: var(--sub); line-height: 1.45; }
   /* 내 프로필 한 줄 (모바일 하단 · PC 상단 오른쪽) */
@@ -1230,6 +1248,11 @@ table.jnT th.who { background: #fafbfc; }
   <div class="small" style="margin-top:4px">이 기기에서 보는 캐릭터만 바뀝니다. 말투·안내 내용은 같습니다.</div>
   <div class="pickGrid" id="pickGrid"></div>
 </div></div>
+<div class="sheet hide" id="vAi" role="dialog" aria-modal="true" aria-label="AI 어시스턴트"><div class="in2">
+  <div class="aiHead"><img data-in="avatar_128.png" alt=""><span class="pfT"><span class="pfN"><b>AI 어시스턴트</b> <span class="inTag">시설팀</span></span><span class="pfS">● 온라인</span></span></div>
+  <div id="aiLog" aria-live="polite"></div>
+  <div class="aiBar"><form id="aiF"><input class="in" id="aiQ" maxlength="200" autocomplete="off" enterkeyhint="send" aria-label="질문" placeholder="자재·자료·위치 질문"><button class="btn" id="aiSend">질문</button></form><button class="btn gray" id="aiClose">닫기</button></div>
+</div></div>
 <div class="sheet hide" id="vCase"><div class="in2">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 id="csTitle">검토·승인</h3><button class="mini" id="csClose">닫기</button></div>
   <label>제목 / 실제 작업</label><input class="in" id="csText" maxlength="300">
@@ -1320,6 +1343,7 @@ table.jnT th.who { background: #fafbfc; }
           <div class="inCard" id="inCard">
             <img class="inAv" data-in="avatar_128.png" alt="">
             <span class="inMsg" id="inMsg"></span>
+            <button class="aiGo hide" id="aiGo" aria-haspopup="dialog" aria-label="AI 어시스턴트에게 질문"></button>
           </div>
         </div>
         <div class="homeSum hide" id="homeSum" aria-label="오늘 요약"></div>
@@ -1490,6 +1514,14 @@ table.jnT th.who { background: #fafbfc; }
             <div class="muted">미실사 실사가 끝난 뒤 시트 품목을 앱으로 옮김 · 시트는 읽기만 하고 고치지 않음 · 원본 장부는 그대로</div>
             <div class="small" id="smOut" style="margin-top:8px"></div>
             <div class="adFoot"><button class="btn gray" id="bSm">상태 보기</button></div>
+          </div>
+          <div class="card hide" id="aiCard">
+            <h3>AI 어시스턴트</h3>
+            <div class="muted">자재·자료·위치 답변 · 끄면 직원 화면에서 숨김 · 검색 등 다른 기능은 그대로</div>
+            <div class="small" id="aiSt" style="margin-top:8px"></div>
+            <label for="aiCap">하루 AI 사용 한도(전체)</label><input class="in" id="aiCap" type="number" inputmode="numeric" min="1" max="1000">
+            <div class="err" id="aiErr"></div>
+            <div class="adFoot"><div class="adF2" style="margin-top:18px"><button class="btn" id="aiOn"></button><button class="btn gray" id="aiCapS">한도 저장</button></div></div>
           </div>
           <div class="card">
             <h3>검토용 예시 (12월 보드)</h3>
@@ -1800,7 +1832,7 @@ table.jnT th.who { background: #fafbfc; }
       resetBell(null);
       lvLoading = null; lv = null; leaveLoaded = false; lvTmpClear(); lvAdmLoaded = false; lvAdmGone = {}; lvAdmNote = {};
     }
-    if (id !== 'main') fsClose();
+    if (id !== 'main') { fsClose(); aiClear(); }
     ['vLogin', 'vPw', 'vNet', 'main'].forEach(function (v) { $(v).classList.toggle('hide', v !== id); });
   }
   /** 서버 호출 (Promise) */
@@ -1813,7 +1845,7 @@ table.jnT th.who { background: #fafbfc; }
     return p;
   }
   /** 12/23 버튼 딜레이: 저장·등록 버튼은 서버 답(약 2초)을 받을 때까지 도는 표시를 하고, 그동안 다시 눌리지 않게 함. 뒤에서 받는 조회는 제외 */
-  var tapBtn = null, BG_CALL = /^api(Resume|Links|MyMenus|Logout|Leave(Home|Calendar|Admin|Preview|Person)|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|InvSave|MinBulk|JournalDay|CheckDay|CheckMonth|CheckSyncNow|DocsList|DocFiles|DocImg|DocFind|Places|Wares|DocSlides|DocFavGet|DocFavSet|SearchCases|ListUsers|DemoCount|ClassInit|ClassReview|ClassFails|ClassStats|ClassSample|ClassMonthFind|ClassFixLog|ClassRuleCheck)$/;
+  var tapBtn = null, BG_CALL = /^api(Resume|Links|MyMenus|Logout|Leave(Home|Calendar|Admin|Preview|Person)|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|InvSave|MinBulk|JournalDay|CheckDay|CheckMonth|CheckSyncNow|DocsList|DocFiles|DocImg|DocFind|AiState|AiAsk|Places|Wares|DocSlides|DocFavGet|DocFavSet|SearchCases|ListUsers|DemoCount|ClassInit|ClassReview|ClassFails|ClassStats|ClassSample|ClassMonthFind|ClassFixLog|ClassRuleCheck)$/;
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('button') : null;
     if (b && b.classList.contains('ing')) { e.preventDefault(); e.stopPropagation(); return; }
@@ -1821,7 +1853,7 @@ table.jnT th.who { background: #fafbfc; }
   }, true);
   document.addEventListener('touchstart', function () {}, { passive: true }); // 아이폰에서도 누르는 순간 색이 바뀌게
   /** 여러 명이 동시에 열면 구글이 일부 요청을 거절함(동시 실행 30건). 조회와 로그인만 시간을 벌려 3번까지 다시 보냄. 저장은 중복될 수 있어 다시 보내지 않음 */
-  var RE_CALL = /^api(Login|Resume|Links|MyMenus|LeaveHome|LeaveCalendar|LeaveAdmin|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|JournalDay|CheckDay|DocsList|DocFiles|DocImg|DocSlides|Wares|ClassInit)$/;
+  var RE_CALL = /^api(Login|Resume|Links|MyMenus|LeaveHome|LeaveCalendar|LeaveAdmin|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|JournalDay|CheckDay|DocsList|DocFiles|DocImg|DocSlides|Wares|AiState|ClassInit)$/;
   function callRaw(fn) {
     var a = arguments, n = 0;
     function run() {
@@ -1997,6 +2029,7 @@ table.jnT th.who { background: #fafbfc; }
     if (!viewer) setTimeout(function () { if (me === u && token && !lvLoading) loadLeave(); }, 600); // 대휴 탭 미리 받기
     if (!viewer) setTimeout(function () { if (me === u && token) dayPreload(); }, 2500); // 일지·시설 점검·자료 미리 받기
     if (stockMgr) loadAlerts();
+    aiLoad();
     reTab = {}; reBoot = Date.now(); backPlace(); netBar();
     if (START_ITEM) { openItem(START_ITEM); START_ITEM = ''; }
   }
@@ -2166,7 +2199,7 @@ table.jnT th.who { background: #fafbfc; }
     ['vVid', vidClose],
     ['vDoc', function () { vdClose(); }], ['vPhoto', function () { $('vPhoto').classList.add('hide'); }], ['vBell', function () { $('vBell').close(); }],
     ['vScan', scanClose], ['vLabels', function () { $('vLabels').classList.add('hide'); }], ['jnPanelEl', jnClose],
-    ['vItem', function () { $('vItem').classList.add('hide'); }], ['vCase', csHide], ['vChg', chgClose],
+    ['vItem', function () { $('vItem').classList.add('hide'); }], ['vAi', aiHide], ['vCase', csHide], ['vChg', chgClose],
     ['vPick', function () { $('vPick').classList.add('hide'); }], ['vGuide', function () { $('vGuide').classList.add('hide'); }], ['vInst', function () { $('vInst').classList.add('hide'); }], ['vMe', meClose],
     ['scForm', scCloseForm], ['lvCday', dayClose], ['lvReqBox', closeReq], ['dcDetail', dcCloseDetail]
   ];
@@ -6429,6 +6462,153 @@ table.jnT th.who { background: #fafbfc; }
       var e = $('dcList').querySelector(b.dataset.go === 'dc' ? '.dcG' : '[data-kind="' + b.dataset.go + '"]');
       if (e) { e.style.scrollMarginTop = ($('tDocs').querySelector('.top').offsetHeight + 12) + 'px'; e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     }; });
+  }
+  // ===== AI 어시스턴트: 자재·자료·위치 답변 (서버 Ai.gs v0.9.42) =====
+  // 앱에 있는 목록에서 먼저 찾고, 못 찾을 때만 AI에 물어봄. AI는 자재·자료 목록의 줄 번호만 고르고 내용은 실제 기록으로 표시함
+  // 위치 목록·창고 비밀번호·자료 메모는 AI에 보내지 않음. 대화는 저장하지 않고 로그아웃하면 지움
+  var ai = null, aiBusy = false, aiSeq = 0, aiFrom = null;
+  var AI_PW = /비번|비밀\s*번호|패스워드|암호|도어락|password/i;
+  var AI_DOC = /도면|평면도|매뉴얼|메뉴얼|설명서|자료|문서|양식|연락망|링크/;
+  var AI_STOP = /^(어디.*|어딨.*|어느|있(어|나|는|을|습|음|니|지|던|었).*|있|없(어|나|는지|습|음|니|지|다|을까).*|몇.?|(수량|개수|갯수|위치|재고|자재|자료|문서)(가|는|은|이|를|을|도|랑|와|과|좀|요|야)?|알려.*|찾아.*|찾는.*|찾고.*|찾을.*|보여.*|열어.*|좀|뭐.*|뭔|뭘.*|무엇.*|무슨|남(은|아|았).*|얼마.*|주세요|줘.*|주라|지금|현재|혹시|우리|어떻게|되(나|어|지|는지|나요)요?|돼.*|인가요?|이야|야|해|개|개야|개나|그|이|저)$/;
+  function aiLoad() {
+    var t = token;
+    call('apiAiState', t).then(function (r) { if (token === t) aiSet(r); }).catch(function () { if (token === t) aiSet(null); });
+  }
+  function aiSet(r) {
+    ai = r;
+    var see = !!r && (r.on || (r.canEdit && r.ready));
+    $('aiGo').classList.toggle('hide', !see);
+    $('aiGo').innerHTML = '질문' + (see && !r.on ? lk('관리자') : '');
+    $('aiCard').classList.toggle('hide', !(r && r.canEdit));
+    if (!r || !r.canEdit) return;
+    $('aiSt').innerHTML = '상태 <b>' + (!r.ready ? 'API 키 등록 전' : r.set ? '켜짐' : '꺼짐 (관리자만 시험 가능)') + '</b> · AI 사용 오늘 ' + r.day + '/' + r.cap + '회 · 이번 달 ' + r.month + '회';
+    $('aiCap').value = r.cap; $('aiOn').textContent = r.set ? '끄기' : '켜기'; $('aiOn').disabled = !r.ready && !r.set;
+  }
+  function aiSave(o, msg) { $('aiErr').textContent = ''; call('apiAiSet', token, o).then(function (r) { aiSet(r); toast(msg); }).catch(function (e) { $('aiErr').textContent = e.message; }); }
+  $('aiOn').onclick = function () { var on = !ai.set, go1 = function () { aiSave({ on: on }, on ? 'AI 어시스턴트 켜기 완료' : 'AI 어시스턴트 끄기 완료'); }; if (on) twoTap($('aiOn'), '한 번 더 누르면 전 직원에게 표시', go1); else go1(); };
+  $('aiCapS').onclick = function () { aiSave({ cap: $('aiCap').value }, '저장 완료'); };
+  function aiMenu(t) { var b = document.querySelector('#nav button[data-t="' + t + '"]'); return !!b && !b.classList.contains('menuOff'); }
+  function aiStock() { var mgr = isMgr(); return !aiMenu('tStock') || document.body.classList.contains('noStock') ? [] : stock.filter(function (it) { return (mgr || !sxOf(it.no).stop) && !isTool(it); }); }
+  function aiDocs() { return dc && aiMenu('tDocs') ? dc.list.filter(function (x) { return !x.old; }) : []; }
+  function aiHide() { $('vAi').classList.add('hide'); $('aiQ').blur(); if (aiFrom) aiFrom.focus({ preventScroll: true }); }
+  function aiClear() { aiSeq++; aiBusy = false; ai = null; $('vAi').classList.add('hide'); $('aiLog').innerHTML = ''; $('aiQ').value = ''; $('aiSend').disabled = false; $('aiGo').classList.add('hide'); $('aiCard').classList.add('hide'); }
+  function aiOpen() {
+    aiFrom = $('aiGo'); $('vAi').classList.remove('hide');
+    plLoad(); whLoad();
+    if (!dc && aiMenu('tDocs')) { dc = dcCacheGet(); docsGet().catch(function () {}); }
+    if (!sxExtra && !sxOff && aiMenu('tStock')) call('apiExtraList', token).then(function (d) { sxExtra = d; }).catch(function () {});
+    if (!$('aiLog').innerHTML) {
+      var ex = (aiMenu('tStock') ? ['테이프 어디 있어?', '형광등 몇 개 남았어?'] : []).concat(aiMenu('tDocs') ? ['평면도 보여줘'] : [], '자재창고 비번 알려줘');
+      $('aiLog').innerHTML = '<div class="aiA">' + esc(me.nick) + ', 자재 위치·수량, 도면·매뉴얼, 집무실 위치를 앱 기록에서 찾아 드립니다.<div class="aiEx">' + ex.map(function (x) { return '<button class="sq" style="padding:8px 12px;font-size:13px" data-aiq="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div></div>';
+      $('aiLog').querySelectorAll('[data-aiq]').forEach(function (b) { b.onclick = function () { aiAsk(b.dataset.aiq); }; });
+    }
+    if (window.innerWidth >= 900) $('aiQ').focus();
+  }
+  $('aiGo').onclick = aiOpen; $('aiClose').onclick = aiHide;
+  $('vAi').onclick = function (e) { if (e.target === $('vAi') && !$('aiQ').value.trim()) aiHide(); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('vAi').classList.contains('hide') && $('vItem').classList.contains('hide') && !$('aiQ').value.trim()) aiHide(); });
+  $('aiF').onsubmit = function (e) { e.preventDefault(); var q = $('aiQ').value.trim(); if (q && !aiBusy) { $('aiQ').value = ''; if (window.innerWidth < 900) $('aiQ').blur(); aiAsk(q); } };
+  /** 질문에서 찾을 낱말만 남김. 낱말마다 조사를 뗀 꼴도 함께 (「테이프는」 → 테이프) */
+  function aiWords(q) {
+    return q.toLowerCase().replace(/[?!~"'「」,]|\.(?=\s|$)/g, ' ').split(/\s+/).filter(function (w) { return w && !AI_STOP.test(w); }).map(function (w) {
+      var b = w.replace(/(에서|으로|은|는|이|가|을|를|의|에|도|로|요)$/, '');
+      return b !== w && b.length >= 2 && !AI_STOP.test(b) ? [w, b] : [w];
+    }).slice(0, 8);
+  }
+  function aiAll(ws, has) { return ws.length > 0 && ws.every(function (v) { return v.some(has); }); }
+  /** 앱 목록에서 찾기 */
+  function aiLocal(q) {
+    var ws = aiWords(q), pw = AI_PW.test(q), doc = AI_DOC.test(q), r = { wh: [], pl: [], dc: [], st: [], ex: [] };
+    if (!ws.length) return r;
+    var last = ws.map(function (v) { return v[v.length - 1]; }), base = last.filter(function (w) { return !/^(도면|평면도)$/.test(w); }).join(' ');
+    if (pw || /창고/.test(q) || /(^|[^a-z])u\d/i.test(q)) r.wh = whHits(last.join(' '));
+    if (pw) return r;
+    if (base.replace(/\s/g, '').length >= 2) r.pl = plHits(base);
+    var nm = function (x) { return (x.name + ' ' + x.cat + ' ' + x.sub).toLowerCase(); };
+    r.dc = aiDocs().filter(function (x) { var h = nm(x); return aiAll(ws, function (w) { return dcHas(h, w); }); });
+    if (doc) return r;
+    var hay = function (it) { return it.name + ' ' + it.field + ' ' + it.spec + ' ' + catOf(it) + ' ' + usesOf(it.no).join(' '); };
+    var one = function (h) { return aiAll(ws, function (w) { return hasWords(h, [w]); }); };
+    // 이름이 맞는 자재를 사용처·규격만 맞는 것보다 앞에
+    r.st = aiStock().filter(function (it) { return one(hay(it)); }).sort(function (a, b) { return (one(b.name + ' ' + b.field) ? 1 : 0) - (one(a.name + ' ' + a.field) ? 1 : 0); });
+    if (aiMenu('tStock') && sxExtra) r.ex = sxExtra.list.filter(function (x) { return one(x.name + ' ' + x.memo); });
+    return r;
+  }
+  function aiN(r) { return r.wh.length + r.pl.length + r.dc.length + r.st.length + r.ex.length; }
+  /** 처음 열었을 때 목록을 받을 때까지 최대 6초 기다림 */
+  function aiReady(pw) {
+    var until = Date.now() + 6000, t = token;
+    return new Promise(function (ok) {
+      (function chk() {
+        var done = (wh || whOff) && (pw || ((pl || plOff) && (dc || !aiMenu('tDocs')) && (stock.length || !aiMenu('tStock') || document.body.classList.contains('noStock'))));
+        if (done || token !== t || Date.now() > until) ok(); else setTimeout(chk, 120);
+      })();
+    });
+  }
+  function aiHtml(r) {
+    var h = '', more = function (a, n) { return a.length > n ? '<div class="small">외 ' + (a.length - n) + '건</div>' : ''; };
+    var box = function (k, label, a, n, row) { if (a.length) h += '<div class="plBox"><div class="plH"><span class="sq ' + k + '">' + label + '</span></div>' + a.slice(0, n).map(row).join('') + more(a, n) + '</div>'; };
+    box('wh', '창고', r.wh, 8, function (x) {
+      return '<div class="row plR wh"><div style="min-width:0;flex:1"><div class="name">' + esc(whName(x)) + '</div><div class="aiAt">' + esc([whFloor(x.floor), x.spot].filter(Boolean).join(' · ') || '위치 미입력') + '</div></div>' + (x.pw ? '<span class="whPw" aria-label="비밀번호 ' + esc(x.pw) + '">' + esc(x.pw) + '</span>' : '') + '</div>';
+    });
+    box('pl', '위치', r.pl, 5, function (p) {
+      return '<div class="row plR pl"><div style="min-width:0;flex:1"><div class="name">' + esc(p.ko || p.en) + '</div><div class="aiAt">' + esc(plWhere(p) || '위치 미입력') + '</div></div>' + (aiMenu('tDocs') && plDoc(p) ? '<button class="mini" data-aipl="' + esc(p.id) + '">도면 보기</button>' : '') + '</div>';
+    });
+    box('st', '자재', r.st, 5, function (it) {
+      return '<div class="row tap plR st" role="button" tabindex="0" data-aist="' + esc(it.no) + '"><div style="min-width:0;flex:1"><div class="name">' + esc(liteName(it)) + '</div>' + (liteSpec(it) ? '<div class="small">' + esc(liteSpec(it)) + '</div>' : '') + '<div class="aiAt">' + esc(!it.place ? '위치 미등록' : it.place === '미정' ? '위치 미정' : [it.place, it.shelf].filter(Boolean).join(' ')) + '</div></div>' +
+        '<div class="qty"><b class="big">' + esc(it.cur == null ? '–' : isMany(it) ? '다량' : it.cur) + '</b> <span class="small">' + esc(it.cur == null ? '미실사' : isMany(it) ? '' : it.unit || '') + '</span></div></div>';
+    });
+    box('st', '관리 외 자재', r.ex, 3, function (x) { return '<div class="row tap plR st" role="button" tabindex="0" data-aiex="' + esc(x.id) + '"><div style="min-width:0;flex:1"><div class="name">' + esc(x.name) + '</div><div class="aiAt">' + esc(x.loc || '위치 미등록') + '</div></div></div>'; });
+    box('dc', '자료', r.dc, 5, function (x) {
+      var go1 = dcDirect(x) ? '<a class="mini" data-ailk="' + esc(x.id) + '" href="' + esc(x.link) + '" target="_blank" rel="noopener">열기</a>' : '<button class="mini" data-aidc="' + esc(x.id) + '">보기</button>';
+      return '<div class="row plR dc"><div style="min-width:0;flex:1"><div class="name">' + esc(x.name) + '</div><div class="small">' + esc([x.cat, x.sub, x.ver].filter(Boolean).join(' · ')) + '</div>' + (x.loc ? '<div class="aiAt">' + esc(x.loc) + '</div>' : '') + '</div>' + go1 + '</div>';
+    });
+    return h;
+  }
+  function aiBind(box) {
+    var each = function (k, fn) { box.querySelectorAll('[' + k + ']').forEach(function (b) { b.onclick = function () { fn(b.getAttribute(k)); }; if (b.tabIndex === 0 && b.getAttribute('role')) b.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.onclick(); } }; }); };
+    each('data-aist', openItem);
+    each('data-aiex', function (id) { aiHide(); openExtra(id); });
+    each('data-ailk', dcUsed);
+    each('data-aidc', function (id) { aiHide(); $('dcQ').value = ''; go('tDocs'); dcUsed(id); dcPick = id; dcShown = null; renderDocs(); dcDetail(); });
+    each('data-aipl', function (id) { var p = pl && pl.list.filter(function (x) { return x.id === id; })[0]; if (!p) return; aiHide(); $('dcQ').value = ''; go('tDocs'); plOpen(p); });
+  }
+  function aiAsk(q) {
+    if (aiBusy || !me) return;
+    var seq = ++aiSeq, t = token, log = $('aiLog'), pw = AI_PW.test(q), a = document.createElement('div'), h = document.createElement('div');
+    aiBusy = true; $('aiSend').disabled = true;
+    h.className = 'aiQ'; h.textContent = q; a.className = 'aiA'; a.textContent = '찾는 중…'; log.appendChild(h); log.appendChild(a); log.scrollTop = log.scrollHeight;
+    var say = function (r, note) {
+      if (seq !== aiSeq || token !== t) return;
+      a.innerHTML = (note ? '<div style="margin-bottom:8px">' + esc(note) + '</div>' : '') + aiHtml(r); aiBind(a);
+    };
+    var none = { wh: [], pl: [], dc: [], st: [], ex: [] };
+    var byAi = function (first) {
+      var S = aiStock(), D = aiDocs();
+      a.textContent = 'AI가 찾는 중…';
+      return call('apiAiAsk', t, q, S.map(function (it) { return [liteName(it), liteSpec(it), catOf(it)].filter(Boolean).join(' | '); }), D.map(function (x) { return x.name + ' | ' + x.cat; })).then(function (r) {
+        var o = { wh: [], pl: [], ex: [], st: r.stock.map(function (i) { return S[i]; }).filter(Boolean), dc: r.docs.map(function (i) { return D[i]; }).filter(Boolean) };
+        if (aiN(o)) say(o, 'AI가 찾은 비슷한 항목입니다.'); else say(first || none, first ? 'AI도 더 맞는 기록을 찾지 못했습니다.' : '앱에 기록이 없습니다.');
+      }).catch(function (e) { say(first || none, (first ? '' : '앱 목록에서 찾지 못했습니다. ') + (offMsg(e) ? OFF_TXT : e.message)); });
+    };
+    aiReady(pw).then(function () {
+      if (seq !== aiSeq || token !== t) return;
+      var r = aiLocal(q);
+      if (pw) {
+        say(r, r.wh.length ? (wh.canSee ? '' : '비밀번호는 시설팀만 볼 수 있습니다. 위치만 안내합니다.') : !wh ? '창고 목록을 불러오지 못했습니다. 잠시 후 다시 질문해 주세요.' : '등록된 창고 중에 없습니다. 창고 번호나 이름으로 질문해 주세요.');
+        return;
+      }
+      if (!aiN(r)) return byAi(null);
+      say(r, '');
+      if (!aiStock().length && !aiDocs().length) return;
+      var b = document.createElement('button'); b.className = 'mini gray'; b.textContent = '찾는 것이 없으면 AI로 다시 찾기'; a.appendChild(b);
+      b.onclick = function () { if (aiBusy) return; aiBusy = true; $('aiSend').disabled = true; seq = ++aiSeq; byAi(r).then(end); };
+    }).then(end, end);
+    function end() {
+      if (seq !== aiSeq) return;
+      aiBusy = false; $('aiSend').disabled = false;
+      if (!$('vAi').classList.contains('hide')) { h.scrollIntoView({ block: 'nearest' }); log.scrollTop = Math.min(log.scrollHeight, h.offsetTop - log.offsetTop - 8); }
+    }
   }
   function whErr(e) { return offMsg(e) ? '서버 업데이트(v0.9.40) 후 사용 가능' : e.message; }
   /** 창고 등록·수정 (관리자) */
