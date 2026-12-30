@@ -6793,7 +6793,7 @@ table.jnT th.who { background: #fafbfc; }
     if (kind === 'vend') { add('sc', '업체 연락처', aiVendors(q).map(function (v) { return { t: v.name, s: v.contact || '', tel: v.phone }; }), 5); return Promise.resolve(res('')); }
     if (kind === 'cls') {
       var cq = rest.filter(function (v) { return !/^(업무|어떤|어느|뭘로|기준|항목)/.test(v[0]); }).map(function (v) { return v[0]; }).join(' ');
-      if (cq.length < 2) return Promise.resolve(res('작업 내용을 함께 적어 주세요. 예: 변기 막힘 조치 분류'));
+      if (cq.length < 2) return Promise.resolve(res('작업 내용을 함께 적어 주세요. 예: 타일 재부착 분류'));
       return call('apiSearchCases', token, cq).then(function (d) {
         add('cs', '분류 사례', (d.list || []).map(function (c) { var p = clSplit(c.cat); return { t: c.text, at: p[1] || p[0], s: p[0] + ' · ' + c.src + ' · ' + c.sim + '%' }; }), 5);
         return res(r.x.length ? '비슷한 작업의 분류입니다.' : '비슷한 분류 사례가 없습니다. 일지 메뉴의 업무분류에서 확인해 주세요.');
