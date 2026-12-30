@@ -648,6 +648,7 @@
   .dcR .qty { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 4px; min-width: 0; flex: none; }
   .dcK { display: inline-block; border-radius: 6px; padding: 1px 6px; font-size: 11px; font-weight: 700; background: var(--bg); color: var(--sub); }
   .dcK.doc { background: var(--blue-soft); color: var(--blue); }
+  .exQR { margin: 6px 0; } .exQR img, .exQR canvas { width: 120px; height: 120px; } .exCard .sxPh { display: block; max-width: 100%; margin-top: 8px; }
   .plBox { margin: 0 0 10px; } .plH { font-weight: 700; font-size: 13px; color: var(--sub); margin: 0 0 6px; }
   .plBox .plR { align-items: center; gap: 6px; margin: 0 0 6px; } .plAdm { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; }
   .dcK i.dcGi { display: inline-block; width: 8px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
@@ -1556,7 +1557,7 @@ table.jnT th.who { background: #fafbfc; }
     <div class="card hide" id="iX">
       <h3>품목 정보<i class="lk" data-lk="자재담당" data-lt></i></h3><div class="small" id="ixState"></div>
       <label for="ixUse">대표 용도</label><input class="in" id="ixUse" maxlength="100" placeholder="예: 전등, 오피스용">
-      <label>사진</label><img class="sxPh hide" id="ixP" alt=""><label class="mini fileBtn" for="ixF"><i class="ic" data-ic="camera"></i> 사진 촬영·선택</label><input type="file" accept="image/*" capture="environment" id="ixF" class="fileIn">
+      <label>사진</label><img class="sxPh hide" id="ixP" alt=""><label class="mini fileBtn" for="ixF" id="ixFL"><i class="ic" data-ic="camera"></i> 사진 촬영·선택</label><input type="file" accept="image/*" capture="environment" id="ixF" class="fileIn"><button class="mini gray hide" id="ixPDel" type="button">사진 지우기</button><div class="small hide" id="ixPMsg">저장하면 사진이 지워집니다.</div>
       <label class="chk"><input type="checkbox" id="ixStop">구매 중단 (직원 검색에서 숨김)</label>
       <label class="chk"><input type="checkbox" id="ixFirst">아이마켓 재고 우선 소진</label>
       <button class="btn" id="ixSave">저장</button>
@@ -2529,8 +2530,10 @@ table.jnT th.who { background: #fafbfc; }
         '<div class="small">' + (mgr ? '장부 ' + esc(it.book || '–') + ' ' : '') + esc(it.unit) + '</div>' + (it.loose ? '<div class="small">' + (mgr ? '실물 ' : '') + '+ 낱개 ' + esc(it.loose) + '</div>' : '') +
         (locTx(it) ? '<div class="locT">' + esc(locTx(it)) + '</div>' : '') + real + badge + '</div></div>';
     }
-    $('stockList').innerHTML = shown.map(rowH).join('') + (tools.length ? '<div class="exH">' + TOOL + '</div>' + tools.map(rowH).join('') : '') + (ex.length ? '<div class="exH">관리 외 자재</div>' + ex.map(function (x) { return exRow(x, mgr); }).join('') : '') || '<div class="muted">검색 결과 없음</div>';
+    $('stockList').innerHTML = (mode === 'search' ? exCard() : '') + shown.map(rowH).join('') + (tools.length ? '<div class="exH">' + TOOL + '</div>' + tools.map(rowH).join('') : '') + (ex.length ? '<div class="exH">관리 외 자재</div>' + ex.map(function (x) { return exRow(x, mgr); }).join('') : '') || '<div class="muted">검색 결과 없음</div>';
     $('stockList').querySelectorAll('.row.tap[data-no]').forEach(function (el) { el.onclick = function () { openItem(el.dataset.no); }; });
+    if ($('exCardX')) $('exCardX').onclick = function () { exOpen = ''; renderStock(); };
+    if ($('exCardE')) $('exCardE').onclick = function () { var id = exOpen; exOpen = ''; mtF = 'extra'; setSeg('stockSeg', 'match'); renderStock(); exForm(sxExtra.list.filter(function (x) { return x.id === id; })[0]); };
     $('stockList').querySelectorAll('[data-ex]').forEach(function (el) { if (mgr) el.onclick = function () { mtF = 'extra'; setSeg('stockSeg', 'match'); renderStock(); exForm(sxExtra.list.filter(function (x) { return x.id === el.dataset.ex; })[0]); }; });
     lastHits = hits.concat(tools);
     $('stockInfo').textContent = (stockCat ? stockCat + ' · ' : '') + '전체 ' + pool.length + '개 중 ' + hits.length + '개' +
@@ -2539,6 +2542,7 @@ table.jnT th.who { background: #fafbfc; }
     if (mgr && mode === 'search') $('stockInfo').insertAdjacentHTML('beforeend', '<span class="lkPc"> · 장부·실사' + lk('자재담당', true) + '</span>');
   }
   $('stockQ').addEventListener('input', function () {
+    exOpen = '';
     if (document.querySelector('#stockSeg button.on').dataset.v === 'io') setSeg('stockSeg', 'search'); // 입출고 화면에서 검색하면 검색으로
     renderStock();
   });
@@ -2548,8 +2552,29 @@ table.jnT th.who { background: #fafbfc; }
 
   // ===== 자재 1개 · 입출고 =====
   var openNo = ''; // 지금 열어 둔 품목 (QR로 바로 열면 목록보다 먼저 열려 curItem이 비어 있을 수 있음)
+  // 12/29 PRD 재1: 관리 외 자재 QR(번호 E+날짜+4자리)을 찍으면 그 자재를 보여 줌
+  var EX_RE = /^E\d{6}[0-9A-F]{4}$/i, exOpen = '';
+  function openExtra(id) {
+    var show = function () {
+      var x = sxExtra && sxExtra.list.filter(function (y) { return y.id === id; })[0];
+      if (!x) { toast('관리 외 자재를 찾을 수 없습니다. 삭제되었을 수 있습니다.'); return; }
+      $('vItem').classList.add('hide'); go('tStock'); setSeg('stockSeg', 'search'); $('stockQ').value = ''; stockCat = ''; exOpen = id; renderStock();
+      setTimeout(function () { var c = $('exCard'); if (c) c.scrollIntoView({ block: 'start' }); }, 0);
+    };
+    if (sxExtra) show(); else call('apiExtraList', token).then(function (d) { sxExtra = d; show(); }).catch(function (e) { toast(e.message); });
+  }
+  function exCard() {
+    var x = exOpen && sxExtra && sxExtra.list.filter(function (y) { return y.id === exOpen; })[0];
+    if (!x) return '';
+    return '<div class="card exCard" id="exCard"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">' + esc(x.name) + ' <span class="badge wait">관리 외</span></h3><button class="mini" id="exCardX">닫기</button></div>' +
+      (x.photo ? '<img class="sxPh" src="' + esc(x.photo) + '" alt="">' : '') +
+      '<div class="small" style="margin-top:6px">' + esc([x.loc ? '보관 ' + x.loc : '', x.qty ? '수량(참고) ' + x.qty + ' ' + (x.unit || '') : '', x.buy ? '구매 요청처 ' + x.buy : '', x.memo].filter(Boolean).join(' · ')) + '</div>' +
+      '<div class="lvnote info" style="margin-top:8px">장부에 없는 자재입니다. 수량은 세지 않고, 다시 구매해 장부에 생기면 정식 품목으로 옮깁니다.</div>' +
+      (sxExtra.canEdit ? '<button class="btn gray" id="exCardE" style="margin-top:8px">수정' + lk('자재담당') + '</button>' : '') + '</div>';
+  }
   function openItem(no) {
-    no = String(no); if (/^\d+$/.test(no)) no = 'I' + no; // 예전 숫자만 있는 번호 = 아이마켓 (서버 normKey_와 같음)
+    no = String(no); if (EX_RE.test(no)) { openExtra(no.toUpperCase()); return; }
+    if (/^\d+$/.test(no)) no = 'I' + no; // 예전 숫자만 있는 번호 = 아이마켓 (서버 normKey_와 같음)
     openNo = no;
     if (!curItem || String(curItem.no) !== openNo) { curItem = null; ['iName', 'iSub', 'iCur', 'iUnit', 'iMin'].forEach(function (k) { $(k).textContent = ''; }); }
     $('iTags').innerHTML = ''; $('iUseIn').value = ''; useMore = false; $('eUse').textContent = ''; setPhoto('', '불러오는 중…');
@@ -2705,6 +2730,24 @@ table.jnT th.who { background: #fafbfc; }
     sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
     sc.onload = cb; sc.onerror = function () { toast('QR 라이브러리를 불러오지 못했습니다.'); };
     document.head.appendChild(sc);
+  }
+  function qrUrl() { return !IS_GAS && APP_URL ? APP_URL.replace(/index\.html$/, '') : qrBase; }
+  /** 12/29 PRD 재1: 관리 외 자재 QR 스티커 (번호 E…) */
+  function exLabels(list) {
+    var base = qrUrl();
+    if (!base) { toast('잠시 후 다시 시도해 주세요.'); return; }
+    $('vLabels').classList.remove('hide');
+    $('labelGrid').innerHTML = '<div class="muted">QR 만드는 중… (' + list.length + '개)</div>';
+    loadQrLib(function () {
+      $('labelGrid').innerHTML = '';
+      list.forEach(function (x) {
+        var d = document.createElement('div'); d.className = 'lab';
+        var q = document.createElement('div'); q.className = 'q'; d.appendChild(q);
+        var t = document.createElement('div'); t.textContent = x.name.slice(0, 14) + ' · 관리 외'; d.appendChild(t);
+        $('labelGrid').appendChild(d);
+        new QRCode(q, { text: base + '?item=' + encodeURIComponent(x.id), width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M });
+      });
+    });
   }
   $('bLabels').onclick = function () {
     var list = ($('stockQ').value.trim() ? lastHits : stock).slice(0, 300);
@@ -6525,10 +6568,11 @@ table.jnT th.who { background: #fafbfc; }
       return;
     }
     var list = exHits();
-    $('stockList').innerHTML = (sxExtra.canEdit ? '<button class="btn gray" id="exNew" style="margin:0 0 10px">+ 관리 외 자재 등록' + lk('자재담당') + '</button><div id="exForm"></div>' : '') +
+    $('stockList').innerHTML = (sxExtra.canEdit ? '<div style="display:flex;gap:8px;margin:0 0 10px"><button class="btn gray" id="exNew" style="margin:0">+ 관리 외 자재 등록' + lk('자재담당') + '</button>' + (list.length ? '<button class="btn gray" id="exQRs" style="margin:0">QR 스티커 ' + list.length + '장</button>' : '') + '</div><div id="exForm"></div>' : '') +
       (list.map(function (x) { return exRow(x, sxExtra.canEdit);
       }).join('') || '<div class="muted">등록 내역 없음</div>');
     if ($('exNew')) $('exNew').onclick = function () { exForm(null); };
+    if ($('exQRs')) $('exQRs').onclick = function () { exLabels(list); };
     if (sxExtra.canEdit) $('stockList').querySelectorAll('[data-ex]').forEach(function (el) {
       el.onclick = function () { exForm(sxExtra.list.filter(function (x) { return x.id === el.dataset.ex; })[0]); };
     });
@@ -6539,10 +6583,13 @@ table.jnT th.who { background: #fafbfc; }
     $('exForm').innerHTML = '<div class="card"><h3>' + (x.id ? '관리 외 자재 수정' : '관리 외 자재 등록') + '</h3><label>품명</label><input class="in" id="exN" value="' + esc(x.name) + '">' +
       '<div style="display:flex;gap:8px"><div style="flex:1"><label>수량</label><input class="in" id="exQ" value="' + esc(x.qty) + '"></div><div style="flex:1"><label>단위</label><input class="in" id="exU" value="' + esc(x.unit) + '"></div></div>' +
       '<label>보관 위치</label><input class="in" id="exL" value="' + esc(x.loc) + '" placeholder="예: 창고 랙 최상층"><label>구매 요청처 (선택)</label><input class="in" id="exB" value="' + esc(x.buy) + '">' +
-      '<label>메모</label><input class="in" id="exM" value="' + esc(x.memo) + '"><label>사진</label><img class="sxPh' + (x.photo ? '' : ' hide') + '" id="exP" src="' + esc(x.photo) + '" alt=""><label class="mini fileBtn" for="exF"><i class="ic" data-ic="camera"></i> 사진 촬영·선택</label><input type="file" accept="image/*" capture="environment" id="exF" class="fileIn">' +
+      '<label>메모</label><input class="in" id="exM" value="' + esc(x.memo) + '"><label>사진</label><img class="sxPh' + (x.photo ? '' : ' hide') + '" id="exP" src="' + esc(x.photo) + '" alt=""><label class="mini fileBtn" for="exF"><i class="ic" data-ic="camera"></i> ' + (x.photo ? '사진 바꾸기' : '사진 촬영·선택') + '</label><input type="file" accept="image/*" capture="environment" id="exF" class="fileIn">' + (x.photo ? '<button class="mini gray" id="exPDel" type="button">사진 지우기</button>' : '') +
+      (x.id ? '<label>네임택 QR</label><div class="exQR" id="exQR"></div><div class="small">찍으면 이 관리 외 자재가 열립니다. 수량은 세지 않습니다.</div>' : '') +
       '<button class="btn" id="exSave">저장</button>' + (x.id ? '<button class="btn gray" id="exDel">삭제</button>' : '') + '<div class="err" id="exErr"></div></div>';
     $('exForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
     $('exF').onchange = function () { var f = $('exF').files[0]; if (f) shrinkPhoto(f, 480, 29000, function (u) { newPhoto = u; $('exP').src = u; $('exP').classList.remove('hide'); }); };
+    if ($('exPDel')) $('exPDel').onclick = function () { newPhoto = 'DEL'; $('exP').classList.add('hide'); this.textContent = '저장하면 사진이 지워집니다'; this.disabled = true; };
+    if (x.id) loadQrLib(function () { var b = qrUrl(); if (b && $('exQR')) new QRCode($('exQR'), { text: b + '?item=' + encodeURIComponent(x.id), width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M }); });
     $('exSave').onclick = function () {
       $('exSave').disabled = true;
       call('apiExtraSave', token, { id: x.id || '', name: $('exN').value, qty: $('exQ').value, unit: $('exU').value, loc: $('exL').value, buy: $('exB').value, memo: $('exM').value, photo: newPhoto })
@@ -6899,12 +6946,15 @@ table.jnT th.who { background: #fafbfc; }
       if (isMgr()) {
         $('iX').classList.remove('hide');
         $('ixUse').value = x.use || ''; $('ixStop').checked = x.stop; $('ixFirst').checked = x.first;
-        $('ixP').classList.toggle('hide', !x.photo); $('ixP').src = x.photo || ''; sxPending = '';
+        $('ixP').classList.toggle('hide', !x.photo); $('ixP').src = x.photo || ''; sxPending = ''; ixPhotoBtns(!!x.photo);
         $('ixState').textContent = x.matched ? '등록 완료 ' + x.matched : sxDone(no) ? '등록 완료' : '미등록 항목 있음 (사용처·사진)';
       }
     }).catch(function (e) { if (offMsg(e)) sxOff = true; if (openNo === String(no)) setPhoto('', '사진 없음'); });
   }
-  $('ixF').onchange = function () { var f = $('ixF').files[0]; if (f) shrinkPhoto(f, 640, 47000, function (u) { sxPending = u; $('ixP').src = u; $('ixP').classList.remove('hide'); }); };
+  // 12/29 PRD 재2: 사진이 있으면 「사진 바꾸기」·「사진 지우기」 (서버는 기존 StockX.gs 그대로: 'DEL'이면 지움)
+  function ixPhotoBtns(has) { $('ixFL').lastChild.textContent = has ? ' 사진 바꾸기 (실물 촬영)' : ' 사진 촬영·선택'; $('ixPDel').classList.toggle('hide', !has); $('ixPMsg').classList.add('hide'); }
+  $('ixF').onchange = function () { var f = $('ixF').files[0]; if (f) shrinkPhoto(f, 640, 47000, function (u) { sxPending = u; $('ixP').src = u; $('ixP').classList.remove('hide'); ixPhotoBtns(true); }); };
+  $('ixPDel').onclick = function () { sxPending = 'DEL'; $('ixP').classList.add('hide'); $('ixPDel').classList.add('hide'); $('ixPMsg').classList.remove('hide'); };
   $('ixSave').onclick = function () {
     if (!curItem) return;
     var no = curItem.no;
