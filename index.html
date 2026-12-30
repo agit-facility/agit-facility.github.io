@@ -907,7 +907,8 @@ a.jnBtn { display: inline-flex; align-items: center; text-decoration: none; whit
 .cwT .now { background: #fffbe3; } .cwT th.now { background: #fff3a8; color: var(--ink); font-weight: 700; }
 .cwT .ckSw { gap: 5px; } .cwT .ckOX { width: 36px; height: 30px; border-radius: 7px; border-width: 1px; font-size: 14px; color: #8a9099; }
 .cwT .ckOX.on { color: #fff; }
-.cwT .ckSw.opt { opacity: .35; } .cwT tr:hover .ckSw.opt, .cwT .ckSw.opt:focus-within { opacity: 1; }
+.cwT td.now.off { background: #f7f8f9; } .ckOX:disabled { opacity: .35; cursor: default; }
+.cwZ button .sv { color: var(--red); font-weight: 700; } .ckOff { flex: none; font-size: 13px; color: var(--sub); }
 .cwT .ckNoteIn { padding: 2px 0 0; font-weight: 400; text-align: left; }
 .cwF { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; } .cwF .s { margin-right: auto; font-size: 13px; color: var(--sub); }
 .cwF .jnBtn.go { background: var(--y); border-color: var(--y); font-weight: 700; }
@@ -1106,7 +1107,7 @@ table.jnT th.who { background: #fafbfc; }
   .ckSw .ckOX { width: 44px; height: 38px; border: 0; border-radius: 999px; background: transparent; font-size: 16px; color: #8a9099; }
   .ckSw .ckOX.on { box-shadow: 0 1px 3px rgba(0,0,0,.25); }
   #ckBody .ckSaveBar { position: sticky; bottom: calc(56px + env(safe-area-inset-bottom)); background: #fff; margin: 8px -16px -16px; padding: 10px 16px; border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; z-index: 2; }
-  #ckBody .ckSaveBar .btn { margin: 0; }
+  #ckBody .ckSaveBar .btn { margin: 0; } #ckBody .ckSaveBar .mv { flex: 0 0 auto; width: auto; padding: 0 12px; font-size: 15px; white-space: nowrap; }
   #ckBody .ckSaveBar .btn:disabled { background: #eceef1; color: #8a9099; }
 }
   /* 12/23 해성 1안: 사무실 모니터에 띄워 두는 달력 전체 화면. 칸은 건수, 오른쪽은 오늘·내일 상세 */
@@ -2174,7 +2175,10 @@ table.jnT th.who { background: #fafbfc; }
     var o = drGet('c|' + d.date), out = {};
     if (o) (d.zones || []).forEach(function (z) {
       var src = o.v[z.zone] || {}, dst = {};
-      Object.keys(src).forEach(function (id) { if (src[id] !== ((z.res || {})[id] || '')) dst[id] = src[id]; });
+      Object.keys(src).forEach(function (id) {
+        if (src[id] && z.items.some(function (it) { return it.id === id && ckLock(z, it); })) return; // 점검일이 아닌 날 눌러 둔 주간·월간 표시는 버림
+        if (src[id] !== ((z.res || {})[id] || '')) dst[id] = src[id];
+      });
       if (Object.keys(dst).length) out[z.zone] = dst;
     });
     return out;
@@ -5492,13 +5496,29 @@ table.jnT th.who { background: #fafbfc; }
   }
   if (ckMqW.addEventListener) ckMqW.addEventListener('change', function () { if (ck && ckPc()) renderCheck(); });
   if (ckMq.addEventListener) ckMq.addEventListener('change', function () { if (jn) renderJournal(); if (ck) { renderCheck(); ckWeekGet(ck.date); } });
-  /** 저장한 뒤 넘어갈 구역: 목록 순서로 아직 할 항목이 남은 다음 구역 */
-  function ckNext(d, zone) {
-    var i = d.zones.map(function (x) { return x.zone; }).indexOf(zone);
-    return d.zones.slice(i + 1).concat(d.zones.slice(0, i)).filter(function (x) { if (x.part && !mtMe) return false; var c = ckCount(x); return c.done < c.total; })[0];
+  /** 이전·다음 구역: 목록 순서 그대로, 처음·끝에서는 없음. 다른 파트 구역은 건너뜀 */
+  function ckMove(d, zone, step) {
+    var i = d.zones.map(function (x) { return x.zone; }).indexOf(zone) + step;
+    while (d.zones[i] && d.zones[i].part && !mtMe) i += step;
+    return d.zones[i];
+  }
+  /** 12/30 해성: 주간·월간은 점검일(서버 dueIds)에만 입력 */
+  function ckLock(z, it) { return it.cycle !== '일일' && z.dueIds.indexOf(it.id) < 0; }
+  function ckDirty(zone) { return Object.keys(ckDraft[zone] || {}).length; }
+  /** O/X 버튼. 점검일이 아니면 이미 저장된 표시를 지우는 것만 가능 */
+  function ckOxHtml(z, it, v) {
+    var lock = ckLock(z, it), was = (z.res || {})[it.id] || '';
+    if (lock && !v && !was) return '';
+    return '<span class="ckSw">' + [['O', 'o', '정상'], ['X', 'x', '이상']].map(function (b) {
+      return '<button class="ckOX ' + b[1] + (v === b[0] ? ' on' : '') + '" data-i="' + esc(it.id) + '" data-v="' + b[0] + '" aria-label="' + esc(it.text) + ' ' + b[2] + '" aria-pressed="' + (v === b[0]) + '"' + (lock && v !== b[0] && was !== b[0] ? ' disabled' : '') + '>' + b[0] + '</button>';
+    }).join('') + '</span>';
+  }
+  function ckMvBtn(d, z, step, cls) {
+    var to = ckMove(d, z.zone, step);
+    return '<button class="' + cls + '" data-mv="' + (to ? esc(to.zone) : '') + '"' + (to ? ' title="' + esc(to.zone) + '"' : ' disabled') + '>' + (step < 0 ? '‹ 이전 구역' : '다음 구역 ›') + '</button>';
   }
   function ckPcHtml(d, z, r, fileUrl, dueTxt) {
-    var hol = (lv && lv.holidays) || (calX && calX.holidays) || {}, tot = 0, fin = 0, sect = '', nx = ckNext(d, z.zone), dirty = Object.keys(ckDraft[z.zone] || {}).length;
+    var hol = (lv && lv.holidays) || (calX && calX.holidays) || {}, tot = 0, fin = 0, sect = '', dirty = ckDirty(z.zone);
     d.zones.forEach(function (x) { if (x.part && !mtMe) return; var c = ckCount(x); tot += c.total; fin += c.done; });
     var days = ckWeekDays(d.date).map(function (k) {
       var o = k === d.date ? d : ckSt.cache[k] ? optView(ckSt, ckSt.cache[k]) : null;
@@ -5506,11 +5526,6 @@ table.jnT th.who { background: #fafbfc; }
       return { k: k, now: k === d.date, z: zz, fut: k > d.today };
     });
     var notes = d.notes.filter(function (n) { return n.zone === z.zone; });
-    var ox = function (it, v, due) {
-      return '<span class="ckSw' + (due || v ? '' : ' opt') + '">' + [['O', 'o', '정상'], ['X', 'x', '이상']].map(function (b) {
-        return '<button class="ckOX ' + b[1] + (v === b[0] ? ' on' : '') + '" data-i="' + esc(it.id) + '" data-v="' + b[0] + '" aria-label="' + esc(it.text) + ' ' + b[2] + '" aria-pressed="' + (v === b[0]) + '">' + b[0] + '</button>';
-      }).join('') + '</span>';
-    };
     var head = days.map(function (x) {
       var t = (x.k === d.today ? '오늘' : '일월화수목금토'.charAt(dObj(x.k).getUTCDay())) + ' ' + Number(x.k.slice(8)), h = hol[x.k];
       return '<th class="d' + (x.now ? ' now' : '') + (h ? ' hol' : '') + '"' + (h ? ' title="' + esc(h) + '"' : '') + '>' + (x.now || x.fut ? t : '<button data-day="' + x.k + '" title="이 날 점검 보기·고치기">' + t + '</button>') + (h ? '<br>' + esc(h) : '') + '</th>';
@@ -5519,7 +5534,7 @@ table.jnT th.who { background: #fafbfc; }
       var sec = it.sect !== sect ? '<tr class="sec"><td colspan="' + (days.length + 2) + '">' + esc(it.sect || '') + '</td></tr>' : ''; sect = it.sect;
       var note = r[it.id] === 'X' ? '<br><button class="ckNoteIn" data-i="' + esc(it.id) + '">+ 특이사항 적기</button>' : '';
       return sec + '<tr><td><span class="ckCyc c' + esc(it.cycle) + '">' + esc(it.cycle) + '</span></td><td>' + esc(it.text) + note + '</td>' + days.map(function (x) {
-        if (x.now) return '<td class="d now">' + ox(it, r[it.id] || '', z.dueIds.indexOf(it.id) >= 0) + '</td>';
+        if (x.now) { var h = ckOxHtml(z, it, r[it.id] || ''); return h ? '<td class="d now">' + h + '</td>' : '<td class="d now off" title="' + esc(it.cycle) + ' 점검일이 아닙니다"></td>'; }
         if (x.fut) return '<td class="d' + (hol[x.k] ? ' off' : '') + '"></td>';
         if (!x.z) return '<td class="d cwW"' + (ckWkBad[x.k] ? ' title="불러오지 못했습니다">!' : '>…') + '</td>';
         var v = (x.z.res || {})[it.id] || '';
@@ -5542,12 +5557,12 @@ table.jnT th.who { background: #fafbfc; }
       '<div class="catRow cwZ" role="group" aria-label="점검 구역">' + d.zones.map(function (x) {
         var c = ckCount(x), all = c.total && c.done === c.total;
         return '<button data-z="' + esc(x.zone) + '" class="' + (x.zone === z.zone ? 'on' : '') + (all ? ' fin' : '') + '"' + (x.zone === z.zone ? ' aria-current="true"' : '') + '>' + esc(x.zone) + (x.part && !mtMe ? '<span class="ckPt">' + esc(x.part) + ' 파트</span>' : '') + (c.x ? '<span class="xn">X' + c.x + '</span>' : '') +
-          (all ? '<span>완료</span>' : c.total ? '<span>' + c.done + '/' + c.total + '</span>' : '') + '</button>';
+          (all ? '<span>완료</span>' : c.total ? '<span>' + c.done + '/' + c.total + '</span>' : '') + (ckDirty(x.zone) ? '<span class="sv">저장 전</span>' : '') + '</button>';
       }).join('') + '</div><div class="cwG"><div class="card cwC"><div class="jnHead"><b class="jnDate" style="font-size:16px">' + esc(z.zone) + (z.by ? '<span class="jnPast">점검 ' + esc(z.by) + ' · ' + esc(z.at) + '</span>' : '') + '</b>' +
       '<button class="jnBtn" id="ckWkP">‹ 지난주</button><button class="jnBtn" id="ckWkN"' + (days.some(function (x) { return x.k >= d.today; }) ? ' disabled' : '') + '>다음 주 ›</button></div>' +
       '<div class="cwS' + (two ? ' two' : '') + '">' + tables + '</div>' +
-      '<div class="cwF"><span class="s">' + (dirty ? '저장 전 ' + dirty + '건' : '') + '</span><button class="jnBtn" id="ckAllO">남은 항목 모두 O</button>' +
-      '<button class="jnBtn go" id="ckSave"' + (dirty || nx ? '' : ' disabled') + '>' + (nx ? (dirty ? '저장하고 다음 구역 ›' : '다음 구역 ›') : '저장') + '</button></div></div>' +
+      '<div class="cwF"><span class="s">' + (dirty ? '저장 전 ' + dirty + '건' : '') + '</span><button class="jnBtn" id="ckAllO">남은 항목 모두 O</button>' + ckMvBtn(d, z, -1, 'jnBtn') +
+      '<button class="jnBtn go" id="ckSave"' + (dirty ? '' : ' disabled') + '>저장</button>' + ckMvBtn(d, z, 1, 'jnBtn') + '</div></div>' +
       '<div class="card cwC"><div class="jnHead"><b class="jnDate" style="font-size:16px">이달 특이사항</b><button class="jnBtn" id="ckNoteAdd">+ 적기</button></div>' +
       (notes.length ? '<div class="cwN">' + notes.map(function (n) {
         return '<button data-n="' + esc(n.id) + '"' + (n.pend ? ' class="pend"' : '') + '><span class="t">' + esc(n.text) + '</span>' +
@@ -5587,24 +5602,22 @@ table.jnT th.who { background: #fafbfc; }
       // 12/22 해성: 휴대폰은 자리가 없어 구역을 드롭다운으로
       '<select class="in ckZoneSel" id="ckZoneSel" aria-label="점검 구역">' + d.zones.map(function (x) {
         var c = ckCount(x);
-        return '<option value="' + esc(x.zone) + '"' + (x.zone === ckZone ? ' selected' : '') + '>' + esc(x.zone) + (x.part && !mtMe ? ' · ' + esc(x.part) + ' 파트' : '') + (c.total ? ' (' + c.done + '/' + c.total + ')' : '') + (c.x ? ' X' + c.x : '') + '</option>';
+        return '<option value="' + esc(x.zone) + '"' + (x.zone === ckZone ? ' selected' : '') + '>' + esc(x.zone) + (x.part && !mtMe ? ' · ' + esc(x.part) + ' 파트' : '') + (c.total ? ' (' + c.done + '/' + c.total + ')' : '') + (c.x ? ' X' + c.x : '') + (ckDirty(x.zone) ? ' · 저장 전' : '') + '</option>';
       }).join('') + '</select></div>';
     var items = ckAll ? z.items : z.items.filter(function (it) { return z.dueIds.indexOf(it.id) >= 0 || r[it.id]; });
     var sect = '';
     html += '<div class="card"><div class="jnHead"><b class="jnDate" style="font-size:16px">' + esc(z.zone) + '</b>' +
       '<button class="jnBtn" id="ckAllO">할 항목 모두 O</button><button class="jnBtn" id="ckAllT">' + (ckAll ? '할 항목만' : '전체 항목') + '</button></div>' +
-      (ckDraft[z.zone] ? '<div class="jnNote" style="color:var(--red)">저장 전 점검 있음 · 저장을 눌러야 반영됩니다</div>' : '') +
+      (ckDirty(z.zone) ? '<div class="jnNote" style="color:var(--red)">저장 전 점검 있음 · 저장을 눌러야 반영됩니다</div>' : '') +
       (zc.total ? '<div class="ckProg jnMob">점검 ' + zc.done + '/' + zc.total + (zc.x ? ' · <span class="xn">이상 ' + zc.x + '</span>' : '') + '<div class="bar"><i style="width:' + Math.round(zc.done / zc.total * 100) + '%"></i></div></div>' : '') +
       (z.by ? '<div class="jnNote">점검 ' + esc(z.by) + ' · ' + esc(z.at) + '</div>' : '') +
       (items.length ? items.map(function (it) {
         var head = it.sect !== sect ? '<div class="ckSect">' + esc(it.sect || '') + '</div>' : ''; sect = it.sect;
         var v = r[it.id] || '';
-        return head + '<div class="ckRow"><span class="ckCyc c' + esc(it.cycle) + '">' + esc(it.cycle) + '</span><span class="ckTx">' + esc(it.text) + (v === 'X' ? '<br><button class="ckNoteIn jnMob" data-i="' + esc(it.id) + '">+ 특이사항 적기</button>' : '') + '</span><span class="ckSw">' +
-          '<button class="ckOX o' + (v === 'O' ? ' on' : '') + '" data-i="' + esc(it.id) + '" data-v="O" aria-label="정상" aria-pressed="' + (v === 'O') + '">O</button>' +
-          '<button class="ckOX x' + (v === 'X' ? ' on' : '') + '" data-i="' + esc(it.id) + '" data-v="X" aria-label="이상" aria-pressed="' + (v === 'X') + '">X</button></span></div>';
+        return head + '<div class="ckRow"><span class="ckCyc c' + esc(it.cycle) + '">' + esc(it.cycle) + '</span><span class="ckTx">' + esc(it.text) + (v === 'X' ? '<br><button class="ckNoteIn jnMob" data-i="' + esc(it.id) + '">+ 특이사항 적기</button>' : '') + '</span>' + (ckOxHtml(z, it, v) || '<span class="ckOff">점검일 아님</span>') + '</div>';
       }).join('') : '<div class="muted">오늘 할 항목이 없어요. 「전체 항목」으로 볼 수 있어요.</div>') +
       '<div class="err" id="ckErr"></div>' +
-      '<div class="jnAct ckSaveBar"><button class="btn" id="ckSave"' + (ckDraft[z.zone] ? '' : ' disabled') + '>저장</button></div></div>';
+      '<div class="jnAct ckSaveBar">' + ckMvBtn(d, z, -1, 'btn gray mv') + '<button class="btn" id="ckSave"' + (ckDirty(z.zone) ? '' : ' disabled') + '>저장</button>' + ckMvBtn(d, z, 1, 'btn gray mv') + '</div></div>';
     var notes = d.notes.filter(function (n) { return n.zone === z.zone; });
     html += '<div class="card"><div class="jnHead"><b class="jnDate" style="font-size:16px">특이사항 · 이달</b><button class="jnBtn y" id="ckNoteAdd">+ 적기</button></div>' +
       (notes.length ? notes.map(function (n) {
@@ -5635,7 +5648,9 @@ table.jnT th.who { background: #fafbfc; }
     document.querySelectorAll('#ckBody .ckOX').forEach(function (b) {
       b.onclick = function () {
         var cur = ckRes(z)[b.dataset.i] || '', nv = cur === b.dataset.v ? '' : b.dataset.v;
-        (ckDraft[z.zone] = ckDraft[z.zone] || {})[b.dataset.i] = nv;
+        var dr = ckDraft[z.zone] = ckDraft[z.zone] || {};
+        if (nv === ((z.res || {})[b.dataset.i] || '')) delete dr[b.dataset.i]; else dr[b.dataset.i] = nv; // 원래대로 되돌리면 저장할 것이 없음
+        if (!Object.keys(dr).length) delete ckDraft[z.zone];
         renderCheck();
         if (nv === 'X') { var it = z.items.filter(function (x) { return x.id === b.dataset.i; })[0]; ckNoteOpen(null, it ? it.text : ''); }
       };
@@ -5647,10 +5662,10 @@ table.jnT th.who { background: #fafbfc; }
       $('ckWkP').onclick = function () { loadCheck(jnAdd(ckDate || d.date, -7)); };
       $('ckWkN').onclick = function () { var t = jnAdd(ckDate || d.date, 7); loadCheck(t > d.today ? d.today : t); };
     }
+    // 12/30 해성: 저장은 그 구역에 머물고, 구역 이동은 따로. 저장 전 표시는 이동해도 남음
+    document.querySelectorAll('#ckBody [data-mv]').forEach(function (b) { b.onclick = function () { ckZone = b.dataset.mv; renderCheck(); if (!pc) window.scrollTo(0, 0); }; });
     $('ckSave').onclick = function () {
-      var nx = pc && ckNext(d, z.zone);
-      if (nx) ckZone = nx.zone;
-      if (!ckDraft[z.zone]) { renderCheck(); return; }
+      if (!ckDirty(z.zone)) return;
       var res = ckRes(z), sent = ckDraft[z.zone] || {}, nk = me ? me.nick : '';
       delete ckDraft[z.zone];
       optRun(ckSt, { date: d.date, apply: function (x) { x.zones.forEach(function (y) { if (y.zone === z.zone) { y.res = res; y.by = nk; y.at = '저장 중'; } }); },
