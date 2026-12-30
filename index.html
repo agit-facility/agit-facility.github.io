@@ -339,9 +339,11 @@
   #lvMine .stat b { font-size: clamp(14px, 4.2vw, 20px); white-space: nowrap; }
   .lvcal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .lvcal .dw { text-align: center; font-size: 11px; color: var(--sub); padding: 2px 0; }
-  .lvcal .dc { background: #f6f7f9; border-radius: 8px; min-height: 58px; padding: 4px; font-size: 11px; cursor: pointer; border: 2px solid transparent; overflow: hidden; }
+  .lvcal .dc { background: #fff; border-radius: 8px; min-height: 58px; padding: 4px; font-size: 11px; cursor: pointer; border: 2px solid transparent; overflow: hidden; }
   .lvcal .dc.off { visibility: hidden; }
-  .lvcal .dc.sat, .lvcal .dc.sun, .lvcal .dc.hol { background: #eceff3; } /* 12/30 해성: 선 대신 연한 박스로 날짜 구분, 토·일·공휴일은 한 단계 진하게 */
+  /* 12/31 해성: 날짜마다 박스는 되돌리고 토·일·공휴일만 아주 연한 음영. 토·일은 줄 사이까지 이어서 세로 띠로 */
+  .lvcal .dc.sat, .lvcal .dc.sun, .lvcal .dc.hol { background: #f7f8fa; }
+  .lvcal .dc.sat:not(.sel), .lvcal .dc.sun:not(.sel) { border-radius: 0; box-shadow: 0 2px 0 #f7f8fa, 0 -2px 0 #f7f8fa; }
   .lvcal .dc .n { display: block; font-weight: 700; font-size: 12px; }
   .lvcal .dc.sun .n, .lvcal .dc.hol .n { color: var(--red); }
   .lvcal .dc.sat .n { color: var(--blue); }
