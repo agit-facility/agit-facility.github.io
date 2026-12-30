@@ -6207,7 +6207,7 @@ table.jnT th.who { background: #fafbfc; }
       var nm = String(f[by] || '').toUpperCase().replace(/\s+/g, ''), sc = 0;
       if (n == null) return;
       var fl = n < 0 ? 'B' + -n : String(n);
-      if (d && (nm.indexOf(d + '동' + fl + '층') >= 0 || nm.indexOf(d + fl + 'F') >= 0)) sc = 4;
+      if (d && (nm.indexOf(d + '동' + fl + '층') >= 0 || nm.indexOf(d + fl + 'F') >= 0 || new RegExp('(^|[^A-Z0-9])' + d + fl + '($|[^0-9])').test(nm))) sc = 4; // 「A5」처럼 동+층 숫자
       else if (new RegExp('(^|[^0-9B])' + fl + '(층|F)').test(nm)) sc = d && /[AB]동/.test(nm) && nm.indexOf(d + '동') < 0 ? 1 : 3;
       else {
         var m = /(B?\d{1,2})[_~-](B?\d{1,2})(층|F)/.exec(nm);
@@ -6474,7 +6474,7 @@ table.jnT th.who { background: #fafbfc; }
       (x.memo ? '<div class="dcMemo' + (k === 'file' ? '' : ' dcTxt') + '"' + (k === 'file' ? ' style="max-height:110px;overflow-y:auto;flex:none"' : '') + '>' + dcMemoHtml(x.memo) + '</div>' : k === 'text' ? '<div class="muted" style="margin-top:8px">내용 없음</div>' : '') +
       (k === 'file' ? '<button class="dcImg" id="dcImgB" disabled>미리보기 만드는 중…</button><div class="dcStrip" id="dcStripB"></div>' : '') +
       '<div class="lvbtns" style="margin-top:10px">' + (k !== 'text' ? '<a class="btn" id="dcGo" style="text-decoration:none;text-align:center;color:var(--ink)" href="' + esc(x.link) + '" target="_blank" rel="noopener">' + (k === 'file' ? '드라이브에서 열기' : '원본 열기') + '</a>' : '') +
-      (k === 'file' ? '<button class="btn gray hide" id="dcAllB">모든 쪽 보기</button>' : '') + (dcPres(x) ? '<button class="btn gray" id="dcSlB">앱에서 슬라이드 보기</button>' : '') +
+      (k === 'file' ? '<button class="btn gray hide" id="dcAllB">모든 쪽 보기</button>' : '') + (dcPres(x) ? '<button class="btn gray" id="dcSlB">앱에서 슬라이드 보기</button>' + (dc.canEdit ? '<button class="btn gray" id="dcSlF">슬라이드 층 정하기' + lk('관리자') + '</button>' : '') : '') +
       '<button class="btn gray" id="dcFavB">' + (fav[x.id] ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기') + '</button>' + (dc.canEdit ? '<button class="btn gray" id="dcEdit">수정' + lk('관리자') + '</button>' : '') + '</div>' +
       (same.length ? '<div class="schead">다른 버전</div>' + same.map(function (s) { return '<div class="lvday tap" data-ov="' + esc(s.id) + '" style="cursor:pointer"><span>' + esc(s.ver || '-') + (s.old ? ' (구자료)' : '') + '</span><span class="small">' + esc(s.at.slice(0, 10)) + '</span></div>'; }).join('') : '');
     if (!dcPc.matches) { box.classList.add('open'); $('dcDim').classList.remove('hide'); }
@@ -6483,6 +6483,14 @@ table.jnT th.who { background: #fafbfc; }
     if ($('dcGo')) $('dcGo').addEventListener('click', function () { dcUsed(x.id); });
     if ($('dcEdit')) $('dcEdit').onclick = function () { dcForm(x); };
     if ($('dcSlB')) $('dcSlB').onclick = function () { dcUsed(x.id); dcSlides(x); };
+    // 12/30 층 표시가 그림이라 글자로 못 읽을 때: 슬라이드 순서대로 층 이름(빈 칸은 빼는 슬라이드)
+    if ($('dcSlF')) $('dcSlF').onclick = function () {
+      call('apiDocSlides', token, x.id).then(function (r) {
+        var t = window.prompt('슬라이드 순서대로 층 이름을 쉼표로 적어 주세요. 빈 칸은 그 슬라이드를 뺍니다. 모두 지우면 처음 값으로 돌아갑니다.\n지금: ' + (r.floors || '(없음, 슬라이드 제목으로 찾음)'), r.floors || '');
+        if (t === null) return;
+        return call('apiDocSlideFloors', token, x.id, t).then(function (d) { toast('슬라이드 ' + d.files.length + '장: ' + d.files.map(function (f) { return f.name; }).join(', ')); });
+      }).catch(function (e) { toast(offMsg(e) ? '서버 업데이트(v0.9.37) 후 사용 가능' : e.message); });
+    };
     box.querySelectorAll('[data-ov]').forEach(function (el) { el.onclick = function () { dcPick = el.dataset.ov; renderDocs(); dcDetail(); }; });
     if (k !== 'file') return;
     $('dcImgB').onclick = function () { if (dcCur) vdOpen(dcCur); };
