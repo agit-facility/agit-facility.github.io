@@ -675,6 +675,7 @@
   #vDoc .bar button:disabled { opacity: .35; }
   #vDoc .bd { flex: 1; min-height: 0; overflow: auto; display: flex; overscroll-behavior: contain; }
   #vDoc .bd img { margin: auto; flex: none; background: #fff; }
+  #vDoc .bd p { margin: auto; padding: 20px; color: #fff; font-size: 15px; text-align: center; }
   @media (max-width: 899px) {
     .dcG { display: grid; gap: 8px; } .dcG > .row { margin: 0; }
     .dcImg img { width: 100%; }
@@ -1809,7 +1810,7 @@ table.jnT th.who { background: #fafbfc; }
   }, true);
   document.addEventListener('touchstart', function () {}, { passive: true }); // 아이폰에서도 누르는 순간 색이 바뀌게
   /** 여러 명이 동시에 열면 구글이 일부 요청을 거절함(동시 실행 30건). 조회와 로그인만 시간을 벌려 3번까지 다시 보냄. 저장은 중복될 수 있어 다시 보내지 않음 */
-  var RE_CALL = /^api(Login|Resume|Links|MyMenus|LeaveHome|LeaveCalendar|LeaveAdmin|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|JournalDay|CheckDay|DocsList|DocFiles|DocImg|ClassInit)$/;
+  var RE_CALL = /^api(Login|Resume|Links|MyMenus|LeaveHome|LeaveCalendar|LeaveAdmin|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|JournalDay|CheckDay|DocsList|DocFiles|DocImg|DocSlides|ClassInit)$/;
   function callRaw(fn) {
     var a = arguments, n = 0;
     function run() {
@@ -6076,7 +6077,8 @@ table.jnT th.who { background: #fafbfc; }
   function dcCachePut(d) { try { localStorage.setItem(dcCacheKey(), JSON.stringify(d)); } catch (e) {} }
   function dcCacheClear() {
     try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('fa_docs_') === 0) localStorage.removeItem(k); }); } catch (e) {}
-    dcIm = {}; dcFl = {}; dc = null; dcDb = null; pl = null; plOff = false; if (dcFavDone && !dcFavOff) { try { localStorage.removeItem(DC_FAV); } catch (e) {} } dcFavDone = ''; // 계정에 저장된 뒤에만 기기 즐겨찾기를 지움 try { indexedDB.deleteDatabase('fa_docimg'); } catch (e) {}
+    dcIm = {}; dcFl = {}; dc = null; dcDb = null; pl = null; plOff = false; if (dcFavDone && !dcFavOff) { try { localStorage.removeItem(DC_FAV); } catch (e) {} } dcFavDone = ''; // 계정에 저장된 뒤에만 기기 즐겨찾기를 지움
+    if (window.indexedDB) dcDB().then(function (db) { if (db) db.transaction('im', 'readwrite').objectStore('im').clear(); }).catch(function () {});
   }
   var dcDb = null;
   function dcDB() {
@@ -6226,14 +6228,31 @@ table.jnT th.who { background: #fafbfc; }
     var live = plDocs(), cat = function (re) { return live.filter(function (x) { return x.cat === '도면' && re.test(x.name); })[0]; };
     return live.filter(function (x) { return p.doc && x.id === p.doc; })[0] || cat(/집무실|회의실/) || cat(/평면도/) || null;
   }
-  /** 프레젠테이션 슬라이드를 앱 그림 보기로 엶. p가 있으면 그 층 슬라이드부터 */
+  /** 프레젠테이션 슬라이드를 앱 그림 보기로 엶. p가 있으면 그 층 슬라이드부터.
+   *  12/30 빨리 열기: 창을 먼저 열고, 기기에 둔 슬라이드 목록으로 바로 보여 준 뒤 뒤에서 새 목록과 맞춤 */
+  function dcSlKey(id) { return 'fa_docs_sl_' + (me ? String(me.id).toLowerCase() : '') + '_' + id; } // 「fa_docs_」로 시작해 로그아웃하면 함께 지워짐
+  function dcSlGet(id) { try { var o = JSON.parse(localStorage.getItem(dcSlKey(id)) || 'null'); return o && o.files && o.files.length ? o : null; } catch (e) { return null; } }
+  function dcSlPut(id, r) { try { localStorage.setItem(dcSlKey(id), JSON.stringify({ files: r.files, v: r.v })); } catch (e) {} }
   function dcSlides(x, p) {
+    var old = dcSlGet(x.id), c = { id: x.id, name: x.name, files: old ? old.files : [], i: 0 };
+    if (old && p) c.i = plPick(c.files, p);
+    var first = c.i;
+    dcCur = c; vdOpen(c);
     call('apiDocSlides', token, x.id).then(function (r) {
       var fs = r.files || [];
-      if (!fs.length) { toast('슬라이드가 없습니다.'); return; }
-      var c = { id: x.id, name: x.name, files: fs, i: p ? plPick(fs, p) : 0 };
-      dcCur = c; vdOpen(c);
-    }).catch(function (e) { toast(offMsg(e) ? '슬라이드 보기는 서버 업데이트(v0.9.37) 후 사용 가능 · 「열기」로 프레젠테이션을 보세요' : e.message); });
+      if (fs.length) dcSlPut(x.id, r);
+      if (vd !== c) return; // 기다리는 동안 닫았으면 다시 열지 않음
+      if (!fs.length) { vdClose(); toast('슬라이드가 없습니다.'); return; }
+      if (JSON.stringify(fs) === JSON.stringify(c.files)) return;
+      var at = c.files[c.i], sig = function (f) { return f ? f.id + '@' + f.v : ''; }, i = -1;
+      if (p && c.i === first) i = plPick(fs, p); else if (at) fs.forEach(function (f, n) { if (f.id === at.id) i = n; });
+      c.files = fs; c.i = Math.max(0, i);
+      if (sig(at) === sig(fs[c.i])) vdHead(); else vdDraw();
+    }).catch(function (e) {
+      if (vd !== c) return;
+      if (!c.files.length) vdClose();
+      toast(offMsg(e) ? '슬라이드 보기는 서버 업데이트(v0.9.37) 후 사용 가능 · 「열기」로 프레젠테이션을 보세요' : e.message);
+    });
   }
   function plOpen(p) {
     var x = plDoc(p);
@@ -6427,12 +6446,14 @@ table.jnT th.who { background: #fafbfc; }
     return dcFl[id] || (dcFl[id] = call('apiDocFiles', token, id).then(function (r) { return r.files; }).catch(function (e) { delete dcFl[id]; throw e; }));
   }
   var DC_IM_DAYS = 7; // 파일 바뀐 시각(v)을 모를 때(서버 업데이트 전) 기기 그림을 쓰는 기간
+  function dcIsSl(f) { return String(f.id).indexOf('slide:') === 0; }
   function dcImage(id, f, big) {
-    var k = f.id + (big ? '+' : '');
-    return dcIm[k] || (dcIm[k] = dcIdb(k).then(function (c) {
+    if (dcIsSl(f)) big = false; // 슬라이드는 크기가 하나라 같은 그림을 두 번 받지 않음
+    var k = f.id + (big ? '+' : ''), mk = k + '@' + (f.v || ''); // 원본이 바뀌면(v) 새로 받음
+    return dcIm[mk] || (dcIm[mk] = dcIdb(k).then(function (c) {
       if (c && c.src && (f.v ? String(c.v) === String(f.v) : Date.now() - c.at < DC_IM_DAYS * 864e5)) return c.src;
       return call('apiDocImg', token, id, f.id, !!big).then(function (r) { dcIdb(k, { v: f.v || r.v || '', src: r.src, at: Date.now() }); return r.src; });
-    }).catch(function (e) { delete dcIm[k]; throw e; }));
+    }).catch(function (e) { delete dcIm[mk]; throw e; }));
   }
   function dcShowFile(i) {
     var c = dcCur, f = c.files[i], box = $('dcImgB'); c.i = i;
@@ -6488,7 +6509,7 @@ table.jnT th.who { background: #fafbfc; }
       call('apiDocSlides', token, x.id).then(function (r) {
         var t = window.prompt('슬라이드 순서대로 층 이름을 쉼표로 적어 주세요. 빈 칸은 그 슬라이드를 뺍니다. 모두 지우면 처음 값으로 돌아갑니다.\n지금: ' + (r.floors || '(없음, 슬라이드 제목으로 찾음)'), r.floors || '');
         if (t === null) return;
-        return call('apiDocSlideFloors', token, x.id, t).then(function (d) { toast('슬라이드 ' + d.files.length + '장: ' + d.files.map(function (f) { return f.name; }).join(', ')); });
+        return call('apiDocSlideFloors', token, x.id, t).then(function (d) { toast('슬라이드 ' + d.files.length + '장: ' + d.files.map(function (f) { return f.name; }).join(', ')); dcSlPut(x.id, d); });
       }).catch(function (e) { toast(offMsg(e) ? '서버 업데이트(v0.9.37) 후 사용 가능' : e.message); });
     };
     box.querySelectorAll('[data-ov]').forEach(function (el) { el.onclick = function () { dcPick = el.dataset.ov; renderDocs(); dcDetail(); }; });
@@ -6514,12 +6535,27 @@ table.jnT th.who { background: #fafbfc; }
   function vdOpen(c) { vd = c; $('vDoc').classList.remove('hide'); vdDraw(); $('vdX').focus(); }
   function vdClose() { $('vDoc').classList.add('hide'); $('vdB').innerHTML = ''; vd = null; }
   function vdGo(n) { if (vd && vd.files[vd.i + n]) { dcShowFile(vd.i + n); vdDraw(); } }
+  function vdHead() {
+    var c = vd, i = c.i, f = c.files[i];
+    $('vdT').textContent = c.name + (c.files.length > 1 ? ' (' + (i + 1) + '/' + c.files.length + ') ' + f.name : '');
+    $('vdP').classList.toggle('hide', c.files.length < 2); $('vdN').classList.toggle('hide', c.files.length < 2); $('vdP').disabled = !i; $('vdN').disabled = i >= c.files.length - 1;
+  }
+  function vdMsg(t) { $('vdB').innerHTML = '<p>' + esc(t) + '</p>'; }
   function vdDraw() {
     var c = vd, i = c.i, f = c.files[i], im = new Image();
     var on = function () { return vd === c && c.i === i; };
-    vdZ = 1; $('vdT').textContent = c.name + (c.files.length > 1 ? ' (' + (i + 1) + '/' + c.files.length + ') ' + f.name : '');
-    $('vdP').classList.toggle('hide', c.files.length < 2); $('vdN').classList.toggle('hide', c.files.length < 2); $('vdP').disabled = !i; $('vdN').disabled = i >= c.files.length - 1;
+    vdZ = 1; vdHead();
+    if (!f) { vdMsg('도면 불러오는 중…'); return; }
     $('vdB').innerHTML = ''; im.alt = f.name; im.onload = vdFit; im.ondblclick = function () { vdZoom(vdZ > 1 ? 1 : 2.5); }; $('vdB').appendChild(im);
+    if (dcIsSl(f)) {
+      vdMsg('도면 불러오는 중…');
+      dcImage(c.id, f).then(function (s) {
+        if (!on() || c.files[i] !== f) return;
+        $('vdB').innerHTML = ''; $('vdB').appendChild(im); im.src = s;
+        [i + 1, i - 1].forEach(function (n) { if (c.files[n]) dcImage(c.id, c.files[n]).catch(function () {}); }); // 앞뒤 장을 미리 받아 넘길 때 바로 보이게
+      }).catch(function () { if (on() && c.files[i] === f) vdMsg('도면을 불러오지 못했습니다. 닫고 다시 열어 주세요.'); });
+      return;
+    }
     var big = false;
     dcImage(c.id, f).then(function (s) { if (on() && !big) im.src = s; }).catch(function () {});
     dcImage(c.id, f, true).then(function (s) { if (on()) { big = true; im.src = s; } }).catch(function () {}); // 선명한 그림이 오면 바꿔 끼움
