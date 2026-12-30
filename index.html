@@ -144,7 +144,9 @@
   .aiA { font-size: 14px; line-height: 1.5; margin: 0 0 8px; } .aiA .plR { cursor: default; } .aiA .plR.tap { cursor: pointer; }
   .aiA .plR .name { overflow-wrap: anywhere; } .aiA .aiAt { font-size: 14px; font-weight: 700; color: var(--blue); margin-top: 3px; }
   .aiA a.mini { text-decoration: none; }
-  .plR.dc { box-shadow: inset 4px 0 0 #9aa3ae; }
+  .plR.dc { box-shadow: inset 4px 0 0 #9aa3ae; } .plR.sc { box-shadow: inset 4px 0 0 #8a63e8; } .plR.lv { box-shadow: inset 4px 0 0 #e08a85; }
+  .sq.sc { background: #eee6fb; color: #5b3a9b; } .sq.lv { background: #fdecea; color: var(--red); }
+  .aiA .plR.off .name { text-decoration: line-through; color: var(--sub); }
   .aiEx { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   #vAi .aiBar { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
   #vAi form { display: flex; gap: 8px; } #vAi form .in { flex: 1; min-width: 0; margin: 0; } #vAi form .btn { width: auto; flex: none; margin: 0; padding: 0 18px; }
@@ -1252,7 +1254,7 @@ table.jnT th.who { background: #fafbfc; }
 <div class="sheet hide" id="vAi" role="dialog" aria-modal="true" aria-label="AI 어시스턴트"><div class="in2">
   <div class="aiHead"><img data-in="avatar_128.png" alt=""><span class="pfT"><span class="pfN"><b>AI 어시스턴트</b> <span class="inTag">시설팀</span></span><span class="pfS">● 온라인</span></span></div>
   <div id="aiLog" aria-live="polite"></div>
-  <div class="aiBar"><form id="aiF"><input class="in" id="aiQ" maxlength="200" autocomplete="off" enterkeyhint="send" aria-label="질문" placeholder="자재·자료·위치 질문"><button class="btn" id="aiSend">질문</button></form><button class="btn gray" id="aiClose">닫기</button></div>
+  <div class="aiBar"><form id="aiF"><input class="in" id="aiQ" maxlength="200" autocomplete="off" enterkeyhint="send" aria-label="질문" placeholder="자재·자료·일정 질문"><button class="btn" id="aiSend">질문</button></form><button class="btn gray" id="aiClose">닫기</button></div>
 </div></div>
 <div class="sheet hide" id="vCase"><div class="in2">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 id="csTitle">검토·승인</h3><button class="mini" id="csClose">닫기</button></div>
@@ -1518,7 +1520,7 @@ table.jnT th.who { background: #fafbfc; }
           </div>
           <div class="card hide" id="aiCard">
             <h3>AI 어시스턴트</h3>
-            <div class="muted">자재·자료·위치 답변 · 끄면 직원 화면에서 숨김 · 검색 등 다른 기능은 그대로</div>
+            <div class="muted">자재·자료·위치·일정 답변 · 끄면 직원 화면에서 숨김 · 검색 등 다른 기능은 그대로</div>
             <div class="small" id="aiSt" style="margin-top:8px"></div>
             <label for="aiCap">하루 AI 사용 한도(전체)</label><input class="in" id="aiCap" type="number" inputmode="numeric" min="1" max="1000">
             <div class="err" id="aiErr"></div>
@@ -6481,7 +6483,7 @@ table.jnT th.who { background: #fafbfc; }
   var ai = null, aiBusy = false, aiSeq = 0, aiFrom = null;
   var AI_PW = /비번|비밀\s*번호|패스워드|암호|도어락|password/i;
   var AI_DOC = /도면|평면도|매뉴얼|메뉴얼|설명서|자료|문서|양식|연락망|링크/;
-  var AI_STOP = /^(어디.*|어딨.*|어느|있(어|나|는|을|습|음|니|지|던|었).*|있|없(어|나|는지|습|음|니|지|다|을까).*|몇.?|(수량|개수|갯수|위치|재고|자재|자료|문서)(가|는|은|이|를|을|도|랑|와|과|좀|요|야)?|알려.*|찾아.*|찾는.*|찾고.*|찾을.*|보여.*|열어.*|좀|뭐.*|뭔|뭘.*|무엇.*|무슨|남(은|아|았).*|얼마.*|주세요|줘.*|주라|지금|현재|혹시|우리|어떻게|되(나|어|지|는지|나요)요?|돼.*|인가요?|이야|야|해|개|개야|개나|그|이|저)$/;
+  var AI_STOP = /^(어디.*|어딨.*|어느|있(어|나|는|을|습|음|니|지|던|었).*|있|없(어|나|는지|습|음|니|지|다|을까).*|몇.?|(수량|개수|갯수|위치|재고|자재|자료|문서)(가|는|은|이|를|을|도|랑|와|과|좀|요|야)?|알려.*|찾아.*|찾는.*|찾고.*|찾을.*|보여.*|열어.*|좀|뭐.*|뭔|뭘.*|무엇.*|무슨|남(은|아|았).*|얼마.*|주세요|줘.*|주라|지금|현재|혹시|우리|어떻게|되(나|어|지|는지|나요)요?|돼.*|인가요?|이야|야|해|개|개야|개나|그|이|저|것|거|건|그럼|그러면|그거.*|그것.*|그건|이건|그게|거기.*|그중.*|중|중에|이거.*|아까.*|방법.*|하는|법|(언제|며칠).*)$/;
   function aiLoad() {
     var t = token;
     call('apiAiState', t).then(function (r) { if (token === t) aiSet(r); }).catch(function () { if (token === t) aiSet(null); });
@@ -6503,15 +6505,15 @@ table.jnT th.who { background: #fafbfc; }
   function aiStock() { var mgr = isMgr(); return !aiMenu('tStock') || document.body.classList.contains('noStock') ? [] : stock.filter(function (it) { return (mgr || !sxOf(it.no).stop) && !isTool(it); }); }
   function aiDocs() { return dc && aiMenu('tDocs') ? dc.list.filter(function (x) { return !x.old; }) : []; }
   function aiHide() { $('vAi').classList.add('hide'); $('aiQ').blur(); if (aiFrom) aiFrom.focus({ preventScroll: true }); }
-  function aiClear() { aiSeq++; aiBusy = false; ai = null; $('vAi').classList.add('hide'); $('aiLog').innerHTML = ''; $('aiQ').value = ''; $('aiSend').disabled = false; $('aiGo').classList.add('hide'); $('aiCard').classList.add('hide'); }
+  function aiClear() { aiSeq++; aiBusy = false; ai = null; aiCtx = null; $('vAi').classList.add('hide'); $('aiLog').innerHTML = ''; $('aiQ').value = ''; $('aiSend').disabled = false; $('aiGo').classList.add('hide'); $('aiCard').classList.add('hide'); }
   function aiOpen() {
     aiFrom = $('aiGo'); $('vAi').classList.remove('hide');
     plLoad(); whLoad();
     if (!dc && aiMenu('tDocs')) { dc = dcCacheGet(); docsGet().catch(function () {}); }
     if (!sxExtra && !sxOff && aiMenu('tStock')) call('apiExtraList', token).then(function (d) { sxExtra = d; }).catch(function () {});
     if (!$('aiLog').innerHTML) {
-      var ex = (aiMenu('tStock') ? ['테이프 어디 있어?', '형광등 몇 개 남았어?'] : []).concat(aiMenu('tDocs') ? ['평면도 보여줘'] : [], '자재창고 비번 알려줘');
-      $('aiLog').innerHTML = '<div class="aiA">' + esc(me.nick) + ', 자재 위치·수량, 도면·매뉴얼, 집무실 위치를 앱 기록에서 찾아 드립니다.<div class="aiEx">' + ex.map(function (x) { return '<button class="sq" style="padding:8px 12px;font-size:13px" data-aiq="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div></div>';
+      var ex = (aiMenu('tStock') ? ['테이프 어디 있어?', '부족한 자재 알려줘'] : []).concat(aiMenu('tDocs') ? ['평면도 보여줘'] : [], '자재창고 비번 알려줘', mtMe ? '내일 휴가자 누구야?' : ['내일 일정 알려줘', '오늘 점검 몇 층이야?']);
+      $('aiLog').innerHTML = '<div class="aiA">' + esc(me.nick) + ', ' + (mtMe ? '창고·집무실 위치와 휴가를' : '자재, 도면·매뉴얼, 집무실·창고 위치, 일정·휴가를') + ' 앱 기록에서 찾아 드립니다.<div class="aiEx">' + ex.map(function (x) { return '<button class="sq" style="padding:8px 12px;font-size:13px" data-aiq="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div></div>';
       $('aiLog').querySelectorAll('[data-aiq]').forEach(function (b) { b.onclick = function () { aiAsk(b.dataset.aiq); }; });
     }
     if (window.innerWidth >= 900) $('aiQ').focus();
@@ -6527,10 +6529,13 @@ table.jnT th.who { background: #fafbfc; }
       return b !== w && b.length >= 2 && !AI_STOP.test(b) ? [w, b] : [w];
     }).slice(0, 8);
   }
+  var AI_SYN = [['건전지', '배터리', '밧데리'], ['테프론', '테플론'], ['실리콘', '코킹'], ['형광등', '직관등', '형광램프'], ['램프', '전구'], ['앙카', '앵커'], ['퍼티', '빠데'], ['케이블타이', '타이랩'], ['드라이버', '도라이버'], ['플렉시블', '후렉시블'], ['스토퍼', '스톱퍼']];
+  /** 현장에서 섞어 쓰는 같은 말도 함께 찾음 */
+  function aiSyn(v) { var o = v.slice(); v.forEach(function (w) { AI_SYN.forEach(function (g) { g.forEach(function (k) { if (w.indexOf(k) >= 0) g.forEach(function (n) { var x = w.replace(k, n); if (o.indexOf(x) < 0) o.push(x); }); }); }); }); return o; }
   function aiAll(ws, has) { return ws.length > 0 && ws.every(function (v) { return v.some(has); }); }
   /** 앱 목록에서 찾기 */
-  function aiLocal(q) {
-    var ws = aiWords(q), pw = AI_PW.test(q), doc = AI_DOC.test(q), r = { wh: [], pl: [], dc: [], st: [], ex: [] };
+  function aiLocal(q, ws) {
+    var pw = AI_PW.test(q), doc = AI_DOC.test(q), r = { wh: [], pl: [], dc: [], st: [], ex: [] };
     if (!ws.length) return r;
     var last = ws.map(function (v) { return v[v.length - 1]; }), base = last.filter(function (w) { return !/^(도면|평면도)$/.test(w); }).join(' ');
     if (pw || /창고/.test(q) || /(^|[^a-z])u\d/i.test(q)) r.wh = whHits(last.join(' '));
@@ -6542,6 +6547,7 @@ table.jnT th.who { background: #fafbfc; }
     var hay = function (it) { return it.name + ' ' + it.field + ' ' + it.spec + ' ' + catOf(it) + ' ' + usesOf(it.no).join(' '); };
     var one = function (h) { return aiAll(ws, function (w) { return hasWords(h, [w]); }); };
     // 이름이 맞는 자재를 사용처·규격만 맞는 것보다 앞에
+    ws = ws.map(aiSyn);
     r.st = aiStock().filter(function (it) { return one(hay(it)); }).sort(function (a, b) { return (one(b.name + ' ' + b.field) ? 1 : 0) - (one(a.name + ' ' + a.field) ? 1 : 0); });
     if (aiMenu('tStock') && sxExtra) r.ex = sxExtra.list.filter(function (x) { return one(x.name + ' ' + x.memo); });
     return r;
@@ -6557,8 +6563,8 @@ table.jnT th.who { background: #fafbfc; }
       })();
     });
   }
-  function aiHtml(r) {
-    var h = '', more = function (a, n) { return a.length > n ? '<div class="small">외 ' + (a.length - n) + '건</div>' : ''; };
+  function aiHtml(r, max) {
+    var h = '', more = function (a, n) { return a.length > n ? (a === r.st && r.sq ? '<button class="mini" data-aimore="' + esc(r.sq) + '">자재에서 ' + a.length + '건 모두 보기</button>' : '<div class="small">외 ' + (a.length - n) + '건</div>') : ''; };
     var box = function (k, label, a, n, row) { if (a.length) h += '<div class="plBox"><div class="plH"><span class="sq ' + k + '">' + label + '</span></div>' + a.slice(0, n).map(row).join('') + more(a, n) + '</div>'; };
     box('wh', '창고', r.wh, 8, function (x) {
       return '<div class="row plR wh"><div style="min-width:0;flex:1"><div class="name">' + esc(whName(x)) + '</div><div class="aiAt">' + esc([whFloor(x.floor), x.spot].filter(Boolean).join(' · ') || '위치 미입력') + '</div></div>' + (x.pw ? '<span class="whPw" aria-label="비밀번호 ' + esc(x.pw) + '">' + esc(x.pw) + '</span>' : '') + '</div>';
@@ -6566,7 +6572,7 @@ table.jnT th.who { background: #fafbfc; }
     box('pl', '위치', r.pl, 5, function (p) {
       return '<div class="row plR pl"><div style="min-width:0;flex:1"><div class="name">' + esc(p.ko || p.en) + '</div><div class="aiAt">' + esc(plWhere(p) || '위치 미입력') + '</div></div>' + (aiMenu('tDocs') && plDoc(p) ? '<button class="mini" data-aipl="' + esc(p.id) + '">도면 보기</button>' : '') + '</div>';
     });
-    box('st', '자재', r.st, 5, function (it) {
+    box('st', '자재', r.st, max || 5, function (it) {
       return '<div class="row tap plR st" role="button" tabindex="0" data-aist="' + esc(it.no) + '"><div style="min-width:0;flex:1"><div class="name">' + esc(liteName(it)) + '</div>' + (liteSpec(it) ? '<div class="small">' + esc(liteSpec(it)) + '</div>' : '') + '<div class="aiAt">' + esc(!it.place ? '위치 미등록' : it.place === '미정' ? '위치 미정' : [it.place, it.shelf].filter(Boolean).join(' ')) + '</div></div>' +
         '<div class="qty"><b class="big">' + esc(it.cur == null ? '–' : isMany(it) ? '다량' : it.cur) + '</b> <span class="small">' + esc(it.cur == null ? '미실사' : isMany(it) ? '' : it.unit || '') + '</span></div></div>';
     });
@@ -6575,47 +6581,292 @@ table.jnT th.who { background: #fafbfc; }
       var go1 = dcDirect(x) ? '<a class="mini" data-ailk="' + esc(x.id) + '" href="' + esc(x.link) + '" target="_blank" rel="noopener">열기</a>' : '<button class="mini" data-aidc="' + esc(x.id) + '">보기</button>';
       return '<div class="row plR dc"><div style="min-width:0;flex:1"><div class="name">' + esc(x.name) + '</div><div class="small">' + esc([x.cat, x.sub, x.ver].filter(Boolean).join(' · ')) + '</div>' + (x.loc ? '<div class="aiAt">' + esc(x.loc) + '</div>' : '') + '</div>' + go1 + '</div>';
     });
+    (r.x || []).forEach(function (b) { box(b.k, b.label, b.list, b.n || 10, function (o) {
+      return '<div class="row plR ' + b.k + (o.off ? ' off' : '') + '"><div style="min-width:0;flex:1"><div class="name">' + esc(o.t) + '</div>' + (o.s ? '<div class="small">' + esc(o.s) + '</div>' : '') + (o.at ? '<div class="aiAt">' + esc(o.at) + '</div>' : '') + '</div>' +
+        (o.tel ? '<a class="mini" href="tel:' + esc(String(o.tel).replace(/[^\d+]/g, '')) + '">' + esc(o.tel) + '</a>' : '') + (o.st ? '<span class="badge ' + (o.stc || 'wait') + '" style="flex:none">' + esc(o.st) + '</span>' : '') + '</div>';
+    }); });
     return h;
   }
   function aiBind(box) {
     var each = function (k, fn) { box.querySelectorAll('[' + k + ']').forEach(function (b) { b.onclick = function () { fn(b.getAttribute(k)); }; if (b.tabIndex === 0 && b.getAttribute('role')) b.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.onclick(); } }; }); };
     each('data-aist', openItem);
+    each('data-aimore', function (q) { aiHide(); go('tStock'); setSeg('stockSeg', 'search'); $('stockQ').value = q; stockCat = ''; renderStock(); });
     each('data-aiex', function (id) { aiHide(); openExtra(id); });
     each('data-ailk', dcUsed);
     each('data-aidc', function (id) { aiHide(); $('dcQ').value = ''; go('tDocs'); dcUsed(id); dcPick = id; dcShown = null; renderDocs(); dcDetail(); });
     each('data-aipl', function (id) { var p = pl && pl.list.filter(function (x) { return x.id === id; })[0]; if (!p) return; aiHide(); $('dcQ').value = ''; go('tDocs'); plOpen(p); });
   }
+  // ----- v0.9.43: 일정·휴가·점검 층·부족 자재·랙·입출고·업무분류 답변과 이어서 묻기 -----
+  var aiCtx = null; // 바로 앞 질문 {q, ws, kind, who}. 로그아웃하면 지움
+  var AI_NOT = /양식|매뉴얼|메뉴얼|설명서|규정|신청서|점검표|방법|사용법/;
+  var AI_NUM = '일월화수목금토';
+  /** 말로 적은 날짜 → {a, b}. 없으면 null */
+  function aiDate(q) {
+    var t = kDay(), dow = (dObj(t).getUTCDay() + 6) % 7, mon = dAdd(t, -dow), one = function (d) { return { a: d, b: d }; }, m, w, d;
+    var past = /했|왔|갔|썼|이었|였/.test(q), ok = function (y, mo, da) { var x = y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + da).slice(-2); return mo >= 1 && mo <= 12 && da >= 1 && dStr(dObj(x)) === x ? x : ''; };
+    if (/그저께|그제/.test(q)) return one(dAdd(t, -2));
+    if (/어제/.test(q)) return one(dAdd(t, -1));
+    if (/글피/.test(q)) return one(dAdd(t, 3));
+    if (/모레/.test(q)) return one(dAdd(t, 2));
+    if (/내일|명일/.test(q)) return one(dAdd(t, 1));
+    if (/오늘|금일/.test(q)) return one(t);
+    if ((m = /(\d{1,2})\s*(?:월\s*|\/)(\d{1,2})(?!\d)/.exec(q))) {
+      var y = +t.slice(0, 4); d = ok(y, +m[1], +m[2]);
+      if (d && d < dAdd(t, -180)) d = ok(y + 1, +m[1], +m[2]); else if (d && d > dAdd(t, 180)) d = ok(y - 1, +m[1], +m[2]);
+      return d ? one(d) : null;
+    }
+    m = /(다다음|다음|담|이번|금|지난|저번)\s*주/.exec(q); w = /([월화수목금토일])요일/.exec(q);
+    if (m) mon = dAdd(mon, { '다다음': 14, '다음': 7, '담': 7, '지난': -7, '저번': -7 }[m[1]] || 0);
+    if (w) {
+      d = (AI_NUM.indexOf(w[1]) + 6) % 7;
+      if (m) return one(dAdd(mon, d));
+      if (/지난|저번/.test(q) || past) return one(dAdd(t, -((dow - d + 7) % 7 || 7)));
+      return one(dAdd(t, (d - dow + 7) % 7));
+    }
+    if (/주말/.test(q)) return { a: dAdd(mon, 5), b: dAdd(mon, 6) };
+    if (m) return { a: mon, b: dAdd(mon, 6) };
+    var ym = t.slice(0, 7), mm = /(이번|다음|지난|저번)\s*달|이달/.exec(q);
+    if (mm) ym = ymAdd(ym, { '다음': 1, '지난': -1, '저번': -1 }[mm[1]] || 0);
+    else if ((mm = /(^|[^\d])(1[0-2]|[1-9])월(?!요)/.exec(q))) { d = ymAdd(ym, +mm[2] - +ym.slice(5, 7)); ym = d < ymAdd(ym, -6) ? ymAdd(d, 12) : d > ymAdd(ym, 6) ? ymAdd(d, -12) : d; }
+    if (mm) return { a: ym + '-01', b: dAdd(ymAdd(ym, 1) + '-01', -1) };
+    if ((m = /(^|[^\d])(\d{1,2})일(?![간\d])/.exec(q))) {
+      d = ok(+ym.slice(0, 4), +ym.slice(5, 7), +m[2]);
+      if (d && d < t && !past) { ym = ymAdd(ym, 1); d = ok(+ym.slice(0, 4), +ym.slice(5, 7), +m[2]) || ''; }
+      return d ? one(d) : null;
+    }
+    return null;
+  }
+  function aiSpan(r) { return r.a === r.b ? md(r.a) : md(r.a) + '~' + md(r.b); }
+  /** 질문에 적힌 직원 닉네임 (「내」는 본인) */
+  function aiWho(q) {
+    var n = {}; (scPeople || []).forEach(function (p) { if (p && p.nick) n[p.nick] = 1; });
+    Object.keys(lvCalData || {}).forEach(function (k) { (lvCalData[k] || []).forEach(function (x) { n[x.nick] = 1; }); });
+    if (me && me.nick) n[me.nick] = 1;
+    var hit = q.split(/\s+/).map(function (w) { w = w.replace(/[?!.,]/g, ''); return Object.keys(n).filter(function (k) { return w === k || (w.indexOf(k) === 0 && /^(님|이|가|은|는|의|도|랑|하고|씨)+$/.test(w.slice(k.length))); })[0]; }).filter(Boolean)[0];
+    return hit || (/(^|\s)(내|나|나는|제|저는)(\s|$)/.test(q) ? me.nick : '');
+  }
+  function aiRack(q) {
+    if (/u\s*\d/i.test(q)) return null;
+    var m = /([1-9])\s*번?\s*랙\s*(?:([1-9])\s*단)?/.exec(q) || /랙\s*([1-9])(?:\s*-\s*([1-9]))?/.exec(q);
+    if (!m && /뭐|무엇|무슨|뭔/.test(q)) m = /(?:^|\s)([1-9])\s*-\s*([1-9])(?![\d\-.]|\s*(mm|cm|sq|인치|v|w))/i.exec(q);
+    return m ? { r: m[1], s: m[2] || '' } : null;
+  }
+  /** 무엇을 묻는지. 못 정하면 '' (자재·자료·위치 찾기) */
+  function aiKind(q, date) {
+    if (AI_PW.test(q)) return '';
+    if (/분류/.test(q) && !/자재\s*분류/.test(q) && !mtMe) return 'cls';
+    if (/공휴일|리커버리\s*데이/.test(q) && !/근무/.test(q)) return 'hol';
+    if (AI_NOT.test(q)) return '';
+    if (/점검/.test(q) && !mtMe && (date || /오피스|몇\s*층|어느\s*층/.test(q))) return 'ofc';
+    if (/(대휴|연장)/.test(q) && /남|잔여|몇\s*(일|개|시간)/.test(q)) return 'bal';
+    if (/휴가|연차|반차|대휴|휴무|쉬(는|어|나|지|고|니)|파견|출근|(^|\s|주말|휴일)근무/.test(q)) return 'leave';
+    if (aiMenu('tStock') && aiStock().length) {
+      if (/입출고|반출|가져간|누가\s.*(가져|꺼내|꺼냈|썼|쓴|사용)/.test(q)) return 'io';
+      if (/부족|떨어진|떨어졌|모자란|바닥난|최소\s*(수량|이하)|구매\s*(필요|해야|할)|발주\s*(필요|해야|할)/.test(q)) return 'low';
+      if (aiRack(q)) return 'rack';
+    }
+    if (mtMe) return '';
+    if (/업체|전화|번호|연락처/.test(q) && aiVendors(q).length && !date) return 'vend';
+    if (/예정\s*업무|일정|스케줄|미완료|업체/.test(q) || /(^|\s)이사(\s|는|가|도|건|$)/.test(q) || /언제/.test(q) || (date && /방문|공사|납품|작업|업무|할\s*일/.test(q))) return 'sched';
+    return '';
+  }
+  function aiVendors(q) {
+    var ws = q.toLowerCase().split(/\s+/).map(function (w) { return noSp(w).replace(/(은|는|이|가|의)?[?!.]*$/, ''); }).filter(function (w) { return w.length >= 2 && !/^(업체|전화|번호|연락처|전화번호|담당자|알려|언제)/.test(w); });
+    return /전화|번호|연락처/.test(q) ? ((scInfo && scInfo.vendors) || []).filter(function (v) { var n = noSp(v.name); return v.phone && ws.some(function (w) { return n.indexOf(w) >= 0 || w.indexOf(n) >= 0; }); }) : [];
+  }
+  /** 날짜·일정 낱말을 뺀 나머지 낱말 */
+  var AI_SCW = /^(예정.*|일정.*|스케줄.*|업체.*|이사.*|업무.*|작업.*|할|일|일이|미완료.*|(오늘|금일|내일|명일|모레|글피|어제|그제|그저께).*|(다다음|다음|담|이번|금|지난|저번)?주?(에|에는|는|의)?|(다음|이번|지난)달.*|이달.*|주말.*|[월화수목금토일]요일.*|\d{1,2}월.*|\d{1,2}일.*|\d{1,2}\/\d{1,2}.*|방문.*|오(나|는|지|기|니|시).*|와요?|왔.*|했.*|하(나|지|기).*|누가|누구.*|사람.*|명단|휴가.*|연차.*|반차.*|대휴.*|휴무.*|쉬.*|파견.*|출근.*|근무.*|점검.*|오피스.*|층.*|직원.*|팀.*|분류.*|내|나|나는|제)$/;
+  function aiRest(ws) { return ws.filter(function (v) { return !v.some(function (w) { return AI_SCW.test(w); }); }); }
+  /** 필요한 달을 모두 받아 옴. 8초 안에 못 받으면 false */
+  function aiMonths(a, b, need) {
+    var t = token, base = lv ? Promise.resolve() : loadLeave();
+    var job = base.then(function () {
+      var L = []; for (var ym = a.slice(0, 7); ym <= b.slice(0, 7); ym = ymAdd(ym, 1)) L.push(ym);
+      return Promise.all(L.map(function (m) { return Promise.all(need.map(function (fn) { return new Promise(function (ok) { fn(m, ok); }); })); }));
+    }).catch(function () {});
+    return Promise.race([job, new Promise(function (ok) { setTimeout(ok, 8000); })]).then(function () {
+      var has = function (R, m) { var x = m + '-01', y = dAdd(ymAdd(m, 1) + '-01', -1); return R.some(function (r) { return r[0] <= x && r[1] >= y; }); };
+      if (token !== t || !lv) return false;
+      for (var ym = a.slice(0, 7); ym <= b.slice(0, 7); ym = ymAdd(ym, 1)) if ((need.indexOf(ensureSched) >= 0 && !scOff && !has(scRanges, ym)) || (need.indexOf(ensureMonth) >= 0 && !has(lvRanges, ym))) return false;
+      return true;
+    });
+  }
+  function aiDays(r, fn) { var o = []; for (var d = r.a; d <= r.b; d = dAdd(d, 1)) o = o.concat(fn(d)); return o; }
+  function aiScRow(x) {
+    return { t: [x.type === '이사' ? '이사' : '', x.vendor, x.text].filter(Boolean).join(' '), at: md(x.date) + (x.time ? ' ' + x.time : ''), s: x.owner ? '담당 ' + x.owner : '', tel: x.type === '업체' ? x.phone : '',
+      st: x.st === '예정' ? (scLate(x) ? '미완료' : '') : x.st, stc: x.st === '완료' ? 'ok' : x.st === '예정' ? 'short' : 'wait', off: x.st === '완료' || x.st === '취소' };
+  }
+  function aiSched(r, ws, late) {
+    var hit = function (x) { return aiAll(ws, function (w) { return hasWords([x.type, x.vendor, x.text, x.owner].join(' '), [w]); }); };
+    return aiDays(r, function (d) { return (scData[d] || []).filter(function (x) { return (!ws.length || hit(x)) && (!late || scLate(x)); }); });
+  }
+  function aiLeave(r, who, q) {
+    var only = /파견/.test(q) ? 'out' : /출근/.test(q) ? 'chg' : /근무/.test(q) ? 'hol' : '', off = !only && /휴가|연차|반차|대휴|휴무|쉬/.test(q);
+    return aiDays(r, function (d) {
+      var o = only ? [] : (lvCalData[d] || []).map(function (x) { return { who: x.nick, t: x.nick + ' ' + (x.part === '종일' ? (x.kind || '휴가') : x.part + (x.kind ? ' ' + x.kind : '')) }; });
+      if (!mtMe) wkSort(wkData[d] || []).forEach(function (x) { var c = wkCat(x.type); if (only ? c !== only : off && c !== 'half') return; o.push({ who: x.who, t: x.who + ' ' + wkLabelOn(x.type, d), s: wkTail(x).trim() }); });
+      return o.filter(function (x) { return !who || x.who === who; }).map(function (x) { x.at = r.a === r.b ? '' : md(d); return x; });
+    });
+  }
+  /** 종류별 답. 반환 {r, note} */
+  function aiDo(kind, q, ws, date, who) {
+    var t = kDay(), r = { wh: [], pl: [], dc: [], st: [], ex: [], x: [] }, res = function (note) { return { r: r, note: note }; }, fail = '일정을 불러오지 못했습니다. 잠시 후 다시 질문해 주세요.';
+    var add = function (k, label, list, n) { if (list.length) r.x.push({ k: k, label: label, list: list, n: n }); };
+    var rest = aiRest(ws);
+    if (kind === 'day') return aiMonths(date.a, date.b, [ensureSched, ensureMonth, ensureWork]).then(function (ok) {
+      if (!ok) return res(fail);
+      var a = scOff ? [] : aiSched(date, []).filter(function (x) { return x.st !== '취소'; }).map(aiScRow), b = aiLeave(date, '', '');
+      add('sc', '예정 업무', a, 15); add('lv', '휴가·근무', b, 15);
+      return res(aiSpan(date) + (a.length + b.length ? ' 일정입니다.' : ' 등록된 일정이 없습니다.'));
+    });
+    if (kind === 'sched') {
+      if (scOff) return Promise.resolve(res('예정 업무를 볼 수 없는 계정입니다.'));
+      var late = /미완료/.test(q) && !date, R = date || (late ? { a: dAdd(t, -30), b: dAdd(t, -1) } : rest.length ? { a: dAdd(t, -60), b: dAdd(t, 60) } : { a: t, b: dAdd(t, 7) });
+      return aiMonths(R.a, R.b, [ensureSched]).then(function (ok) {
+        if (!ok) return res(fail);
+        var L = aiSched(R, rest, late), ty = /(^|\s)이사(\s|는|가|도|건|$)/.test(q) ? '이사' : /업체/.test(q) && !rest.length ? '업체' : '';
+        if (ty) L = L.filter(function (x) { return x.type === ty; });
+        if (!date && !late && rest.length) { // 언제인지: 앞으로 할 것 먼저, 지난 것은 최근 순
+          var nx = L.filter(function (x) { return x.date >= t; }), pa = L.filter(function (x) { return x.date < t; }).reverse(), pf = /했|왔|갔/.test(q);
+          if (pf) add('sc', '지난 업무', pa.map(aiScRow), 5);
+          add('sc', '예정 업무', nx.map(aiScRow), 5); if (!pf) add('sc', '지난 업무', pa.map(aiScRow), 3);
+          return res(L.length ? '' : null); // 일정에 없으면 자재·자료에서도 찾음
+        }
+        add('sc', late ? '미완료' : ty || '예정 업무', L.map(aiScRow), 15);
+        var lb = late ? '최근 30일' : aiSpan(R);
+        return res(L.length ? lb + ' ' + (late ? '미완료 업무' : (ty || '예정') + ' ' + (ty ? '일정' : '업무')) + ' ' + L.length + '건입니다.' : lb + (rest.length ? ' 해당하는' : '') + (late ? ' 미완료 업무가 없습니다.' : ' 등록된 ' + (ty ? ty + ' 일정이' : '예정 업무가') + ' 없습니다.'));
+      });
+    }
+    if (kind === 'leave') {
+      var V = date || (who ? { a: t, b: dAdd(t, 60) } : { a: t, b: t });
+      return aiMonths(V.a, V.b, [ensureMonth, ensureWork]).then(function (ok) {
+        if (!ok) return res(fail);
+        var L = aiLeave(V, who, q), nm = /파견/.test(q) ? '파견' : /출근/.test(q) ? '출근 변경' : /근무/.test(q) ? '주말·공휴일 근무' : '휴가';
+        add('lv', nm, L, 20);
+        return res((who ? who + ' · ' : '') + aiSpan(V) + (L.length ? ' ' + nm + ' ' + L.length + '건입니다.' : ' 등록된 ' + nm + ' 기록이 없습니다.'));
+      });
+    }
+    if (kind === 'bal') {
+      if (who && who !== me.nick) return Promise.resolve(res('다른 직원의 대휴 잔여는 안내하지 않습니다.'));
+      return (lv ? Promise.resolve() : loadLeave()).then(function () {
+        if (!lv || !lv.ledger || !lv.ledger.total) return res(fail);
+        add('lv', '내 대휴', [{ t: '잔여 ' + String(fmtDay(lv.ledger.total.remain)).replace(/<[^>]*>/g, '') }]); return res('');
+      }, function () { return res(fail); });
+    }
+    if (kind === 'ofc') {
+      var D = date || { a: t, b: t };
+      return aiMonths(D.a, D.b, [ensureMonth]).then(function () {
+        var ck1 = (scInfo && scInfo.checks) || [];
+        if (!ck1.length) return res('요일별 오피스 점검이 등록되어 있지 않습니다.');
+        var L = aiDays(D, function (d) { var w = dObj(d).getUTCDay(), v = w >= 1 && w <= 5 && !(lv && lv.holidays && lv.holidays[d]) ? ofcTxt(ck1[w - 1]) : ''; return v ? [{ t: v, at: md(d) }] : []; });
+        add('sc', '오피스 점검', L); return res(L.length ? '' : aiSpan(D) + ' 오피스 점검이 없는 날입니다.');
+      });
+    }
+    if (kind === 'hol') return (lv ? Promise.resolve() : loadLeave()).then(function () {
+      if (!calX) loadCalExtra();
+      var end = Date.now() + 5000;
+      return new Promise(function (ok) { (function chk() { if (calX || Date.now() > end) ok(); else setTimeout(chk, 120); })(); });
+    }).then(function () {
+      var H = (lv && lv.holidays) || {}, rc = (calX && calX.recovery) || [], onlyR = /리커버리/.test(q), D = date || { a: t, b: '9999' };
+      var L = (onlyR ? [] : Object.keys(H).map(function (k) { return [k, H[k]]; })).concat(/리커버리/.test(q) ? rc.map(function (k) { return [k, '리커버리 데이']; }) : []).filter(function (x) { return x[0] >= D.a && x[0] <= D.b; }).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+      add('lv', onlyR ? '리커버리 데이' : '공휴일', L.slice(0, 5).map(function (x) { return { t: x[1], at: md(x[0]) }; })); return !lv || (onlyR && !calX) ? res(fail) : res(L.length ? '' : '해당하는 날이 없습니다.');
+    }, function () { return res(fail); });
+    if (kind === 'low') {
+      var lw = rest.filter(function (v) { return !/부족|떨어|모자|바닥|최소|구매|발주|필요|품목|이하|해야/.test(v[0]); });
+      r.st = aiStock().filter(function (it) { return it.cur != null && !isMany(it) && !sxOf(it.no).stop && (it.cur <= 0 || (it.min != null && it.cur <= it.min)) && (!lw.length || aiAll(lw, function (w) { return hasWords(it.name + ' ' + it.field + ' ' + it.spec + ' ' + catOf(it), [w]); })); }).sort(function (a, b) { return a.cur - b.cur; });
+      return Promise.resolve({ r: r, n: 15, note: r.st.length ? '수량이 없거나 최소 수량 이하인 자재 ' + r.st.length + '건입니다.' : '최소 수량 이하인 자재가 없습니다. 최소 수량을 정하지 않은 자재는 0개일 때만 안내합니다.' });
+    }
+    if (kind === 'rack') {
+      var k = aiRack(q);
+      r.st = aiStock().filter(function (it) { var h = String(it.shelf || '').split('-'); return it.place === INV_P[0] && h[0] === k.r && (!k.s || h[1] === k.s); });
+      return Promise.resolve({ r: r, n: 20, note: k.r + '번 랙' + (k.s ? ' ' + k.s + '단' : '') + (r.st.length ? ' 자재 ' + r.st.length + '건입니다.' : '에 등록된 자재가 없습니다.') });
+    }
+    if (kind === 'io') {
+      if (date && (date.a !== t || date.b !== t)) return Promise.resolve(res('입출고는 오늘 내역만 안내합니다. 이전 내역은 자재 메뉴에서 확인해 주세요.'));
+      return call('apiTodayMoves', token).then(function (L) {
+        L = L.filter(function (x) { return !x.off; }); var iw = rest.filter(function (v) { return !/입출고|반출|가져|꺼|썼|쓴|사용|내역|기록/.test(v[0]); });
+        if (iw.length) L = L.filter(function (x) { return aiAll(iw, function (w) { return hasWords(x.label, [w]); }); });
+        add('st', '오늘 입출고', L.map(function (x) { return { t: x.label, s: x.at + ' · ' + x.nick, st: x.type + ' ' + x.qty }; }), 15);
+        return res(L.length ? '' : '오늘 해당하는 입출고가 없습니다.');
+      }, function () { return res('입출고 내역을 불러오지 못했습니다.'); });
+    }
+    if (kind === 'vend') { add('sc', '업체 연락처', aiVendors(q).map(function (v) { return { t: v.name, s: v.contact || '', tel: v.phone }; }), 5); return Promise.resolve(res('')); }
+    if (kind === 'cls') {
+      var cq = rest.filter(function (v) { return !/^(업무|어떤|어느|뭘로|기준|항목)/.test(v[0]); }).map(function (v) { return v[0]; }).join(' ');
+      if (cq.length < 2) return Promise.resolve(res('작업 내용을 함께 적어 주세요. 예: 변기 막힘 조치 분류'));
+      return call('apiSearchCases', token, cq).then(function (d) {
+        add('cs', '분류 사례', (d.list || []).map(function (c) { var p = clSplit(c.cat); return { t: c.text, at: p[1] || p[0], s: p[0] + ' · ' + c.src + ' · ' + c.sim + '%' }; }), 5);
+        return res(r.x.length ? '비슷한 작업의 분류입니다.' : '비슷한 분류 사례가 없습니다. 일지 메뉴의 업무분류에서 확인해 주세요.');
+      }, function (e) { return res(offMsg(e) ? '업무분류 사례 검색을 사용할 수 없습니다.' : e.message); });
+    }
+    return Promise.resolve(res(''));
+  }
+  // AI가 자료 대신 고를 수 있는 앱 기능 (기록은 보내지 않고 이름만)
+  var AI_FN = [['sched', '앱 기능: 예정 업무·업체 방문·이사 일정 보기'], ['leave', '앱 기능: 휴가·파견·근무 인원 보기'], ['ofc', '앱 기능: 오피스 점검 층 보기'], ['low', '앱 기능: 부족한 자재 보기'], ['io', '앱 기능: 오늘 자재 입출고 내역 보기']];
   function aiAsk(q) {
     if (aiBusy || !me) return;
     var seq = ++aiSeq, t = token, log = $('aiLog'), pw = AI_PW.test(q), a = document.createElement('div'), h = document.createElement('div');
     aiBusy = true; $('aiSend').disabled = true;
     h.className = 'aiQ'; h.textContent = q; a.className = 'aiA'; a.textContent = '찾는 중…'; log.appendChild(h); log.appendChild(a); log.scrollTop = log.scrollHeight;
-    var say = function (r, note) {
-      if (seq !== aiSeq || token !== t) return;
-      a.innerHTML = (note ? '<div style="margin-bottom:8px">' + esc(note) + '</div>' : '') + aiHtml(r); aiBind(a);
+    var live = function () { return seq === aiSeq && token === t; };
+    var say = function (r, note, n) {
+      if (!live()) return;
+      a.innerHTML = (note ? '<div style="margin-bottom:8px">' + esc(note) + '</div>' : '') + aiHtml(r, n); aiBind(a);
     };
-    var none = { wh: [], pl: [], dc: [], st: [], ex: [] };
+    var none = { wh: [], pl: [], dc: [], st: [], ex: [] }, ws = aiWords(q), date = aiDate(q), kind = aiKind(q, date), who = aiWho(q), C = aiCtx, askQ = q, dq = q;
+    // 이어서 묻기: 찾을 말이 없거나 「그거·그중」으로 시작하면 앞 질문의 말을 이어 씀
+    var fu = /^\s*(그럼|그러면|그거|그것|그건|그게|거기|그\s*중|이거|아까)/.test(q), only = aiRest(ws).filter(function (v) { return !who || v.indexOf(who) < 0; });
+    if (C && !kind) {
+      var dayK = /^(sched|leave|ofc|day)$/.test(C.kind);
+      if (dayK && !only.length && !/뭐|무슨|무엇/.test(q) && (date || (who && C.kind === 'leave'))) { kind = C.kind; dq = C.dq; ws = C.ws; who = who || C.who; if (!date) date = C.date; }
+      else if (!pw && !ws.length && C.ws.length && !date && !C.kind) { ws = C.ws; askQ = C.pw ? q : '(앞 질문: ' + C.q + ') ' + q; }
+      else if (fu && C.ws.length) { ws = C.ws.filter(function (v) { return !AI_PW.test(v[0]); }).concat(ws); if (!pw && !C.pw) askQ = '(앞 질문: ' + C.q + ') ' + q; }
+    }
+    if (!kind && !pw && date && !only.length && !AI_NOT.test(q)) kind = 'day';
+    if (kind === 'leave' && who === me.nick && /누구|누가/.test(q)) who = '';
+    aiCtx = { q: q, dq: dq, ws: ws, kind: kind, who: who, date: date, pw: pw };
+    var last = ws.map(function (v) { return v[v.length - 1]; }).join(' ');
+    var part = function () { // 낱말 일부만 맞는 자재
+      var best = 0, L = aiStock().map(function (it) { var x = it.name + ' ' + it.field + ' ' + it.spec, n = ws.filter(function (v) { return v.some(function (w) { return w.length >= 2 && hasWords(x, [w]); }); }).length; if (n > best) best = n; return [n, it]; });
+      return ws.length > 1 && best ? L.filter(function (x) { return x[0] === best; }).map(function (x) { return x[1]; }).slice(0, 5) : [];
+    };
     var byAi = function (first) {
-      var S = aiStock(), D = aiDocs();
+      var S = aiStock(), D = aiDocs(), F = mtMe ? [AI_FN[1]] : AI_FN.filter(function (f) { return S.length || (f[0] !== 'low' && f[0] !== 'io'); });
       a.textContent = 'AI가 찾는 중…';
-      return call('apiAiAsk', t, q, S.map(function (it) { return [liteName(it), liteSpec(it), catOf(it)].filter(Boolean).join(' | '); }), D.map(function (x) { return x.name + ' | ' + x.cat; })).then(function (r) {
+      var inDoc = D.length && last.length >= 2 ? Promise.race([call('apiDocFind', t, last).then(function (r) { return D.filter(function (x) { return r.ids.indexOf(x.id) >= 0; }); }), new Promise(function (ok) { setTimeout(function () { ok([]); }, 9000); })]).catch(function () { return []; }) : Promise.resolve([]);
+      var asked = call('apiAiAsk', t, askQ, S.map(function (it) { return [liteName(it), liteSpec(it), catOf(it)].filter(Boolean).join(' | '); }), D.map(function (x) { return x.name + ' | ' + x.cat; }).concat(F.map(function (f) { return f[1]; }))).catch(function (e) { return { err: offMsg(e) ? OFF_TXT : e.message, stock: [], docs: [] }; });
+      return Promise.all([asked, inDoc]).then(function (z) {
+        if (!live()) return;
+        var r = z[0], f = r.docs.filter(function (i) { return i >= D.length; }).map(function (i) { return F[i - D.length]; }).filter(Boolean)[0];
         var o = { wh: [], pl: [], ex: [], st: r.stock.map(function (i) { return S[i]; }).filter(Boolean), dc: r.docs.map(function (i) { return D[i]; }).filter(Boolean) };
-        if (aiN(o)) say(o, 'AI가 찾은 비슷한 항목입니다.'); else say(first || none, first ? 'AI도 더 맞는 기록을 찾지 못했습니다.' : '앱에 기록이 없습니다.');
-      }).catch(function (e) { say(first || none, (first ? '' : '앱 목록에서 찾지 못했습니다. ') + (offMsg(e) ? OFF_TXT : e.message)); });
+        if (!aiN(o) && f) { aiCtx.kind = f[0]; return aiDo(f[0], q, [], date, who).then(function (x) { say(x.r, x.note, x.n); }); }
+        var ai1 = aiN(o); z[1].forEach(function (x) { if (o.dc.indexOf(x) < 0) o.dc.push(x); });
+        if (aiN(o)) return say(o, ai1 ? 'AI가 찾은 비슷한 항목입니다.' : '파일 내용에 해당하는 말이 있는 자료입니다.');
+        if (first) return say(first, r.err || 'AI도 더 맞는 기록을 찾지 못했습니다.');
+        o.st = part();
+        say(o, (r.err ? '앱 목록에서 찾지 못했습니다. ' + r.err : '앱에 기록이 없습니다.') + (o.st.length ? ' 일부만 맞는 자재입니다.' : ''));
+      });
     };
-    aiReady(pw).then(function () {
-      if (seq !== aiSeq || token !== t) return;
-      var r = aiLocal(q);
-      if (pw) {
-        say(r, r.wh.length ? (wh.canSee ? '' : '비밀번호는 시설팀만 볼 수 있습니다. 위치만 안내합니다.') : !wh ? '창고 목록을 불러오지 못했습니다. 잠시 후 다시 질문해 주세요.' : '등록된 창고 중에 없습니다. 창고 번호나 이름으로 질문해 주세요.');
-        return;
-      }
-      if (!aiN(r)) return byAi(null);
-      say(r, '');
-      if (!aiStock().length && !aiDocs().length) return;
-      var b = document.createElement('button'); b.className = 'mini gray'; b.textContent = '찾는 것이 없으면 AI로 다시 찾기'; a.appendChild(b);
-      b.onclick = function () { if (aiBusy) return; aiBusy = true; $('aiSend').disabled = true; seq = ++aiSeq; byAi(r).then(end); };
-    }).then(end, end);
+    var find = function () {
+      return aiReady(pw).then(function () {
+        if (!live()) return;
+        var r = aiLocal(q, ws);
+        if (pw) {
+          say(r, r.wh.length ? (wh.canSee ? '' : '비밀번호는 시설팀만 볼 수 있습니다. 위치만 안내합니다.') : !wh ? '창고 목록을 불러오지 못했습니다. 잠시 후 다시 질문해 주세요.' : '등록된 창고 중에 없습니다. 창고 번호나 이름으로 질문해 주세요.');
+          return;
+        }
+        if (!aiN(r)) return byAi(null);
+        r.sq = last; say(r, '');
+        if (!aiStock().length && !aiDocs().length) return;
+        var b = document.createElement('button'); b.className = 'mini gray'; b.textContent = '찾는 것이 없으면 AI로 다시 찾기'; a.appendChild(b);
+        b.onclick = function () { if (aiBusy) return; aiBusy = true; $('aiSend').disabled = true; seq = ++aiSeq; byAi(r).then(end, end); };
+      });
+    };
+    (kind ? aiDo(kind, dq, ws, date, who).then(function (x) {
+      if (!live()) return;
+      if (x.note === null) { ws = aiRest(ws); last = ws.map(function (v) { return v[v.length - 1]; }).join(' '); aiCtx.kind = ''; aiCtx.ws = ws; return find(); }
+      say(x.r, x.note, x.n);
+    }) : find()).then(end, function () { say(none, '답을 만들지 못했습니다. 다시 질문해 주세요.'); end(); });
     function end() {
       if (seq !== aiSeq) return;
       aiBusy = false; $('aiSend').disabled = false;
