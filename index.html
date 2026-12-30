@@ -1473,6 +1473,12 @@ table.jnT th.who { background: #fafbfc; }
             <div class="muted">재고 대조 시트의 수량을 고친 경우에만 실행 · 앱에서 실사한 품목은 영향 없음</div>
             <div class="adFoot"><button class="btn gray" id="bBase">실사 기준 재설정</button></div>
           </div>
+          <div class="card full" id="smCard">
+            <h3>재고 대조 시트 → 앱</h3>
+            <div class="muted">미실사 실사가 끝난 뒤 시트 품목을 앱으로 옮김 · 시트는 읽기만 하고 고치지 않음 · 원본 장부는 그대로</div>
+            <div class="small" id="smOut" style="margin-top:8px"></div>
+            <div class="adFoot"><button class="btn gray" id="bSm">상태 보기</button></div>
+          </div>
           <div class="card">
             <h3>검토용 예시 (12월 보드)</h3>
             <div class="muted">12월 계획표를 달력·예정 업무에 넣어 보기 · 대휴 잔여 계산 제외 · 지우기는 예시만 삭제</div>
@@ -2832,6 +2838,50 @@ table.jnT th.who { background: #fafbfc; }
   document.querySelectorAll('[data-scan]').forEach(function (b) { b.onclick = scanOpen; });
   $('scanClose').onclick = scanClose;
   $('bPrint').onclick = function () { try { window.print(); } catch (e) { toast('Ctrl+P / Cmd+P로 인쇄해 주세요.'); } };
+  // ===== 12/29 PRD 재4: 재고 대조 시트 → 앱 (서버 StockMove.gs v0.9.36). 켜는 건 관리자가 실사 끝난 뒤 =====
+  var smSt = null;
+  function smOff(e) { return offMsg(e) ? '서버 업데이트(v0.9.36) 후 사용 가능' : e.message; }
+  function smList(t, n, a) { return n ? '<div style="margin-top:6px"><b>' + t + ' ' + n + '개</b><div class="muted">' + a.map(esc).join('<br>') + (n > a.length ? '<br>… 외 ' + (n - a.length) + '개' : '') + '</div></div>' : ''; }
+  function smRender(d) {
+    smSt = d; var o = $('smOut'), h = '';
+    h += '<div><b>' + (d.on ? '켜짐: 앱이 「' + esc(d.tab) + '」 탭을 읽는 중' : '꺼짐: 앱이 재고 대조 시트를 읽는 중') + '</b></div>';
+    h += '<div class="muted">앱 사본 ' + d.appCount + '개' + (d.srcCount != null ? ' · 시트 ' + d.srcCount + '개' : '') + (d.copiedAt ? ' · 마지막 복사 ' + esc(d.copiedAt) : ' · 아직 복사 안 함') + '</div>';
+    if (!d.on && d.appCount) {
+      h += (d.addN || d.goneN || d.diffN) ? smList('시트에만 있음', d.addN, d.add || []) + smList('앱 사본에만 있음', d.goneN, d.gone || []) + smList('내용이 다름', d.diffN, d.diff || []) + '<div class="muted" style="margin-top:6px">다시 복사하면 시트 내용으로 맞춤(예전 사본은 백업 탭으로 남음)</div>' : '<div class="muted">시트와 앱 사본 내용이 같습니다</div>';
+    }
+    h += '<div class="adF2" style="margin-top:10px">' + (d.on
+      ? '<button class="btn gray" id="smOffB">시트로 되돌리기</button>'
+      : '<button class="btn gray" id="smCopy">' + (d.appCount ? '다시 복사' : '시트를 앱으로 복사') + '</button>' + (d.appCount ? '<button class="btn" id="smOnB">앱 사본 쓰기 켜기</button>' : '')) + '</div>';
+    if (d.on) h += '<div style="margin-top:12px"><b>품목 고치기·넣기</b><div class="muted">구매처·번호를 넣으면 지금 값을 불러옴 · 이전 실물 수량은 바뀌지 않음</div>' +
+      '<div class="adF2" style="margin-top:6px"><select class="in" id="smV"><option>아이마켓</option><option>밸류포인트</option></select><input class="in" id="smN" inputmode="numeric" placeholder="장부 번호"></div>' +
+      '<div id="smF" class="hide" style="margin-top:6px"><input class="in" id="smName" placeholder="품목명"><input class="in" id="smSpec" placeholder="규격"><input class="in" id="smCat" placeholder="분류"><input class="in" id="smField" placeholder="현장명"><input class="in" id="smUnit" placeholder="단위"><input class="in" id="smBook" inputmode="decimal" placeholder="장부 수량"><input class="in" id="smNote" placeholder="비고">' +
+      '<div class="muted" id="smNew"></div><div class="adF2" style="margin-top:6px"><button class="btn" id="smSave">저장</button></div></div><div class="small" id="smMsg"></div></div>';
+    o.innerHTML = h;
+    if ($('smCopy')) $('smCopy').onclick = function () { var b = this; twoTap(b, d.appCount ? '한 번 더 누르면 시트 내용으로 덮어씀' : '한 번 더 누르면 복사', function () { b.disabled = true; call('apiStockMoveCopy', token).then(function (r) { smRender(r); toast('복사 완료'); }).catch(function (e) { b.disabled = false; toast(smOff(e)); }); }); };
+    if ($('smOnB')) $('smOnB').onclick = function () { var b = this; twoTap(b, '한 번 더 누르면 앱 사본으로 바꿈', function () { b.disabled = true; call('apiStockMoveSwitch', token, true).then(function (r) { smRender(r); toast('켰습니다 · 자재를 다시 불러옵니다'); loadStock(); }).catch(function (e) { b.disabled = false; toast(smOff(e)); }); }); };
+    if ($('smOffB')) $('smOffB').onclick = function () { var b = this; twoTap(b, '한 번 더 누르면 시트를 읽음', function () { b.disabled = true; call('apiStockMoveSwitch', token, false).then(function (r) { smRender(r); toast('시트로 되돌렸습니다'); loadStock(); }).catch(function (e) { b.disabled = false; toast(smOff(e)); }); }); };
+    if ($('smN')) {
+      var fill = function () {
+        var v = $('smV').value, n = String($('smN').value || '').trim();
+        if (!/^\d+$/.test(n)) { $('smF').classList.add('hide'); return; }
+        var it = (stock || []).filter(function (x) { return String(x.vendor).trim() === v && String(x.num).trim() === n; })[0] || {};
+        ['name', 'spec', 'cat', 'field', 'unit', 'book', 'note'].forEach(function (k) { $('sm' + k.charAt(0).toUpperCase() + k.slice(1)).value = it[k] == null ? '' : it[k]; });
+        $('smNew').textContent = it.name ? '' : '새 품목으로 넣습니다';
+        $('smF').classList.remove('hide');
+      };
+      $('smN').oninput = fill; $('smV').onchange = fill;
+      $('smSave').onclick = function () {
+        var f = { vendor: $('smV').value, num: $('smN').value };
+        ['name', 'spec', 'cat', 'field', 'unit', 'book', 'note'].forEach(function (k) { f[k] = $('sm' + k.charAt(0).toUpperCase() + k.slice(1)).value; });
+        $('smMsg').textContent = '';
+        call('apiStockRowSave', token, f).then(function (r) { $('smMsg').textContent = r.no + (r.added ? ' 넣음' : ' 고침'); loadStock(); }).catch(function (e) { $('smMsg').textContent = smOff(e); });
+      };
+    }
+  }
+  $('bSm').onclick = function () {
+    var b = this; b.disabled = true; $('smOut').textContent = '불러오는 중…';
+    call('apiStockMoveState', token).then(smRender).catch(function (e) { $('smOut').textContent = smOff(e); }).then(function () { b.disabled = false; });
+  };
   $('bBase').onclick = function () {
     $('bBase').disabled = true;
     call('apiResetBase', token).then(function () { toast('재설정 완료'); loadStock(); })
