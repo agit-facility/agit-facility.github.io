@@ -1801,7 +1801,7 @@ table.jnT th.who { background: #fafbfc; }
     return p;
   }
   /** 12/23 버튼 딜레이: 저장·등록 버튼은 서버 답(약 2초)을 받을 때까지 도는 표시를 하고, 그동안 다시 눌리지 않게 함. 뒤에서 받는 조회는 제외 */
-  var tapBtn = null, BG_CALL = /^api(Resume|Links|MyMenus|Logout|Leave(Home|Calendar|Admin|Preview|Person)|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|InvSave|MinBulk|JournalDay|CheckDay|CheckMonth|CheckSyncNow|DocsList|DocFiles|DocImg|DocFind|Places|DocFavGet|DocFavSet|SearchCases|ListUsers|DemoCount|ClassInit|ClassReview|ClassFails|ClassStats|ClassSample|ClassMonthFind|ClassFixLog|ClassRuleCheck)$/;
+  var tapBtn = null, BG_CALL = /^api(Resume|Links|MyMenus|Logout|Leave(Home|Calendar|Admin|Preview|Person)|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|InvSave|MinBulk|JournalDay|CheckDay|CheckMonth|CheckSyncNow|DocsList|DocFiles|DocImg|DocFind|Places|DocSlides|DocFavGet|DocFavSet|SearchCases|ListUsers|DemoCount|ClassInit|ClassReview|ClassFails|ClassStats|ClassSample|ClassMonthFind|ClassFixLog|ClassRuleCheck)$/;
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('button') : null;
     if (b && b.classList.contains('ing')) { e.preventDefault(); e.stopPropagation(); return; }
@@ -6197,12 +6197,17 @@ table.jnT th.who { background: #fafbfc; }
   function plNum(f) { f = String(f || '').toUpperCase(); return /^B\d+$/.test(f) ? -Number(f.slice(1)) : /^\d+$/.test(f) ? Number(f) : null; }
   /** 도면 파일 중 그 동·층에 맞는 것: 「A동 14층」 > 「14층·14F」 > 「5_15F」처럼 범위 안 > 첫 파일 */
   function plPick(files, p) {
-    var n = plNum(p.floor), d = String(p.dong || '').toUpperCase(), best = 0, at = 0;
+    var at = plPick1(files, p, 'name');
+    return at >= 0 ? at : Math.max(0, plPick1(files, p, 'key'));
+  }
+  /** 12/30 프레젠테이션 도면: 슬라이드 제목(name)으로 먼저, 못 찾으면 슬라이드 안 글자(key)로. 없으면 -1 */
+  function plPick1(files, p, by) {
+    var n = plNum(p.floor), d = String(p.dong || '').toUpperCase(), best = 0, at = -1;
     files.forEach(function (f, i) {
-      var nm = String(f.name).toUpperCase().replace(/\s+/g, ''), sc = 0;
+      var nm = String(f[by] || '').toUpperCase().replace(/\s+/g, ''), sc = 0;
       if (n == null) return;
       var fl = n < 0 ? 'B' + -n : String(n);
-      if (d && (nm.indexOf(d + '동' + fl + '층') >= 0 || nm.indexOf(d + fl + 'F') >= 0)) sc = 4;
+      if (d && (nm.indexOf(d + '동' + fl + '층') >= 0 || nm.indexOf(d + fl + 'F') >= 0 || new RegExp('(^|[^A-Z0-9])' + d + fl + '($|[^0-9])').test(nm))) sc = 4; // 「A5」처럼 동+층 숫자
       else if (new RegExp('(^|[^0-9B])' + fl + '(층|F)').test(nm)) sc = d && /[AB]동/.test(nm) && nm.indexOf(d + '동') < 0 ? 1 : 3;
       else {
         var m = /(B?\d{1,2})[_~-](B?\d{1,2})(층|F)/.exec(nm);
@@ -6212,16 +6217,29 @@ table.jnT th.who { background: #fafbfc; }
     });
     return at;
   }
-  /** 위치의 도면 자료: 지정한 자료, 없으면 이름에 「평면도」가 들어간 도면 자료 */
+  /** 12/30 Google 프레젠테이션 자료(슬라이드를 앱 그림으로 봄, 서버 PlaceSlide.gs v0.9.37) */
+  function dcPres(x) { var d = dcKindOf(x) === 'doc' && dcDocSub(x); return !!d && d[0] === 'gp'; }
+  function plDocs() { return dc ? dc.list.filter(function (x) { return !x.old && (dcKindOf(x) === 'file' || dcPres(x)); }) : []; }
+  /** 위치의 도면 자료: 지정한 자료 → 이름에 「집무실」·「회의실」이 든 도면 자료(12/30 해성: 회의실·집무실만 표시한 층별 도면) → 「평면도」 */
   function plDoc(p) {
     if (!dc) return null;
-    var live = dc.list.filter(function (x) { return !x.old && dcKindOf(x) === 'file'; });
-    return live.filter(function (x) { return p.doc && x.id === p.doc; })[0] || live.filter(function (x) { return x.cat === '도면' && /평면도/.test(x.name); })[0] || null;
+    var live = plDocs(), cat = function (re) { return live.filter(function (x) { return x.cat === '도면' && re.test(x.name); })[0]; };
+    return live.filter(function (x) { return p.doc && x.id === p.doc; })[0] || cat(/집무실|회의실/) || cat(/평면도/) || null;
+  }
+  /** 프레젠테이션 슬라이드를 앱 그림 보기로 엶. p가 있으면 그 층 슬라이드부터 */
+  function dcSlides(x, p) {
+    call('apiDocSlides', token, x.id).then(function (r) {
+      var fs = r.files || [];
+      if (!fs.length) { toast('슬라이드가 없습니다.'); return; }
+      var c = { id: x.id, name: x.name, files: fs, i: p ? plPick(fs, p) : 0 };
+      dcCur = c; vdOpen(c);
+    }).catch(function (e) { toast(offMsg(e) ? '슬라이드 보기는 서버 업데이트(v0.9.37) 후 사용 가능 · 「열기」로 프레젠테이션을 보세요' : e.message); });
   }
   function plOpen(p) {
     var x = plDoc(p);
     if (!x) { toast('연결된 도면 자료가 없습니다.'); return; }
     dcUsed(x.id); dcPick = x.id; dcShown = null; renderDocs(); dcDetail();
+    if (dcPres(x)) { dcSlides(x, p); return; }
     dcFiles(x.id).then(function (fs) {
       setTimeout(function () { if (!dcCur || dcCur.id !== x.id || !fs.length) return; dcCur.files = fs; var i = plPick(fs, p); dcShowFile(i); dcCur.i = i; vdOpen(dcCur); }, 0);
     }).catch(function (e) { toast(e.message); });
@@ -6245,13 +6263,13 @@ table.jnT th.who { background: #fafbfc; }
   /** 위치 등록·수정 + 여러 줄 붙여넣기 (관리자) */
   function plForm(p) {
     p = p || { ko: '', en: '', dong: '', floor: '', zone: '', alias: '', doc: '', memo: '' };
-    var box = $('dcDetail'), docs = dc ? dc.list.filter(function (x) { return dcKindOf(x) === 'file' && !x.old; }) : [];
+    var box = $('dcDetail'), docs = plDocs();
     dcShown = 'form'; dcCur = null; box.classList.remove('fill');
     box.innerHTML = '<div class="lvReqHead dcHead frm"><b>' + (p.id ? '위치 수정' : '위치 등록') + '</b><button class="mini" id="dcClose">닫기</button></div>' +
       '<div style="display:flex;gap:8px"><div style="flex:1"><label>한글 이름</label><input class="in" id="plK" value="' + esc(p.ko) + '" placeholder="예: 의장 집무실"></div><div style="flex:1"><label>영문 이름</label><input class="in" id="plE" value="' + esc(p.en) + '" placeholder="예: Brian Office"></div></div>' +
       '<div style="display:flex;gap:8px"><div style="flex:1"><label>동</label><input class="in" id="plD" value="' + esc(p.dong) + '" placeholder="A"></div><div style="flex:1"><label>층</label><input class="in" id="plF" value="' + esc(p.floor) + '" placeholder="14 · 지하는 B2"></div><div style="flex:1"><label>구역</label><input class="in" id="plZ" value="' + esc(p.zone) + '" placeholder="RW"></div></div>' +
       '<label>같은 말 (쉼표로)</label><input class="in" id="plA" value="' + esc(p.alias) + '" placeholder="예: 의장실, 15층 집무실">' +
-      '<label>도면 자료</label><select class="in" id="plC"><option value="">자동 (평면도 자료에서 그 층)</option>' + docs.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === p.doc ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' +
+      '<label>도면 자료</label><select class="in" id="plC"><option value="">자동 (회의실·집무실 도면, 없으면 평면도에서 그 층)</option>' + docs.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === p.doc ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' +
       '<label>메모</label><input class="in" id="plM" value="' + esc(p.memo) + '">' +
       '<button class="btn" id="plSave">저장</button>' + (p.id ? '<button class="btn gray" id="plDel">삭제</button>' : '') + '<div class="err" id="plErr"></div>' +
       (p.id ? '' : '<div class="schead">여러 개 한 번에</div><div class="small">시트에서 「한글 이름, 영문 이름, 동, 층, 구역, 같은 말」 순서로 복사해 붙여넣습니다. 이미 있는 이름은 건너뜁니다.</div>' +
@@ -6456,7 +6474,7 @@ table.jnT th.who { background: #fafbfc; }
       (x.memo ? '<div class="dcMemo' + (k === 'file' ? '' : ' dcTxt') + '"' + (k === 'file' ? ' style="max-height:110px;overflow-y:auto;flex:none"' : '') + '>' + dcMemoHtml(x.memo) + '</div>' : k === 'text' ? '<div class="muted" style="margin-top:8px">내용 없음</div>' : '') +
       (k === 'file' ? '<button class="dcImg" id="dcImgB" disabled>미리보기 만드는 중…</button><div class="dcStrip" id="dcStripB"></div>' : '') +
       '<div class="lvbtns" style="margin-top:10px">' + (k !== 'text' ? '<a class="btn" id="dcGo" style="text-decoration:none;text-align:center;color:var(--ink)" href="' + esc(x.link) + '" target="_blank" rel="noopener">' + (k === 'file' ? '드라이브에서 열기' : '원본 열기') + '</a>' : '') +
-      (k === 'file' ? '<button class="btn gray hide" id="dcAllB">모든 쪽 보기</button>' : '') +
+      (k === 'file' ? '<button class="btn gray hide" id="dcAllB">모든 쪽 보기</button>' : '') + (dcPres(x) ? '<button class="btn gray" id="dcSlB">앱에서 슬라이드 보기</button>' + (dc.canEdit ? '<button class="btn gray" id="dcSlF">슬라이드 층 정하기' + lk('관리자') + '</button>' : '') : '') +
       '<button class="btn gray" id="dcFavB">' + (fav[x.id] ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기') + '</button>' + (dc.canEdit ? '<button class="btn gray" id="dcEdit">수정' + lk('관리자') + '</button>' : '') + '</div>' +
       (same.length ? '<div class="schead">다른 버전</div>' + same.map(function (s) { return '<div class="lvday tap" data-ov="' + esc(s.id) + '" style="cursor:pointer"><span>' + esc(s.ver || '-') + (s.old ? ' (구자료)' : '') + '</span><span class="small">' + esc(s.at.slice(0, 10)) + '</span></div>'; }).join('') : '');
     if (!dcPc.matches) { box.classList.add('open'); $('dcDim').classList.remove('hide'); }
@@ -6464,6 +6482,15 @@ table.jnT th.who { background: #fafbfc; }
     $('dcFavB').onclick = function () { dcFavSet(x.id); renderDocs(); dcDetail(); };
     if ($('dcGo')) $('dcGo').addEventListener('click', function () { dcUsed(x.id); });
     if ($('dcEdit')) $('dcEdit').onclick = function () { dcForm(x); };
+    if ($('dcSlB')) $('dcSlB').onclick = function () { dcUsed(x.id); dcSlides(x); };
+    // 12/30 층 표시가 그림이라 글자로 못 읽을 때: 슬라이드 순서대로 층 이름(빈 칸은 빼는 슬라이드)
+    if ($('dcSlF')) $('dcSlF').onclick = function () {
+      call('apiDocSlides', token, x.id).then(function (r) {
+        var t = window.prompt('슬라이드 순서대로 층 이름을 쉼표로 적어 주세요. 빈 칸은 그 슬라이드를 뺍니다. 모두 지우면 처음 값으로 돌아갑니다.\n지금: ' + (r.floors || '(없음, 슬라이드 제목으로 찾음)'), r.floors || '');
+        if (t === null) return;
+        return call('apiDocSlideFloors', token, x.id, t).then(function (d) { toast('슬라이드 ' + d.files.length + '장: ' + d.files.map(function (f) { return f.name; }).join(', ')); });
+      }).catch(function (e) { toast(offMsg(e) ? '서버 업데이트(v0.9.37) 후 사용 가능' : e.message); });
+    };
     box.querySelectorAll('[data-ov]').forEach(function (el) { el.onclick = function () { dcPick = el.dataset.ov; renderDocs(); dcDetail(); }; });
     if (k !== 'file') return;
     $('dcImgB').onclick = function () { if (dcCur) vdOpen(dcCur); };
