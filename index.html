@@ -671,7 +671,7 @@
   .dcK { display: inline-block; border-radius: 6px; padding: 1px 6px; font-size: 11px; font-weight: 700; background: var(--bg); color: var(--sub); }
   .dcK.doc { background: var(--blue-soft); color: var(--blue); }
   .exQR { margin: 6px 0; } .exQR img, .exQR canvas { width: 120px; height: 120px; } .exCard .sxPh { display: block; max-width: 100%; margin-top: 8px; }
-  /* 12/30 통합 검색: 결과 종류별 색 (위치 파랑 · 창고 노랑 · 자료 회색 · 자재 초록 · 분류 사례 보라) */
+  /* 12/30 통합 검색: 결과 종류별 색 (위치 파랑 · 창고 노랑 · 자료 회색 · 자재 초록 · AI 답의 분류 사례 보라) */
   .sqRow { display: flex; gap: 6px; align-items: center; margin-top: 8px; flex-wrap: wrap; font-size: 13px; color: var(--sub); }
   .sqRow:empty { display: none; }
   .sq { display: inline-block; border: 0; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 700; background: #eceef1; color: #4b525c; white-space: nowrap; }
@@ -6293,8 +6293,8 @@ table.jnT th.who { background: #fafbfc; }
   var DC_SYN = [['비번', '비밀번호', '도어락', '암호'], ['도면', '평면도'], ['엘리베이터', '승강기', '엘베', 'ev'], ['에어컨', '냉난방기'], ['집무실', '임원실', '오피스']];
   function dcHas(hay, w) { if (hay.indexOf(w) >= 0) return true; if (isCho(w)) return choHas(hay, w); var g = DC_SYN.filter(function (x) { return x.indexOf(w) >= 0; })[0]; return !!g && g.some(function (y) { return hay.indexOf(y) >= 0; }); }
 
-  // ===== 12/29 PRD F1: 자료 검색 한 칸에서 자재(현재 수량·보관 위치)와 비슷한 분류 사례도 =====
-  // 자재는 이미 받은 자재 목록에서 찾음(직원에게 장부 수량은 안 보임). 분류 사례는 서버 DocPlus.gs(v0.9.35)
+  // ===== 12/29 PRD F1: 자료 검색 한 칸에서 자재(현재 수량·보관 위치)도 =====
+  // 자재는 이미 받은 자재 목록에서 찾음(직원에게 장부 수량은 안 보임)
   function dcStockHits(q) {
     if (!q || q.length < 2 || !stock.length) return [];
     var ws = q.split(/\s+/), mgr = isMgr();
@@ -6307,20 +6307,6 @@ table.jnT th.who { background: #fafbfc; }
       return '<div class="row tap plR st" data-sno="' + esc(it.no) + '"><div style="min-width:0;flex:1"><div class="name">' + esc(tidy(it.field || it.name)) + '</div><div class="small">' + esc([liteSpec(it), catOf(it), locTx(it)].filter(Boolean).join(' · ')) + '</div></div>' +
         '<div class="qty"><b>' + esc(it.cur == null ? '–' : isMany(it) ? '다량' : it.cur) + '</b> <span class="small">' + esc(it.unit || '') + '</span></div></div>';
     }).join('') + ex.map(function (x) { return '<div class="row tap plR st" data-sex="' + esc(x.id) + '"><div style="min-width:0;flex:1"><div class="name">' + esc(x.name) + ' <span class="badge wait">관리 외</span></div><div class="small">' + esc(x.loc || '') + '</div></div></div>'; }).join('') + '</div>';
-  }
-  var dcCase = { q: '', list: [], on: false, off: false }, dcCaseT = 0;
-  function dcCaseHtml(q) {
-    if (!q || q.length < 2 || dcCase.off || q.split(/\s+/).some(isCho)) return '';
-    if (dcCase.q !== q) {
-      clearTimeout(dcCaseT); dcCase = { q: q, list: [], on: true, off: false };
-      dcCaseT = setTimeout(function () {
-        call('apiSearchCases', token, q).then(function (r) { if (dcCase.q === q) { dcCase.list = r.list || []; dcCase.on = false; if (curTab() === 'tDocs') renderDocs(); } })
-          .catch(function (e) { if (offMsg(e)) dcCase.off = true; dcCase.on = false; });
-      }, 700);
-      return '';
-    }
-    if (!dcCase.list.length) return '';
-    return '<div class="plBox sbBox" data-kind="cs"><div class="plH"><span class="sq cs">분류 사례</span> ' + dcCase.list.length + '건</div>' + dcCase.list.map(function (c) { var p = clSplit(c.cat); return '<div class="row plR cs"><div style="min-width:0;flex:1"><div>' + esc(c.text) + ' → <b>' + esc(p[1] || p[0]) + '</b></div><div class="small">' + esc(p[0]) + ' · ' + esc(c.src) + ' · ' + c.sim + '%</div></div></div>'; }).join('') + '</div>';
   }
   function dcStockBind() {
     $('dcList').querySelectorAll('[data-sno]').forEach(function (el) { el.onclick = function () { openItem(el.dataset.sno); }; });
@@ -6569,7 +6555,7 @@ table.jnT th.who { background: #fafbfc; }
       box.querySelectorAll('[data-ex]').forEach(function (b) { b.onclick = function () { $('dcQ').value = b.dataset.ex; renderDocs(); dcFind(); }; });
       return;
     }
-    [['wh', '창고'], ['pl', '위치'], ['dc', '자료'], ['st', '자재'], ['cs', '분류 사례']].forEach(function (k) {
+    [['wh', '창고'], ['pl', '위치'], ['dc', '자료'], ['st', '자재']].forEach(function (k) {
       var b = $('dcList').querySelector('[data-kind="' + k[0] + '"]'), n = k[0] === 'dc' ? docN : b ? b.querySelectorAll('.plR').length : 0;
       if (n) c.push([k[0], k[1] + ' ' + n]);
     });
@@ -7141,7 +7127,7 @@ table.jnT th.who { background: #fafbfc; }
       $('dcOld').onchange = function () { dcShowOld = this.checked; renderDocs(); };
       if ($('dcNew')) $('dcNew').onclick = function () { dcForm(null); };
     }
-    var plB = whHtml(q) + plHtml(q) + dcAdmHtml(q), sbB = dcStockHtml(q) + dcCaseHtml(q); // 창고 → 위치 → 자료 → 자재 → 분류 사례
+    var plB = whHtml(q) + plHtml(q) + dcAdmHtml(q), sbB = dcStockHtml(q); // 창고 → 위치 → 자료 → 자재 (분류 사례는 12/30 해성 요청으로 뺌)
     var noDoc = q && (plB || sbB) ? '<div class="small" style="margin:0 0 8px">자료에는 없음' + (finding ? ' (파일 내용은 찾는 중)' : '') + '</div>' : '<div class="card muted">검색 결과 없음' + (finding ? ' (파일 내용은 찾는 중)' : '') + '</div>';
     var manySub = dc.list.some(function (x) { return x.sub !== dc.list[0].sub; }); // 구분이 모두 같으면(예: 공통) 표시하지 않음
     $('dcList').innerHTML = (pc ? '<div class="catRow" id="dcKinds" style="margin:0 0 8px">' + kinds.map(function (k) { return '<button data-k="' + k[0] + '"' + (dcKind === k[0] ? ' class="on"' : '') + '>' + k[1] + '<span>' + k[2] + '</span></button>'; }).join('') + '</div>' +
