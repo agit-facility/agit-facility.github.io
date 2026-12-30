@@ -21,6 +21,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/brand/agit-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/brand/agit-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script defer src="assets/lib/es-hangul.js"></script> <!-- 초성 검색 (toss/es-hangul 2.4.0, MIT). 못 받아도 일반 검색은 그대로 동작 -->
 <meta name="robots" content="noindex">
 <style>
   :root { --y: #fee500; --ink: #20242a; --sub: #626a74; --bg: #f5f6f8; --line: #e4e7ec; --blue: #1a56c4; --blue-soft: #eef4ff; --red: #b3261e; --green: #1e7b34; }
@@ -1339,7 +1340,7 @@ table.jnT th.who { background: #fafbfc; }
       <div class="pad">
         <div class="gdBar hide" id="gdBar"><span><b>가오픈 기간</b> · 연습용입니다. 공식 기록은 기존 방식대로 남겨 주세요.</span><button class="mini" id="gdBarGo">사용 안내</button></div>
         <div class="homeTop">
-          <div class="searchRow"><input class="search" id="homeQ" type="search" aria-label="자재 검색" placeholder="자재 검색 (예: 테이프, 요비선)"><button class="scanBtn" data-scan><i class="ic" data-ic="camera"></i>QR 스캔</button></div>
+          <div class="searchRow"><input class="search" id="homeQ" type="search" aria-label="자재 검색" placeholder="자재 검색 (예: 테이프, ㅌㅇㅍ)"><button class="scanBtn" data-scan><i class="ic" data-ic="camera"></i>QR 스캔</button></div>
           <div class="inCard" id="inCard">
             <img class="inAv" data-in="avatar_128.png" alt="">
             <span class="inMsg" id="inMsg"></span>
@@ -2775,12 +2776,21 @@ table.jnT th.who { background: #fafbfc; }
   }
 
   // ===== QR 스티커 =====
+  // 12/30: 외부 주소(cdnjs) 대신 앱 안의 파일 사용 (kazuhikoarase/qrcode-generator 2.0.4, MIT)
   function loadQrLib(cb) {
-    if (window.QRCode) return cb();
+    if (window.qrcode) return cb();
     var sc = document.createElement('script');
-    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+    sc.src = 'assets/lib/qrcode-generator.js';
     sc.onload = cb; sc.onerror = function () { toast('QR 라이브러리를 불러오지 못했습니다.'); };
     document.head.appendChild(sc);
+  }
+  /** QR 그림 넣기. 인쇄해도 번지지 않게 한 칸을 8픽셀로 그림 */
+  function qrDraw(el, text, size) {
+    var q = window.qrcode(0, 'M'), c = document.createElement('canvas'), n, x, y, im = new Image();
+    q.addData(text); q.make(); n = q.getModuleCount(); c.width = c.height = n * 8;
+    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+    for (y = 0; y < n; y++) for (x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x * 8, y * 8, 8, 8);
+    im.width = im.height = size; im.alt = 'QR'; im.src = c.toDataURL('image/png'); el.appendChild(im);
   }
   function qrUrl() { return !IS_GAS && APP_URL ? APP_URL.replace(/index\.html$/, '') : qrBase; }
   /** 12/29 PRD 재1: 관리 외 자재 QR 스티커 (번호 E…) */
@@ -2796,7 +2806,7 @@ table.jnT th.who { background: #fafbfc; }
         var q = document.createElement('div'); q.className = 'q'; d.appendChild(q);
         var t = document.createElement('div'); t.textContent = x.name.slice(0, 14) + ' · 관리 외'; d.appendChild(t);
         $('labelGrid').appendChild(d);
-        new QRCode(q, { text: base + '?item=' + encodeURIComponent(x.id), width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M });
+        qrDraw(q, base + '?item=' + encodeURIComponent(x.id), 160);
       });
     });
   }
@@ -2814,7 +2824,7 @@ table.jnT th.who { background: #fafbfc; }
         var q = document.createElement('div'); q.className = 'q'; d.appendChild(q);
         var t = document.createElement('div'); t.textContent = (it.field || it.name).slice(0, 14) + ' #' + it.no; d.appendChild(t);
         $('labelGrid').appendChild(d);
-        new QRCode(q, { text: base + '?item=' + encodeURIComponent(it.no), width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M });
+        qrDraw(q, base + '?item=' + encodeURIComponent(it.no), 160);
       });
     });
   };
@@ -6207,7 +6217,7 @@ table.jnT th.who { background: #fafbfc; }
   $('dcQ').addEventListener('input', function () { if (dc) { renderDocs(); dcFind(); } });
   // 12/29 PRD 7: 같은 뜻 단어(비번 = 비밀번호 등)도 찾음
   var DC_SYN = [['비번', '비밀번호', '도어락', '암호'], ['도면', '평면도'], ['엘리베이터', '승강기', '엘베', 'ev'], ['에어컨', '냉난방기'], ['집무실', '임원실', '오피스']];
-  function dcHas(hay, w) { if (hay.indexOf(w) >= 0) return true; var g = DC_SYN.filter(function (x) { return x.indexOf(w) >= 0; })[0]; return !!g && g.some(function (y) { return hay.indexOf(y) >= 0; }); }
+  function dcHas(hay, w) { if (hay.indexOf(w) >= 0) return true; if (isCho(w)) return choHas(hay, w); var g = DC_SYN.filter(function (x) { return x.indexOf(w) >= 0; })[0]; return !!g && g.some(function (y) { return hay.indexOf(y) >= 0; }); }
 
   // ===== 12/29 PRD F1: 자료 검색 한 칸에서 자재(현재 수량·보관 위치)와 비슷한 분류 사례도 =====
   // 자재는 이미 받은 자재 목록에서 찾음(직원에게 장부 수량은 안 보임). 분류 사례는 서버 DocPlus.gs(v0.9.35)
@@ -6226,7 +6236,7 @@ table.jnT th.who { background: #fafbfc; }
   }
   var dcCase = { q: '', list: [], on: false, off: false }, dcCaseT = 0;
   function dcCaseHtml(q) {
-    if (!q || q.length < 2 || dcCase.off) return '';
+    if (!q || q.length < 2 || dcCase.off || q.split(/\s+/).some(isCho)) return '';
     if (dcCase.q !== q) {
       clearTimeout(dcCaseT); dcCase = { q: q, list: [], on: true, off: false };
       dcCaseT = setTimeout(function () {
@@ -6413,9 +6423,11 @@ table.jnT th.who { background: #fafbfc; }
   var WH_ANY = ['창고', '비번', '비밀번호', '도어락', '암호', '자물쇠'];
   /** 번호는 기호·띄어쓰기·앞 글자 없이 숫자만 적어도 찾음. 비밀번호로는 찾지 않음 */
   function whHits(q) {
-    if (!wh || sqz(q).length < 2) return [];
-    var ws = q.split(/\s+/).filter(function (w) { return sqz(w); }), all = sqz(q);
+    var cho = q.split(/\s+/).some(isCho);
+    if (!wh || (sqz(q).length < 2 && !cho)) return [];
+    var ws = q.split(/\s+/).filter(function (w) { return sqz(w) || isCho(w); }), all = cho ? '' : sqz(q);
     var ok = function (w, x) {
+      if (isCho(w)) return [x.name, x.alias, x.spot].some(function (t) { return choHas(t || '', w); });
       var c = sqz(x.code), k = sqz(w), num = c.replace(/\D/g, '');
       if (WH_ANY.indexOf(k) >= 0) return true;
       if (c && c.indexOf(k) === 0) return true;
@@ -6423,7 +6435,7 @@ table.jnT th.who { background: #fafbfc; }
       if (/^\d+$/.test(k) && sqz(x.name).indexOf(k) < 0) return false; // 숫자만 적으면 창고 번호와 이름에서만 찾음
       return [x.name, x.alias, x.spot, whFloor(x.floor), x.floor ? x.floor + '층' : ''].some(function (t) { return sqz(t).indexOf(k) >= 0; });
     };
-    return wh.list.filter(function (x) { return (x.code && sqz(x.code) === all) || (ws.length > 1 && x.code && (sqz(x.code).indexOf(all) === 0 || (/^\d+$/.test(all) && sqz(x.code).replace(/\D/g, '') === all))) || ws.every(function (w) { return ok(w, x); }); })
+    return wh.list.filter(function (x) { return (all && x.code && sqz(x.code) === all) || (all && ws.length > 1 && x.code && (sqz(x.code).indexOf(all) === 0 || (/^\d+$/.test(all) && sqz(x.code).replace(/\D/g, '') === all))) || ws.every(function (w) { return ok(w, x); }); })
       .sort(function (a, b) { return whName(a).localeCompare(whName(b), 'ko', { numeric: true }); }).slice(0, 40);
   }
   function whHtml(q) {
@@ -6708,7 +6720,7 @@ table.jnT th.who { background: #fafbfc; }
   /** 파일 안의 내용 검색 (서버 DocView.gs, 없으면 조용히 건너뜀) */
   function dcFind() {
     var q = $('dcQ').value.trim().toLowerCase(); clearTimeout(dcHitT);
-    if (q.length < 2 || q === dcHit.q) return;
+    if (q.length < 2 || q === dcHit.q || q.split(/\s+/).some(isCho)) return; // 서버 검색은 초성을 모름
     dcHitT = setTimeout(function () {
       dcHit = { q: q, ids: {}, on: true }; renderDocs();
       call('apiDocFind', token, q).then(function (r) { if (dcHit.q === q) r.ids.forEach(function (i) { dcHit.ids[i] = 1; }); }).catch(function () {})
@@ -6724,7 +6736,7 @@ table.jnT th.who { background: #fafbfc; }
       if (dcSel.cat === '★') { if (!fav[x.id]) return false; }
       else if (dcSel.cat && (x.cat !== dcSel.cat || (dcSel.sub && x.sub !== dcSel.sub))) return false;
       var hay = (x.name + ' ' + x.cat + ' ' + x.sub + ' ' + x.loc + ' ' + x.memo).toLowerCase();
-      var hit = !q || q.split(/\s+/).every(function (w) { return dcHas(hay, w); });
+      var hit = !q || q.split(/\s+/).every(function (w) { return isCho(w) ? choHas(x.name + ' ' + x.cat + ' ' + x.sub + ' ' + x.loc, w) : dcHas(hay, w); }); // 초성은 긴 본문에서 엉뚱하게 걸려 이름·분류·위치에서만
       if (!hit && dcHit.q === q && dcHit.ids[x.id]) hit = inFile[x.id] = true;
       if (hit) kn[dcKindOf(x)] = (kn[dcKindOf(x)] || 0) + 1;
       return hit;
@@ -7035,7 +7047,15 @@ table.jnT th.who { background: #fafbfc; }
   /** 낱말이 모두 들어 있는지 (「지하2층」으로 찾아도 「지하 2층」이 나오게 띄어쓰기 없는 글도 같이 봄) */
   function hasWords(text, words) {
     var a = text.toLowerCase(), b = noSp(text);
-    return words.every(function (w) { return a.indexOf(w) >= 0 || b.indexOf(w) >= 0; });
+    return words.every(function (w) { return a.indexOf(w) >= 0 || b.indexOf(w) >= 0 || choHas(text, w); });
+  }
+  /** 초성만 적은 낱말인지 (「ㅎㄱㄷ」). 한 글자는 「형」을 치는 중일 수 있어 제외 */
+  function isCho(w) { return !!window.esHangul && /^[ㄱ-ㅎ]+$/.test(w) && esHangul.disassemble(w).length >= 2; }
+  /** 초성 검색. 두 글자는 한 낱말 안에서만, 세 글자부터는 띄어쓰기를 건너뛰어 찾음 (「ㄷㅇㅋㄹㅈ」 = 도어 클로저) */
+  function choHas(text, w) {
+    if (!isCho(w)) return false;
+    var k = esHangul.disassemble(w), t = String(text).split(/[^가-힣]+/).map(function (x) { return esHangul.getChoseong(x); }); // 겹쳐 적힌 ㅄ은 ㅂㅅ으로 풂
+    return k.length > 2 ? t.join('').indexOf(k) >= 0 : t.some(function (x) { return x.indexOf(k) >= 0; });
   }
   function sxDone(no) { var s = sxOf(no); return !!(s.matched || (s.photo && usesOf(no).length)); }
   /** 목록 한 줄: 검색어와 맞는 사용처를 앞으로, 2곳까지 */
@@ -7172,7 +7192,7 @@ table.jnT th.who { background: #fafbfc; }
     $('exForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
     $('exF').onchange = function () { var f = $('exF').files[0]; if (f) shrinkPhoto(f, 480, 29000, function (u) { newPhoto = u; $('exP').src = u; $('exP').classList.remove('hide'); }); };
     if ($('exPDel')) $('exPDel').onclick = function () { newPhoto = 'DEL'; $('exP').classList.add('hide'); this.textContent = '저장하면 사진이 지워집니다'; this.disabled = true; };
-    if (x.id) loadQrLib(function () { var b = qrUrl(); if (b && $('exQR')) new QRCode($('exQR'), { text: b + '?item=' + encodeURIComponent(x.id), width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M }); });
+    if (x.id) loadQrLib(function () { var b = qrUrl(); if (b && $('exQR')) qrDraw($('exQR'), b + '?item=' + encodeURIComponent(x.id), 120); });
     $('exSave').onclick = function () {
       $('exSave').disabled = true;
       call('apiExtraSave', token, { id: x.id || '', name: $('exN').value, qty: $('exQ').value, unit: $('exU').value, loc: $('exL').value, buy: $('exB').value, memo: $('exM').value, photo: newPhoto })
