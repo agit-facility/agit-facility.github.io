@@ -1956,7 +1956,7 @@ table.jnT th.who { background: #fafbfc; }
   $('meAdmin').onclick = function () { meClose(); go('tAdmin'); };
   $('meInst').onclick = function () { meClose(); if (window.instOpen) window.instOpen(); };
   function enter(u) {
-    if (me && me.id !== u.id) dayClear(); // 다른 계정으로 로그인: 앞 사람 화면을 남기지 않음
+    if (me && me.id !== u.id) { dayClear(); clClear(); } // 다른 계정으로 로그인: 앞 사람 화면을 남기지 않음
     me = u;
     if (u.mustChange) { show('vPw'); return; }
     meFill(u);
@@ -2039,7 +2039,7 @@ table.jnT th.who { background: #fafbfc; }
     if (optN()) { toast('저장 중입니다. 잠시 후 다시 눌러 주세요.'); return; }
     meClose();
     call('apiLogout', token).catch(function () {});
-    lvCacheClear(); drClear(); dayClear(); dcCacheClear();
+    lvCacheClear(); drClear(); dayClear(); dcCacheClear(); clClear();
     tokStore.clear(); token = null; me = null; show('vLogin');
     if (IS_GAS) { try { google.script.history.replace(null, {}); } catch (e) {} }
   };
@@ -4693,14 +4693,48 @@ table.jnT th.who { background: #fafbfc; }
   // ----- 일지 (업무분류) -----
   var cl = null, clView = 'run', clLast = null, clBulkData = null, clExIdx = 0;
   document.querySelectorAll('#clSeg button').forEach(function (b) { b.onclick = function () { clView = b.dataset.v; setSeg('clSeg', clView); renderClass(); }; });
+  // 12/30 해성: 저장된 내용을 먼저 보여 주고 뒤에서 새로 받음. 로그인 직후 미리 받고, 로그아웃하면 기기에서 지움
+  var clGetP = null, clSeq = 0, clAt = 0, clBad = false, CL_KEEP = 'fa_class_';
+  function clCacheKey() { return CL_KEEP + (me ? String(me.id).toLowerCase() : ''); }
+  function clCacheGet() { try { var o = JSON.parse(localStorage.getItem(clCacheKey()) || 'null'); return o && o.cats && o.spaces && o.examples && o.manual ? o : null; } catch (e) { return null; } }
+  function clCacheDrop() { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(CL_KEEP) === 0) localStorage.removeItem(k); }); } catch (e) {} }
+  function clClear() {
+    clCacheDrop(); clSeq++; clGetP = null; clAt = 0; clBad = false;
+    cl = null; clLast = null; clBulkData = null; crData = null; crSel = {}; crQ = ''; clMon = { m: '', t: '' };
+    clView = 'run'; setSeg('clSeg', clView); $('clBody').innerHTML = CL_WAIT;
+  }
+  var CL_WAIT = $('clBody').innerHTML;
+  function clTake(d) {
+    cl = d;
+    $('clRevBtn').classList.toggle('hide', !d.canReview); $('clBulkBtn').classList.toggle('hide', !d.isAdmin); $('clMonBtn').classList.toggle('hide', !d.isAdmin);
+    $('clRevT').textContent = '사례 검토' + (d.pending && d.canReview ? ' ' + d.pending : '');
+  }
+  /** 서버에서 새로 받기. 받는 중에 저장(clStale)이 있었으면 그 답은 버리고 다시 받음 */
+  function clGet() {
+    if (clGetP) return clGetP;
+    clBad = false;
+    var u = me, q = clSeq, end = function () { if (clGetP === p) clGetP = null; };
+    var p = call('apiClassInit', token).then(function (d) {
+      end();
+      if (me !== u) return;
+      if (q !== clSeq) return clGet();
+      clAt = Date.now(); clBad = false; clTake(d); clPaint();
+      try { localStorage.setItem(clCacheKey(), JSON.stringify(d)); } catch (e) { clCacheDrop(); }
+    }, function (e) {
+      end();
+      if (me === u && q !== clSeq) return clGet();
+      if (me === u) { clBad = true; clPaint(); }
+      throw e;
+    });
+    clGetP = p; return p;
+  }
+  /** 확정·수정한 뒤 바로 새로 받음. 매뉴얼이 바뀌는 일이면 예전 매뉴얼은 버림(keep이면 건수·공간만 바뀌므로 그대로 둠) */
+  function clStale(keep) { clSeq++; clGetP = null; clBad = false; clCacheDrop(); if (cl && !keep) cl.manual = null; if (me) clGet().catch(function () {}); }
   function loadClass() {
-    if (cl) { renderClass(); return; }
-    call('apiClassInit', token).then(function (d) {
-      cl = d;
-      $('clRevBtn').classList.toggle('hide', !d.canReview); $('clBulkBtn').classList.toggle('hide', !d.isAdmin); $('clMonBtn').classList.toggle('hide', !d.isAdmin);
-      if (d.pending && d.canReview) $('clRevT').textContent = '사례 검토 ' + d.pending;
-      renderClass();
-    }).catch(function (e) {
+    if (!cl) { var c = clCacheGet(); if (c) clTake(c); }
+    if (cl) { renderClass(); if (Date.now() - clAt > 60000) clGet().catch(function () {}); return; }
+    clGet().then(function () { if (cl) renderClass(); }).catch(function (e) {
+      if (cl) return;
       $('clBody').innerHTML = '<div class="card"><div class="muted" style="margin-bottom:10px">' + esc(offMsg(e) ? OFF_TXT : e.message) + '</div><a class="chip" data-link="old" href="' + esc(oldLink()) + '" target="_blank">기존 앱 열기</a></div>';
     });
   }
@@ -4795,6 +4829,7 @@ table.jnT th.who { background: #fafbfc; }
     if (document.querySelector('#nav button[data-t="tCal"]:not(.menuOff)')) {
       if (!jn) dayGet(jnSt, 'apiJournalDay', jnNoDay(kDay()) ? jnLast(kDay()) : '').catch(function () {});
       if (!ck) dayGet(ckSt, 'apiCheckDay', '').catch(function () {});
+      if (!mtMe && !clAt) clGet().catch(function () {});
     }
     if (!dc && document.querySelector('#nav button[data-t="tDocs"]:not(.menuOff)')) docsGet().catch(function () {});
   }
@@ -5668,19 +5703,25 @@ table.jnT th.who { background: #fafbfc; }
     var on = [obj.length >= 2, CL_ACT.test(t), CL_END.test(t)];
     $('clGuide').innerHTML = ['대상', '조치', '결과'].map(function (x, i) { return '<span class="clStep' + (on[i] ? ' on' : '') + '">' + (on[i] ? '✓ ' : '') + x + '</span>'; }).join('<i>→</i>');
   }
+  function clCntTxt() { return '공식 매뉴얼 · 승인 사례 ' + cl.caseCount + '건' + (cl.monthCount ? ' · 월별 확인 사례 ' + cl.monthCount + '건' : '') + (cl.ai ? ' · AI 제안' : ''); }
+  /** 새로 받은 내용으로 건수와 매뉴얼만 바꿈. 적던 글·분류 결과·펼친 칸은 그대로 둠 */
+  function clPaint() {
+    if (!cl) return;
+    if (clView === 'space' && $('spN') && !$('spN').value && !$('spA').value && !$('spF').value) { clSpace(); return; }
+    if (clView !== 'run' || !$('clMan')) return;
+    var open = [].map.call($('clMan').querySelectorAll('details'), function (x) { return x.open; });
+    $('clCnt').textContent = clCntTxt(); $('clMan').innerHTML = clManHtml();
+    $('clMan').querySelectorAll('details').forEach(function (x, i) { x.open = !!open[i]; });
+  }
   function clRun() {
-    if (!cl.manual && !cl._manLoad) {
-      cl._manLoad = 1;
-      call('apiClassInit', token).then(function (d) { cl.manual = d.manual || []; cl.caseCount = d.caseCount; cl.monthCount = d.monthCount; cl.cats = d.cats; })
-        .catch(function () { cl.manual = []; }).then(function () { cl._manLoad = 0; if (clView === 'run' && !($('clIn') && $('clIn').value)) clRun(); });
-    }
+    if (!cl.manual) clGet().catch(function () {});
     var ex = cl.examples[clExIdx % cl.examples.length];
     $('clBody').innerHTML = '<div class="clWrap"><div class="card"><h3>업무 내용</h3>' +
       '<div class="clGuide"><span class="small">작성 순서</span><span id="clGuide"></span></div>' +
       '<textarea class="in" id="clIn" maxlength="300" style="min-height:90px" placeholder="예: ' + esc(ex) + '"></textarea>' +
       '<button class="btn" id="clGo">분류</button><div class="err" id="clErr"></div>' +
-      '<div class="small" style="margin-top:8px">공식 매뉴얼 · 승인 사례 ' + cl.caseCount + '건' + (cl.monthCount ? ' · 월별 확인 사례 ' + cl.monthCount + '건' : '') + (cl.ai ? ' · AI 제안' : '') + '</div></div>' +
-      '<div id="clOut" aria-live="polite"></div></div>' + clManHtml();
+      '<div class="small" id="clCnt" style="margin-top:8px">' + clCntTxt() + '</div></div>' +
+      '<div id="clOut" aria-live="polite"></div></div><div id="clMan">' + clManHtml() + '</div>';
     if (clLast) $('clIn').value = clLast.input;
     clGuide();
     $('clGo').onclick = function () { clDo($('clIn').value); };
@@ -5736,6 +5777,7 @@ table.jnT th.who { background: #fafbfc; }
   function clFeed(r, ok, cat) {
     clBusy(true);
     call('apiClassFeedback', token, r.logRow, ok, cat || '').then(function (d) {
+      if (d && d.staff) clStale(true);
       var q = d && d.queued != null ? d.queued : !ok, c = d && d.staff ? d.cat : cat;
       r.judged = d && d.staff ? '확정 완료 · ' + (clSplit(c)[1] || c) : q ? '관리자 검토 요청 완료' + (cat ? ' · ' + (clSplit(cat)[1] || cat) : '') : '확인 완료'; toast(d && d.staff ? '확정 완료' : q ? '관리자 검토 요청 완료' : '확인 완료'); if (clLast === r && $('clOut')) clShow(r);
     }).catch(function (e) { toast(e.message); }).then(function () { clBusy(false); });
@@ -5758,7 +5800,7 @@ table.jnT th.who { background: #fafbfc; }
       $('cmList').querySelectorAll('[data-un]').forEach(function (b) { b.onclick = function () {
         if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = '한 번 더 누르면 취소'; return; }
         b.disabled = true;
-        call('apiClassMonthUndo', token, b.dataset.un).then(function (n) { toast(n.removed + '건 등록 취소'); if ($('cmList')) list(n); }).catch(function (e) { toast(e.message); b.disabled = false; });
+        call('apiClassMonthUndo', token, b.dataset.un).then(function (n) { clStale(true); toast(n.removed + '건 등록 취소'); if ($('cmList')) list(n); }).catch(function (e) { toast(e.message); b.disabled = false; });
       }; });
     }
     $('crChk').onclick = function () { clRule($('crT').value); };
@@ -5778,7 +5820,7 @@ table.jnT th.who { background: #fafbfc; }
           (c.ok ? '<details class="man"><summary>분류별 건수</summary>' + c.by.map(function (x) { return '<div class="lvday"><span>' + esc(x.cat) + '</span><span class="small">' + x.n + '건</span></div>'; }).join('') + '</details><button class="btn" id="cmSave">' + c.ok + '건 등록</button>' : '');
         if ($('cmSave')) $('cmSave').onclick = function () {
           $('cmSave').disabled = true;
-          call('apiClassMonthSave', token, m, t).then(function (n) { clMon = { m: '', t: '' }; toast(n.added + '건 등록 완료' + (n.check ? ' · 확인 필요 ' + n.check + '건은 따로 모음' : '')); if ($('cmList')) clMonth(); }).catch(function (e) { if ($('cmErr')) $('cmErr').textContent = e.message; if ($('cmSave')) $('cmSave').disabled = false; });
+          call('apiClassMonthSave', token, m, t).then(function (n) { clMon = { m: '', t: '' }; clStale(true); toast(n.added + '건 등록 완료' + (n.check ? ' · 확인 필요 ' + n.check + '건은 따로 모음' : '')); if ($('cmList')) clMonth(); }).catch(function (e) { if ($('cmErr')) $('cmErr').textContent = e.message; if ($('cmSave')) $('cmSave').disabled = false; });
         };
       }).catch(function (e) { if ($('cmErr')) $('cmErr').textContent = e.message; }).then(function () { b.disabled = false; });
     };
@@ -5802,7 +5844,7 @@ table.jnT th.who { background: #fafbfc; }
         var b = $('crGo');
         twoTap(b, '한 번 더 누르면 반영', function () {
           b.disabled = true;
-          call('apiClassRuleApply', token, t).then(function (n) { toast('월별 ' + n.month + '건 · 대기 ' + n.wait + '건 반영 (사본: ' + n.backup + ')'); cl.manual = null; if ($('crOut')) $('crOut').innerHTML = '<div class="lvnote info" style="margin-top:10px">반영 완료 · 월별 ' + n.month + '건 · 대기 ' + n.wait + '건</div>'; })
+          call('apiClassRuleApply', token, t).then(function (n) { toast('월별 ' + n.month + '건 · 대기 ' + n.wait + '건 반영 (사본: ' + n.backup + ')'); clStale(); if ($('crOut')) $('crOut').innerHTML = '<div class="lvnote info" style="margin-top:10px">반영 완료 · 월별 ' + n.month + '건 · 대기 ' + n.wait + '건</div>'; })
             .catch(function (e) { if ($('crErr')) $('crErr').textContent = off(e); b.disabled = false; });
         });
       };
@@ -5835,7 +5877,7 @@ table.jnT th.who { background: #fafbfc; }
           (x.check ? '' : '<button class="mini" data-sy="' + x.row + '">맞음</button><select class="in" data-sn="' + x.row + '" style="width:auto;max-width:150px"><option value="">틀림 → 분류</option>' + d.cats.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select>') + '</div>';
       }).join('') : '<div class="muted">없음</div>');
       var by = function (row) { return d.list.filter(function (x) { return String(x.row) === String(row); })[0]; };
-      var save = function (row, ok, cat) { var x = by(row); call('apiClassSampleSave', token, x.row, x.text, ok, cat || '').then(function (nd) { toast(ok ? '맞음' : '검토 대기로 보냄'); sam(nd); }).catch(function (e) { toast(off(e)); }); };
+      var save = function (row, ok, cat) { var x = by(row); call('apiClassSampleSave', token, x.row, x.text, ok, cat || '').then(function (nd) { if (!ok) clStale(true); toast(ok ? '맞음' : '검토 대기로 보냄'); sam(nd); }).catch(function (e) { toast(off(e)); }); };
       $('cpSam').querySelectorAll('[data-sy]').forEach(function (b) { b.onclick = function () { save(b.dataset.sy, true); }; });
       $('cpSam').querySelectorAll('[data-sn]').forEach(function (s2) { s2.onchange = function () { if (s2.value) save(s2.dataset.sn, false, s2.value); }; });
     }
@@ -5862,7 +5904,8 @@ table.jnT th.who { background: #fafbfc; }
   /** 대분류 이름 「건축 · 누수 점검」 → [대분류, 중분류] */
   function clSplit(c) { var i = String(c || '').indexOf(' · '); return i < 0 ? [String(c || ''), ''] : [c.slice(0, i), c.slice(i + 3)]; }
   function clManHtml() {
-    var man = cl.manual || [], g = {}, order = [];
+    if (!cl.manual) return '<div class="card muted" style="margin-top:16px">' + (clBad ? '분류 매뉴얼을 불러오지 못했습니다. 업무분류를 다시 열어 주세요.' : '분류 매뉴얼 새로 받는 중…') + '</div>';
+    var man = cl.manual, g = {}, order = [];
     (cl.cats || []).forEach(function (c) { var m = clSplit(c.name)[0]; if (!g[m]) { g[m] = {}; order.push(m); } });
     man.forEach(function (x) { var p = clSplit(x.cat); if (!g[p[0]]) { g[p[0]] = {}; order.push(p[0]); } (g[p[0]][p[1]] = g[p[0]][p[1]] || []).push(x); });
     return '<div class="card" style="margin-top:16px"><details class="man mtop"><summary>분류 매뉴얼</summary>' +
@@ -5881,10 +5924,14 @@ table.jnT th.who { background: #fafbfc; }
   var CR_TABS = [['wait', '검토 대기', 'pending'], ['ok', '승인 사례', 'ok'], ['drop', '제외', 'drop'], ['trash', '휴지통', 'trash']];
   function clRev() {
     $('clBody').innerHTML = '<div class="loadIl"><img src="assets/illust/loading.png" alt="" width="40" height="40"><span class="muted">불러오는 중…</span></div>';
-    call('apiClassReview', token).then(drawRev).catch(function (e) { $('clBody').innerHTML = '<div class="card muted">' + esc(e.message) + '</div>'; });
+    call('apiClassReview', token).then(function (d) {
+      if (!cl || clView !== 'rev') return;
+      var diff = cl.caseCount !== d.counts.ok;
+      drawRev(d); if (diff) clStale(); // 시트나 다른 사람이 바꾼 승인 사례
+    }).catch(function (e) { if (cl && clView === 'rev') $('clBody').innerHTML = '<div class="card muted">' + esc(e.message) + '</div>'; });
   }
   function clRevData(d) {
-    crData = d; cl.pending = d.counts.wait; cl.caseCount = d.counts.ok; cl.manual = null;
+    crData = d; cl.pending = d.counts.wait; cl.caseCount = d.counts.ok;
     $('clRevT').textContent = '사례 검토' + (d.counts.wait ? ' ' + d.counts.wait : '');
   }
   function crList() {
@@ -5930,7 +5977,7 @@ table.jnT th.who { background: #fafbfc; }
       if (act !== 'empty' && !ids.length) { toast('선택 없음'); return; }
       if (btn.dataset.l && !btn.dataset.armed) { btn.dataset.armed = 1; btn.dataset.t0 = btn.textContent; btn.textContent = btn.dataset.l; return; }
       btn.disabled = true;
-      call('apiClassTrash', token, act, ids).then(function (nd) { crSel = {}; cl.manual = null; toast(msg + ' ' + nd.done + '건'); drawRev(nd); })
+      call('apiClassTrash', token, act, ids).then(function (nd) { crSel = {}; clStale(); toast(msg + ' ' + nd.done + '건'); drawRev(nd); })
         .catch(function (e) { toast(e.message); btn.disabled = false; });
     }
     if ($('crDel')) $('crDel').onclick = function () { bulk('trash', this, '휴지통으로 이동'); };
@@ -5987,7 +6034,7 @@ table.jnT th.who { background: #fafbfc; }
     if (st === '승인' && !$('csOk').checked) { $('csErr').textContent = '확인 체크 필요'; return; }
     var b = $('csGo'); b.disabled = true; $('csErr').textContent = '';
     call('apiClassSave', token, { id: csCur.id, text: $('csText').value, memo: $('csMemo').value, st: st, cat: csCat(), manual: $('csMan').value === $('csText').value ? '' : $('csMan').value, reason: $('csReason').value, alias: $('csAlias').value, syn: $('csSyn').value, rule: $('csRule').value })
-      .then(function (nd) { csHide(); cl.manual = null; toast((st === '승인' ? '승인 완료' : '저장 완료') + (nd.added ? ' · 추가 표현 ' + nd.added + '건' : '')); delete crSel[csCur.id]; drawRev(nd); })
+      .then(function (nd) { csHide(); clStale(); toast((st === '승인' ? '승인 완료' : '저장 완료') + (nd.added ? ' · 추가 표현 ' + nd.added + '건' : '')); delete crSel[csCur.id]; drawRev(nd); })
       .catch(function (e) { $('csErr').textContent = e.message; }).then(function () { b.disabled = false; });
   };
   function clBulk() {
@@ -6020,7 +6067,7 @@ table.jnT th.who { background: #fafbfc; }
       call('apiClassBulkSave', token, d.list).then(function (r) {
         $('clBres').innerHTML = '<div class="lvnote info" style="margin-top:10px">정상 ' + r.rate + '% (' + r.ok + '/' + r.total + ') · 사례 검토 대기 ' + r.added + '건 추가</div>' +
           '<div class="small">최근 검증: ' + r.history.map(function (x) { return esc(x.at.slice(5)) + ' ' + esc(x.rate); }).join(' · ') + '</div>';
-        cl.pending += r.added;
+        cl.pending += r.added; if (r.added) clStale(true);
       }).catch(function (e) { toast(e.message); $('clBsave').disabled = false; });
     };
   }
@@ -6033,7 +6080,7 @@ table.jnT th.who { background: #fafbfc; }
       tr.onclick = function () { var s = cl.spaces.filter(function (x) { return x.name === tr.dataset.sp; })[0]; $('spN').value = s.name; $('spA').value = s.alias; $('spF').value = s.fixed; $('spN').focus(); };
     });
     $('spSave').onclick = function () {
-      call('apiClassSpaceSave', token, { name: $('spN').value, alias: $('spA').value, fixed: $('spF').value }).then(function (d) { cl.spaces = d.spaces; toast('저장 완료'); clSpace(); }).catch(function (e) { toast(e.message); });
+      call('apiClassSpaceSave', token, { name: $('spN').value, alias: $('spA').value, fixed: $('spF').value }).then(function (d) { cl.spaces = d.spaces; clStale(true); toast('저장 완료'); clSpace(); }).catch(function (e) { toast(e.message); });
     };
   }
 
