@@ -679,6 +679,9 @@
   .sqRow button.sq { padding: 8px 12px; font-size: 13px; font-family: inherit; cursor: pointer; }
   .plR.wh { box-shadow: inset 4px 0 0 #f2cf1d; } .plR.pl { box-shadow: inset 4px 0 0 #8eb6f7; } .plR.st { box-shadow: inset 4px 0 0 #7cc78e; } .plR.cs { box-shadow: inset 4px 0 0 #b79be6; }
   .whPw { flex: none; font-size: 18px; font-weight: 800; letter-spacing: .5px; font-variant-numeric: tabular-nums; color: var(--ink); user-select: text; -webkit-user-select: text; }
+  .mgL { margin-top: 8px; border-top: 1px solid var(--line); }
+  .mgL button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+  .mgL button:hover { background: var(--blue-soft); } .mgL .t { flex: 1; min-width: 0; } .mgL .d { display: block; } .mgL .whPw { font-size: 16px; }
   .whImp { border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin: 0 0 8px; display: grid; grid-template-columns: 1fr 2fr; gap: 6px; }
   .whImp .in { margin: 0; padding: 8px 10px; font-size: 14px; min-width: 0; } .whImp .w3 { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }
   .plBox { margin: 0 0 10px; } .sbBox { margin: 12px 0 0; } .plH { font-weight: 700; font-size: 13px; color: var(--sub); margin: 0 0 6px; }
@@ -6182,7 +6185,7 @@ table.jnT th.who { background: #fafbfc; }
   function dcCachePut(d) { try { localStorage.setItem(dcCacheKey(), JSON.stringify(d)); } catch (e) {} }
   function dcCacheClear() {
     try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('fa_docs_') === 0) localStorage.removeItem(k); }); } catch (e) {}
-    dcIm = {}; dcFl = {}; dc = null; dcDb = null; pl = null; plOff = false; wh = null; whOff = false; if ($('dcQ').value) $('dcQ').value = ''; $('dcEx').innerHTML = ''; $('dcList').innerHTML = ''; $('dcDetail').innerHTML = ''; if (dcFavDone && !dcFavOff) { try { localStorage.removeItem(DC_FAV); } catch (e) {} } dcFavDone = ''; // 계정에 저장된 뒤에만 기기 즐겨찾기를 지움
+    dcIm = {}; dcFl = {}; dc = null; dcDb = null; pl = null; plOff = false; wh = null; whOff = false; sqEx = null; if ($('dcQ').value) $('dcQ').value = ''; $('dcEx').innerHTML = ''; $('dcList').innerHTML = ''; $('dcDetail').innerHTML = ''; if (dcFavDone && !dcFavOff) { try { localStorage.removeItem(DC_FAV); } catch (e) {} } dcFavDone = ''; // 계정에 저장된 뒤에만 기기 즐겨찾기를 지움
     if (window.indexedDB) dcDB().then(function (db) { if (db) db.transaction('im', 'readwrite').objectStore('im').clear(); }).catch(function () {});
   }
   var dcDb = null;
@@ -6375,17 +6378,44 @@ table.jnT th.who { background: #fafbfc; }
       var x = plDoc(p);
       return '<div class="row plR pl"><div style="min-width:0;flex:1"><div class="name">' + esc(p.ko || p.en) + (p.ko && p.en ? ' <span class="small">' + esc(p.en) + '</span>' : '') + '</div>' +
         '<div class="small"><b>' + esc(plWhere(p) || '위치 미입력') + '</b>' + (p.memo ? ' · ' + esc(p.memo) : '') + '</div></div>' +
-        (x ? '<button class="mini" data-pl="' + esc(p.id) + '">도면 보기</button>' : '') + (adm ? '<button class="mini gray" data-ple="' + esc(p.id) + '">수정</button>' : '') + '</div>';
+        (x ? '<button class="mini" data-pl="' + esc(p.id) + '">도면 보기</button>' : '') + (adm ? '<button class="mini gray" data-ple="' + esc(p.id) + '">수정' + lk('관리자') + '</button>' : '') + '</div>';
     }).join('') : '') + (adm && !q ? '<div class="small plAdm">위치 ' + pl.list.length + '곳 등록됨 <button class="mini" id="plMg">위치 관리' + lk('관리자') + '</button></div>' : '') + '</div>';
   }
   function plBind() {
     var by = function (id) { return pl.list.filter(function (p) { return p.id === id; })[0]; };
     $('dcList').querySelectorAll('[data-pl]').forEach(function (b) { b.onclick = function () { plOpen(by(b.dataset.pl)); }; });
     $('dcList').querySelectorAll('[data-ple]').forEach(function (b) { b.onclick = function () { plForm(by(b.dataset.ple)); }; });
-    if ($('plMg')) $('plMg').onclick = function () { plForm(null); };
+    if ($('plMg')) $('plMg').onclick = function () { plMgr(); };
   }
-  /** 위치 등록·수정 + 여러 줄 붙여넣기 (관리자) */
-  function plForm(p) {
+  /** 12/30 해성: 등록된 곳 전체를 보고 고침 (관리자). kind: wh 창고 · pl 위치. at = 방금 고친 곳으로 이동 */
+  var mgQ = { wh: '', pl: '' };
+  function mgHtml(kind) { return '<div class="schead" id="mgN"></div><input class="in" id="mgQ" type="search" autocomplete="off" aria-label="목록에서 찾기" placeholder="목록에서 찾기" value="' + esc(mgQ[kind]) + '"><div class="mgL" id="mgL"></div>'; }
+  function mgBind(kind, at) {
+    var isW = kind === 'wh', src = (isW ? wh : pl).list.slice();
+    if (isW) src.sort(function (a, b) { return (a.floor ? plNum(a.floor) : 99) - (b.floor ? plNum(b.floor) : 99) || whName(a).localeCompare(whName(b), 'ko', { numeric: true }); });
+    else src.sort(function (a, b) { return String(a.dong).localeCompare(String(b.dong)) || (plNum(a.floor) || 0) - (plNum(b.floor) || 0) || String(a.ko || a.en).localeCompare(String(b.ko || b.en), 'ko'); });
+    var draw = function () {
+      var ws = mgQ[kind].trim().toLowerCase().split(/\s+/).filter(String), hay = function (x) { return isW ? [whName(x), whFloor(x.floor), x.spot, x.alias].join(' ') : plHay(x); };
+      var list = src.filter(function (x) { var t = hay(x).toLowerCase(), z = sqz(t); return ws.every(function (w) { return t.indexOf(w) >= 0 || (sqz(w) && z.indexOf(sqz(w)) >= 0); }); });
+      $('mgN').textContent = '등록된 ' + (isW ? '창고 ' : '위치 ') + src.length + '곳' + (ws.length ? ' 중 ' + list.length + '곳' : '');
+      $('mgL').innerHTML = list.map(function (x) {
+        var sub = isW ? [whFloor(x.floor), x.spot].filter(Boolean).join(' · ') : [plWhere(x), x.memo].filter(Boolean).join(' · ');
+        return '<button data-mg="' + esc(x.id) + '"><span class="t"><b>' + esc(isW ? whName(x) : x.ko || x.en) + '</b>' + (!isW && x.ko && x.en ? ' <span class="small">' + esc(x.en) + '</span>' : '') + '<span class="small d">' + esc(sub || '위치 미입력') + '</span></span>' +
+          (isW && wh.canSee ? '<span class="whPw">' + (x.pw ? esc(x.pw) : '<span class="small">비번 없음</span>') + '</span>' : '') + '<span class="small">수정</span></button>';
+      }).join('') || '<div class="muted" style="padding:12px 0">맞는 곳 없음</div>';
+      $('mgL').querySelectorAll('[data-mg]').forEach(function (b) { b.onclick = function () { var x = src.filter(function (y) { return y.id === b.dataset.mg; })[0]; if (isW) whForm(x, true); else plForm(x, true); }; });
+    };
+    $('mgQ').oninput = function () { mgQ[kind] = this.value; draw(); };
+    draw();
+    var el = at && $('mgL').querySelector('[data-mg="' + at + '"]'); if (el) el.scrollIntoView({ block: 'center' });
+  }
+  function plMgr(at) {
+    dcPanel('위치 관리', '<button class="btn" id="plNew" style="margin-top:0">+ 위치 등록</button>' + mgHtml('pl'));
+    $('plNew').onclick = function () { plForm(null, true); };
+    mgBind('pl', at);
+  }
+  /** 위치 등록·수정 + 여러 줄 붙여넣기 (관리자). back = 끝나면 위치 관리로 돌아감 */
+  function plForm(p, back) {
     p = p || { ko: '', en: '', dong: '', floor: '', zone: '', alias: '', doc: '', memo: '' };
     var box = $('dcDetail'), docs = plDocs();
     dcShown = 'form'; dcCur = null; box.classList.remove('fill');
@@ -6401,24 +6431,26 @@ table.jnT th.who { background: #fafbfc; }
     $('dcWrap').classList.add('has');
     if (window.innerWidth < 900) { box.classList.add('open'); $('dcDim').classList.remove('hide'); }
     $('dcClose').onclick = dcCloseDetail;
-    var done = function (d, msg) { pl = d; toast(msg); dcShown = null; renderDocs(); if (!dcPc.matches) dcCloseDetail(); };
+    var done = function (d, msg) { pl = d; toast(msg); if (back) { renderDocs(); plMgr(p.id); return; } dcShown = null; renderDocs(); if (!dcPc.matches) dcCloseDetail(); };
+    if (back) $('dcClose').onclick = function () { plMgr(p.id); };
+    if (back) $('dcClose').textContent = '목록으로';
     $('plSave').onclick = function () {
       call('apiPlaceSave', token, { id: p.id || '', ko: $('plK').value, en: $('plE').value, dong: $('plD').value, floor: $('plF').value, zone: $('plZ').value, alias: $('plA').value, doc: $('plC').value, memo: $('plM').value })
         .then(function (d) { done(d, '저장 완료'); }).catch(function (e) { $('plErr').textContent = offMsg(e) ? '서버 업데이트(v0.9.33) 후 사용 가능' : e.message; });
     };
     if ($('plDel')) $('plDel').onclick = function () { var b = $('plDel'); twoTap(b, '한 번 더 누르면 삭제', function () { call('apiPlaceDel', token, p.id).then(function (d) { done(d, '삭제 완료'); }).catch(function (e) { toast(e.message); }); }); };
     if ($('plBulkGo')) $('plBulkGo').onclick = function () {
-      call('apiPlaceBulk', token, $('plBulk').value).then(function (d) { $('plBErr').textContent = d.bad.join(' / '); done(d, d.added + '곳 등록'); })
+      call('apiPlaceBulk', token, $('plBulk').value).then(function (d) { if (d.bad.length) { pl = d; renderDocs(); toast(d.added + '곳 등록'); if ($('plBErr')) $('plBErr').textContent = d.bad.join(' / '); } else done(d, d.added + '곳 등록'); })
         .catch(function (e) { $('plBErr').textContent = offMsg(e) ? '서버 업데이트(v0.9.33) 후 사용 가능' : e.message; });
     };
   }
   // ===== 12/30 해성 확정: 창고 목록·비밀번호 (서버 Ware.gs v0.9.40) =====
   // 비밀번호는 서버가 볼 수 있는 사람에게만 보냄. 기기(localStorage)에는 저장하지 않음
-  var wh = null, whOff = false;
+  var wh = null, whOff = false, sqEx = null; // sqEx: 검색 예시(서버 SearchEx.gs v0.9.45). 창고·위치 이름은 공개 저장소에 적지 않고 서버에서 받음
   function whLoad() {
     if (wh || whOff || !token) return;
     var t = token;
-    call('apiWares', t).then(function (d) { if (token !== t) return; wh = d; if (dc && curTab() === 'tDocs') renderDocs(); }).catch(function (e) { if (token === t && offMsg(e)) whOff = true; });
+    call('apiWares', t).then(function (d) { if (token !== t) return; wh = d; if (Array.isArray(d.ex)) sqEx = d.ex; if (dc && curTab() === 'tDocs') renderDocs(); }).catch(function (e) { if (token === t && offMsg(e)) whOff = true; });
   }
   function whFloor(f) { return !f ? '' : /^B/.test(f) ? '지하 ' + f.slice(1) + '층' : f + '층'; }
   function whName(w) { return [w.code, w.name].filter(Boolean).join(' '); }
@@ -6448,7 +6480,7 @@ table.jnT th.who { background: #fafbfc; }
     if (!hits.length) return '';
     return '<div class="plBox" data-kind="wh"><div class="plH"><span class="sq wh">창고</span> ' + hits.length + '곳</div>' + hits.map(function (x) {
       return '<div class="row plR wh"><div style="min-width:0;flex:1"><div class="name">' + esc(whName(x)) + '</div><div class="small">' + esc([whFloor(x.floor), x.spot].filter(Boolean).join(' · ') || '위치 미입력') + '</div></div>' +
-        (x.pw ? '<span class="whPw" aria-label="비밀번호 ' + esc(x.pw) + '">' + esc(x.pw) + '</span>' : '') + (wh.canEdit ? '<button class="mini gray" data-whe="' + esc(x.id) + '">수정</button>' : '') + '</div>';
+        (x.pw ? '<span class="whPw" aria-label="비밀번호 ' + esc(x.pw) + '">' + esc(x.pw) + '</span>' : '') + (wh.canEdit ? '<button class="mini gray" data-whe="' + esc(x.id) + '">수정' + lk('관리자') + '</button>' : '') + '</div>';
     }).join('') + '</div>';
   }
   function whBind() {
@@ -6459,11 +6491,12 @@ table.jnT th.who { background: #fafbfc; }
   function sqChips(q, docN) {
     var box = $('dcEx'), c = [];
     if (!q) {
-      var w = wh && wh.list.filter(function (x) { return x.code; })[0], p = pl && pl.list.filter(function (x) { return x.ko || x.en; })[0];
-      if (w) c.push(['wh', w.code]);
-      if (p) c.push(['pl', p.ko || p.en]);
-      c.push(['dc', '평면도']);
-      if (stock.length && !document.body.classList.contains('noStock')) c.push(['st', '테이프']);
+      var ex = sqEx, kind = function (t) { var k = t.toLowerCase(); return whHits(k).length ? 'wh' : plHits(k).length ? 'pl' : dc && dc.list.some(function (x) { return !x.old && k.split(/\s+/).every(function (y) { return dcHas((x.name + ' ' + x.cat + ' ' + x.memo).toLowerCase(), y); }); }) ? 'dc' : dcStockHits(k).length ? 'st' : 'dc'; };
+      if (!ex) { // 서버에 SearchEx.gs가 없으면 등록된 첫 창고·위치로
+        var w = wh && wh.list.filter(function (x) { return x.code; })[0], p = pl && pl.list.filter(function (x) { return x.ko || x.en; })[0];
+        ex = [w && w.code, p && (p.ko || p.en), 'FCU 도면', '린서'].filter(Boolean);
+      }
+      c = ex.map(function (t) { return [kind(t), t]; });
       box.innerHTML = '<span>예시</span>' + c.map(function (x) { return '<button class="sq ' + x[0] + '" data-ex="' + esc(x[1]) + '">' + esc(x[1]) + '</button>'; }).join('');
       box.querySelectorAll('[data-ex]').forEach(function (b) { b.onclick = function () { $('dcQ').value = b.dataset.ex; renderDocs(); dcFind(); }; });
       return;
@@ -6876,14 +6909,15 @@ table.jnT th.who { background: #fafbfc; }
   }
   function whErr(e) { return offMsg(e) ? '서버 업데이트(v0.9.40) 후 사용 가능' : e.message; }
   /** 창고 등록·수정 (관리자) */
-  function whForm(x) {
+  function whForm(x, back) {
     x = x || { code: '', name: '', floor: '', spot: '', alias: '', pw: '' };
     var f = function (id, label, v, ph) { return '<label for="' + id + '">' + label + '</label><input class="in" id="' + id + '" autocomplete="off" value="' + esc(v) + '" placeholder="' + ph + '">'; };
     dcPanel(x.id ? '창고 수정' : '창고 등록', '<div style="display:flex;gap:8px"><div style="flex:1">' + f('whC', '번호', x.code, '예: U0-0') + '</div><div style="flex:1">' + f('whF', '층', x.floor, '1 · 지하는 B3') + '</div></div>' +
       f('whN', '이름', x.name, '예: 자재창고') + f('whS', '위치', x.spot, '예: 기둥 번호, 문 앞') + f('whA', '같은 말 (쉼표로)', x.alias, '') +
       f('whP', '비밀번호', wh.canSee ? x.pw : '', wh.canSee ? '' : x.id ? '바꿀 때만 입력' : '') +
       '<button class="btn" id="whSave">저장</button>' + (x.id ? '<button class="btn gray" id="whDel">삭제</button>' : '') + '<div class="err" id="whE"></div>');
-    var done = function (d, msg) { wh = d; toast(msg); dcShown = null; renderDocs(); if (!dcPc.matches) dcCloseDetail(); };
+    var done = function (d, msg) { wh = d; toast(msg); if (back) { renderDocs(); whMgr(x.id); return; } dcShown = null; renderDocs(); if (!dcPc.matches) dcCloseDetail(); };
+    if (back) { $('dcClose').onclick = function () { whMgr(x.id); }; $('dcClose').textContent = '목록으로'; }
     $('whSave').onclick = function () {
       var o = { id: x.id || '', code: $('whC').value, name: $('whN').value, floor: $('whF').value, spot: $('whS').value, alias: $('whA').value };
       if (wh.canSee || $('whP').value.trim()) o.pw = $('whP').value; // 비밀번호를 볼 수 없는 관리자는 적었을 때만 바뀜
@@ -6923,9 +6957,9 @@ table.jnT th.who { background: #fafbfc; }
     return { none: none, diff: diff };
   }
   /** 창고 관리: 등록, 기존 글에서 가져오기, 옮긴 뒤 기존 글 삭제 */
-  function whMgr() {
+  function whMgr(at) {
     var od = whOldDoc(), r = od ? whParse(od.memo) : null, ck = r && wh.canSee ? whCheck(r.list) : null, nm = function (l) { return l.map(function (x) { return esc(whName(x)); }).join(', '); };
-    var h = '<button class="btn" id="whNew" style="margin-top:0">+ 창고 등록</button><div class="small" style="margin-top:8px">비밀번호는 시설팀과 회의실 파트에게만 보입니다.</div>';
+    var h = '<button class="btn" id="whNew" style="margin-top:0">+ 창고 등록</button><div class="small" style="margin-top:8px">비밀번호는 시설팀과 회의실 파트에게 보이고, 수정은 관리자만 할 수 있습니다.</div>';
     if (od) {
       h += '<div class="schead">기존 글 「' + esc(od.name) + '」</div>';
       if (!ck) h += '<div class="small">비밀번호를 볼 수 있는 관리자만 옮길 수 있습니다.</div>';
@@ -6937,8 +6971,11 @@ table.jnT th.who { background: #fafbfc; }
           (ck.none.length ? '<button class="btn gray" id="whImp">기존 글에서 가져오기</button>' : '<button class="btn gray" id="whOldDel">기존 글 삭제</button><div class="small">삭제한 글은 「삭제한 자료」에서 복원할 수 있습니다.</div>');
       }
     }
+    h += mgHtml('wh') + (sqEx ? '<div class="schead">검색 예시</div><div class="small">자료 검색창 아래에 전 직원에게 보입니다. 쉼표로 구분해 6개까지.</div><input class="in" id="sqExI" maxlength="150" value="' + esc(sqEx.join(', ')) + '"><button class="btn gray" id="sqExS">예시 저장</button>' : '');
     dcPanel('창고 관리', h);
-    $('whNew').onclick = function () { whForm(null); };
+    mgBind('wh', at);
+    $('whNew').onclick = function () { whForm(null, true); };
+    if ($('sqExS')) $('sqExS').onclick = function () { call('apiSearchExSet', token, $('sqExI').value).then(function (r) { sqEx = r.ex; toast('예시 저장 완료'); renderDocs(); if ($('sqExI')) $('sqExI').value = sqEx.join(', '); }).catch(function (e) { toast(e.message); }); };
     if ($('whImp')) $('whImp').onclick = function () { whImport(ck.none, r.bad); };
     if ($('whOldDel')) $('whOldDel').onclick = function () { twoTap($('whOldDel'), '한 번 더 누르면 삭제', function () {
       call('apiDocsDel', token, od.id).then(function (d) { dcSet(d); if (dcPick === od.id) dcPick = ''; toast('기존 글 삭제 완료'); renderDocs(); whMgr(); }).catch(function (e) { toast(e.message); });
