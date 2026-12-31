@@ -5232,7 +5232,7 @@ table.jnT th.who { background: #fafbfc; }
     });
   }
   function jnStartBadge(p) {
-    var b = jnLateH(p) && (p.bar || []).filter(function (x) { return x.kind !== 'out'; })[0];
+    var a = p.bar || [], b = jnLateH(p) && !a.some(function (x) { return x.kind === 'out'; }) && a[0]; // 파견이 있는 날은 기존 표시
     if (b) return '<span class="jnBadge st">' + Math.floor(b.from) + '시' + (b.from % 1 ? ' 30분' : '') + ' 출근</span>'; // 지연 출근한 날은 실제 출근 시간
     return p.bar && p.bar.length && !p.status.some(function (s) { return s.kind === '시차출근'; }) ? '<span class="jnBadge st">' + esc(p.start) + '시 출근</span>' : '';
   }
