@@ -1464,7 +1464,8 @@ table.jnT th.who { background: #fafbfc; }
     <!-- 자재 -->
     <div id="tStock" class="tab hide">
       <div class="top">
-        <h2>자재</h2>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>자재</h2><button class="mini hide" id="sgBtn" style="min-height:36px;padding:0 12px;font-size:13px" aria-expanded="false" aria-controls="stockGd">매뉴얼 ▾</button></div>
+        <div id="stockGd" class="hide" style="display:flex;gap:8px;margin:8px 0 10px"></div>
         <div class="seg" id="stockSeg">
           <button data-v="search" class="on">검색</button>
           <button data-v="io">입출고<span class="stockOnly hide">·알림</span><i class="ioDot hide" aria-label="새 자재 알림"></i></button>
@@ -2176,7 +2177,7 @@ table.jnT th.who { background: #fafbfc; }
     if (t === 'tLeave' && lv && lv.canAdmin && !lvAdmLoaded) quietAdm(); // 승인 관리를 미리 받아 둠
     if (t === 'tCal') loadCal();
     if (t === 'tDocs') loadDocs();
-    if (t === 'tStock') ioSeen();
+    if (t === 'tStock') { ioSeen(); sgSet(false); sgDraw(document.querySelector('#stockSeg button.on').dataset.v); }
     if (Date.now() - reAt() > 120000 && !writing()) refresh(); // 메뉴를 옮겨 왔을 때 2분 넘은 내용이면 새로 받음
     netBar();
   }
@@ -2604,6 +2605,7 @@ table.jnT th.who { background: #fafbfc; }
     // 12/29 PRD C1: 담당자 항목은 실사·품목 관리 2개. 공구·장비는 품목 관리의 마지막 분류 칩(기존 공구·장비 화면을 그대로 씀)
     var mode = document.querySelector('#stockSeg button.on').dataset.v, inv = mode === 'inv', tool = mode === 'match' && stockCat === TOOL;
     pool = mode === 'match' ? stock.slice() : stock.filter(function (it) { return !isTool(it); });
+    sgDraw(mode);
     $('invBox').classList.toggle('hide', !inv); $('stockSR').classList.toggle('hide', inv && invSub === 'in');
     if (inv) {
       invShow();
@@ -7374,6 +7376,31 @@ table.jnT th.who { background: #fafbfc; }
   }
   function vdZoom(z) { vdZ = Math.max(1, Math.min(6, z)); vdFit(); }
   function vdOpen(c) { vd = c; $('vDoc').classList.remove('hide'); vdDraw(); $('vdX').focus(); }
+  /** 12/31 해성: 자재에서 매뉴얼 바로 보기. 그림은 공개 저장소에 두지 않고 「자료」에 같은 이름으로 등록된 것을 엶(없으면 버튼도 없음) */
+  var SG = [['입출고 방법', '자재입출고방법'], ['랙 배치도', '랙배치도']], sgAsk = false, sgOn = false; // 평소에는 「매뉴얼」 버튼만, 누르면 고르는 버튼이 나옴
+  function sgDoc(n) { return dc && dc.list.filter(function (x) { return !x.old && dcKindOf(x) === 'file' && String(x.name).replace(/\s/g, '') === n; })[0]; }
+  function sgSet(v) { sgOn = v; $('sgBtn').textContent = v ? '매뉴얼 ▴' : '매뉴얼 ▾'; $('sgBtn').setAttribute('aria-expanded', v); $('stockGd').classList.toggle('hide', !v); }
+  $('sgBtn').onclick = function () { sgSet(!sgOn); };
+  function sgDraw(mode) {
+    if (!dc) dc = dcCacheGet();
+    var box = $('stockGd'), L = SG.filter(function (g) { return sgDoc(g[1]); }), on = (mode === 'search' || mode === 'io') && L.length;
+    $('sgBtn').classList.toggle('hide', !on); box.classList.toggle('hide', !on || !sgOn);
+    if (L.length < SG.length && !sgAsk && stock.length && curTab() === 'tStock') { sgAsk = true; docsGet().then(function () { sgDraw(document.querySelector('#stockSeg button.on').dataset.v); }).catch(function () {}); }
+    if (!on || box.dataset.k === L.join()) return;
+    box.dataset.k = L.join();
+    box.innerHTML = L.map(function (g) { return '<button class="mini" style="min-height:40px;padding:0 14px;font-size:14px">' + g[0] + '</button>'; }).join('');
+    box.querySelectorAll('button').forEach(function (b, i) {
+      b.onclick = function () {
+        var x = sgDoc(L[i][1]); if (!x) return;
+        b.disabled = true; b.textContent = '여는 중…';
+        var end = function () { b.disabled = false; b.textContent = L[i][0]; };
+        dcFiles(x.id).then(function (fs) {
+          if (!fs.length) throw new Error();
+          return dcImage(x.id, fs[0]).then(function () { end(); if (curTab() !== 'tStock') return; sgSet(false); vdOpen({ id: x.id, name: L[i][0], files: fs, i: 0 }); });
+        }).catch(function () { end(); toast('매뉴얼을 열지 못했습니다. 「자료」에서 확인하세요.'); });
+      };
+    });
+  }
   function vdClose() { $('vDoc').classList.add('hide'); $('vdB').innerHTML = ''; vd = null; }
   function vdGo(n) { if (vd && vd.files[vd.i + n]) { if (vd === dcCur) dcShowFile(vd.i + n); else vd.i += n; vdDraw(); } }
   function vdHead() {
@@ -7611,7 +7638,7 @@ table.jnT th.who { background: #fafbfc; }
       return;
     }
     var list = exHits();
-    $('stockList').innerHTML = (sxExtra.canEdit ? '<div style="display:flex;gap:8px;margin:0 0 10px"><button class="btn gray" id="exNew" style="margin:0">+ 관리 외 자재 등록' + lk('자재담당') + '</button>' + (list.length ? '<button class="btn gray" id="exQRs" style="margin:0">QR 스티커 ' + list.length + '장</button>' : '') + '</div><div id="exForm"></div>' : '') +
+    $('stockList').innerHTML = (sxExtra.canEdit ? '<div style="display:flex;gap:8px;margin:8px 0 10px"><button class="btn gray" id="exNew" style="margin:0">+ 관리 외 자재 등록' + lk('자재담당') + '</button>' + (list.length ? '<button class="btn gray" id="exQRs" style="margin:0">QR 스티커 ' + list.length + '장</button>' : '') + '</div><div id="exForm"></div>' : '') +
       (list.map(function (x) { return exRow(x, sxExtra.canEdit);
       }).join('') || '<div class="muted">등록 내역 없음</div>');
     if ($('exNew')) $('exNew').onclick = function () { exForm(null); };
