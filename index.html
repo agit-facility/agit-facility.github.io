@@ -1887,7 +1887,7 @@ table.jnT th.who { background: #fafbfc; }
     return p;
   }
   /** 12/23 버튼 딜레이: 저장·등록 버튼은 서버 답(약 2초)을 받을 때까지 도는 표시를 하고, 그동안 다시 눌리지 않게 함. 뒤에서 받는 조회는 제외 */
-  var tapBtn = null, BG_CALL = /^api(Resume|Links|MyMenus|Logout|Leave(Home|Calendar|Admin|Preview|Person)|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|InvSave|MinBulk|JournalDay|CheckDay|CheckMonth|CheckSyncNow|Push(State|On|Poll|Test|Vac)|DocsList|DocFiles|DocImg|DocFind|AiState|AiAsk|Places|Wares|DocSlides|DocFavGet|DocFavSet|SearchCases|ListUsers|DemoCount|ClassInit|ClassReview|ClassFails|ClassStats|ClassSample|ClassMonthFind|ClassFixLog|ClassRuleCheck)$/;
+  var tapBtn = null, BG_CALL = /^api(Move|Resume|Links|MyMenus|Logout|Leave(Home|Calendar|Admin|Preview|Person)|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|InvSave|MinBulk|JournalDay|CheckDay|CheckMonth|CheckSyncNow|Push(State|On|Poll|Test|Vac)|DocsList|DocFiles|DocImg|DocFind|AiState|AiAsk|Places|Wares|DocSlides|DocFavGet|DocFavSet|SearchCases|ListUsers|DemoCount|ClassInit|ClassReview|ClassFails|ClassStats|ClassSample|ClassMonthFind|ClassFixLog|ClassRuleCheck)$/;
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('button') : null;
     if (b && b.classList.contains('ing')) { e.preventDefault(); e.stopPropagation(); return; }
@@ -1960,9 +1960,14 @@ table.jnT th.who { background: #fafbfc; }
       google.script.history.replace(null, p);
     } catch (e) {}
   }
+  var preItem = null;
   function boot(urlToken) {
     if (!token && urlToken) { token = urlToken; tokStore.set(token, true); }
     if (token) {
+      if (START_ITEM && !/^E/i.test(START_ITEM)) { // 12/31 QR로 열 때: 로그인 확인을 기다리지 않고 품목도 함께 받기 시작
+        var sNo = /^\d+$/.test(START_ITEM) ? 'I' + START_ITEM : START_ITEM;
+        preItem = { no: sNo, p: call('apiItem', token, sNo) }; preItem.p.catch(function () {});
+      }
       call('apiResume', token).then(function (u) { if (u) { keepTokenInUrl(); enter(u); } else { token = null; show('vLogin'); } })
         .catch(function () { show(token ? 'vNet' : 'vLogin'); }).then(function () { $('bNet').disabled = false; });
     } else { show('vLogin'); }
@@ -2112,8 +2117,9 @@ table.jnT th.who { background: #fafbfc; }
     inSched = null; internGreet();
     loadToday();
     loadSched();
-    if (!viewer) setTimeout(function () { if (me === u && token && !lvLoading) loadLeave(); }, 600); // 대휴 탭 미리 받기
-    if (!viewer) setTimeout(function () { if (me === u && token) dayPreload(); }, 2500); // 일지·시설 점검·자료 미리 받기
+    var qr = !!START_ITEM; // QR로 연 때는 품목과 출고가 먼저. 다른 메뉴 미리 받기는 나중에
+    if (!viewer) setTimeout(function () { if (me === u && token && !lvLoading) loadLeave(); }, qr ? 8000 : 600); // 대휴 탭 미리 받기
+    if (!viewer) setTimeout(function () { if (me === u && token) dayPreload(); }, qr ? 20000 : 2500); // 일지·시설 점검·자료 미리 받기
     if (stockMgr) loadAlerts();
     aiLoad();
     reTab = {}; reBoot = Date.now(); backPlace(); netBar();
@@ -2743,7 +2749,8 @@ table.jnT th.who { background: #fafbfc; }
     var local = stock.filter(function (x) { return String(x.no) === String(no); })[0];
     if (local) fillItem(local);
     $('iRecent').textContent = '불러오는 중…';
-    call('apiItem', token, no).then(function (it) { if (openNo === String(no)) fillItem(it); })
+    var pre = preItem && preItem.no === no ? preItem.p.catch(function () { return call('apiItem', token, no); }) : null; preItem = null;
+    (pre || call('apiItem', token, no)).then(function (it) { if (openNo === String(no)) { fillItem(it); if (/불러오는 중/.test($('eMove').textContent)) $('eMove').textContent = ''; } })
       .catch(function (e) { if (openNo === String(no)) $('iRecent').textContent = e.message; });
     fillItemInfo(no); renderUses(); loadUses();
   }
@@ -2793,9 +2800,25 @@ table.jnT th.who { background: #fafbfc; }
     var top = layersOpen()[0];
     if (top && top[0] === 'vItem') itemSoftClose();
   });
+  /** 등록을 보내고, 답이 늦으면(6초·14초·28초) 최근 기록에 내 등록이 생겼는지 확인해 그걸로 끝냄. 등록을 다시 보내지는 않음(중복 방지) */
+  function moveSend(it0, no, type, q, memo) {
+    var old = it0.recent && it0.recent.every(function (r) { return r.id; }) ? it0.recent.map(function (r) { return r.id; }) : null, tm = [], tk = token;
+    return new Promise(function (ok, fail) {
+      call('apiMove', tk, no, type, q, memo).then(ok, fail);
+      if (old) [6000, 14000, 28000].forEach(function (ms) {
+        tm.push(setTimeout(function () {
+          call('apiItem', tk, no).then(function (it) {
+            var m = (it.recent || []).filter(function (r) { return r.id && old.indexOf(r.id) < 0 && !r.off && r.nick === me.nick && r.type === type && Number(r.qty) === q; })[0];
+            if (m) ok({ no: it.no, after: it.cur, id: m.can ? m.id : '' });
+          }).catch(function () {});
+        }, ms));
+      });
+      tm.push(setTimeout(function () { fail(new Error('서버 응답 없음 · 「최근 기록」에서 등록됐는지 먼저 확인해 주세요.')); }, 60000));
+    }).then(function (r) { tm.forEach(clearTimeout); return r; }, function (e) { tm.forEach(clearTimeout); throw e; });
+  }
   var mvPend = null; // 저장 중인 입출고 {no, cur: 화면에 보일 수량}
   $('bMove').onclick = function () {
-    if (!curItem) return;
+    if (!curItem) { $('eMove').textContent = '품목 불러오는 중입니다. 이름이 나오면 눌러 주세요.'; return; }
     var q = parseInt($('iQty').value, 10);
     $('eMove').textContent = '';
     if (!(q >= 1)) { $('eMove').textContent = '수량 1 이상 입력'; return; }
@@ -2804,8 +2827,8 @@ table.jnT th.who { background: #fafbfc; }
     // 12/31 해성(속도): 누르는 즉시 예상 수량과 「저장 중」을 보여 주고, 서버 답이 오면 확정 수량으로 바꿈. 실패하면 되돌림
     mvPend = { no: no0, cur: it0.cur == null || isMany(it0) ? was : String(it0.cur + (type === '출고' ? -q : q)) };
     $('iCur').textContent = mvPend.cur;
-    $('iDone').innerHTML = '<div class="done"><b>' + esc(type) + ' ' + q + '개</b> · 저장 중…</div>'; $('vItem').scrollTop = 0;
-    call('apiMove', token, no0, type, q, memo).then(function (r) {
+    $('iDone').innerHTML = '<div class="done"><b>' + esc(type) + ' ' + q + '개 접수</b> · 현재 ' + esc(mvPend.cur) + '<div class="small">뒤에서 저장 중입니다. 닫아도 됩니다.</div></div>'; $('vItem').scrollTop = 0;
+    moveSend(it0, no0, type, q, memo).then(function (r) {
       mvPend = null;
       var after = r.after == null ? '–' : (r.after === 99 ? '다량' : r.after);
       if (openNo === String(r.no)) {
