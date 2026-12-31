@@ -1203,6 +1203,11 @@ table.jnT th.who { background: #fafbfc; }
   #minBar .mb { display: flex; align-items: center; gap: 8px; } #minBar .in { flex: 1; min-width: 0; margin: 0; } #minBar .btn { flex: none; width: auto; margin: 0; padding: 0 18px; min-height: 46px; } #minBar .mt { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px; }
   @media (min-width: 900px) { #invBox { max-width: 640px; } #minBar { left: 240px; bottom: 20px; } }
   @media (max-width: 899px) { .lkPc { display: none; } } /* 휴대폰 검색 목록에는 장부·실사가 안 나옴 */
+  /* 12/31 알림: 앱을 보고 있을 때 위에 뜨는 안내 */
+  .ntAsk { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--blue-soft); font-size: 14px; }
+  #ntPop { position: fixed; z-index: 9999; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 24px)); box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-left: 5px solid var(--blue); border-radius: 12px; background: #fff; color: var(--ink); box-shadow: 0 6px 24px rgba(0, 0, 0, .18); text-align: left; font-size: 14px; line-height: 1.45; }
+  #ntPop b { display: block; font-size: 15px; }
+  #ntPop.buy { border-left-color: var(--red); } #ntPop.move { border-left-color: var(--green); }
   /* 12/28 해성: 글자 크기 3단계(내 정보). 화면 전체를 같은 비율로 키우고, 화면 높이 기준 값은 --z로 나눠 창이 넘치지 않게 함 */
   html[data-fs="110"] { --z: 1.1; zoom: 1.1; } html[data-fs="125"] { --z: 1.25; zoom: 1.25; }
   html[data-fs="110"] #calFs { zoom: .90909; } html[data-fs="125"] #calFs { zoom: .8; } /* 달력 전체 화면은 화면 크기에 맞춰 글자를 따로 정함 */
@@ -1263,6 +1268,10 @@ table.jnT th.who { background: #fafbfc; }
     <div class="meFs"><span id="meFsT">글자 크기</span><div id="meFs" role="group" aria-labelledby="meFsT"><button data-v="100">보통</button><button data-v="110">크게</button><button data-v="125">더 크게</button></div></div>
     <div class="meFs hide" id="meMd"><b class="lkN" id="meMdT" style="font-weight:400">화면 모드<i class="lk" data-lk="관리자"></i></b><div role="group" aria-labelledby="meMdT"><button data-v="">관리자 모드</button><button data-v="1">직원 모드</button></div></div>
     <div class="meMd hide" id="meMdN">직원 모드에서도 저장·등록은 실제로 반영됩니다.</div>
+    <!-- 12/31 휴대폰 알림: 서버에 Push.gs가 있을 때만 보임 -->
+    <div class="meFs hide" id="meNt"><span id="meNtT">휴대폰 알림</span><div role="group" aria-labelledby="meNtT"><button id="ntGo">켜기</button><button id="ntTest" class="hide">시험</button></div></div>
+    <div class="meFs hide" id="meNv"><span id="meNvT">휴가 중 알림</span><div role="group" aria-labelledby="meNvT"><button data-v="1">끄기</button><button data-v="">받기</button></div></div>
+    <div class="meMd hide" id="ntMsg" role="status"></div>
     <button id="meChar">AI 어시스턴트 캐릭터<span id="meCharName"></span></button>
     <button id="meAdmin" class="hide"><b class="lkN">관리<i class="lk" data-lk="관리자"></i></b><span>›</span></button>
     <button id="meGuide">사용 안내<span>›</span></button>
@@ -1306,6 +1315,7 @@ table.jnT th.who { background: #fafbfc; }
 </div></div>
 <dialog id="vBell" aria-labelledby="bellTitle">
   <div class="bellHead"><h3 id="bellTitle">알림</h3><button class="mini hide" id="bellRead">모두 읽음</button><button class="mini" id="bellClose">닫기</button></div>
+  <div class="ntAsk hide" id="ntAsk"><span>이 기기의 알림이 꺼져 있습니다.</span><button class="mini" id="ntAskGo">알림 켜기</button></div>
   <div id="bellList"></div>
 </dialog>
 <!-- 사용 안내 -->
@@ -1872,10 +1882,11 @@ table.jnT th.who { background: #fafbfc; }
     var p = callRaw.apply(null, arguments).then(function (d) { return stf ? stfView(fn, d) : d; }), done = function () { inflight--; if (!inflight) $('bRe').classList.remove('on'); if (b) { b.classList.remove('ing'); b.removeAttribute('aria-busy'); } };
     if (b) { b.classList.add('ing'); b.setAttribute('aria-busy', 'true'); }
     inflight++; p.then(done, done);
+    if (ntKey && !BG_CALL.test(fn)) p.then(function () { ntAt = 0; ntPoll(); }, function () {}); // 저장이 끝나면 알림을 바로 보냄
     return p;
   }
   /** 12/23 버튼 딜레이: 저장·등록 버튼은 서버 답(약 2초)을 받을 때까지 도는 표시를 하고, 그동안 다시 눌리지 않게 함. 뒤에서 받는 조회는 제외 */
-  var tapBtn = null, BG_CALL = /^api(Resume|Links|MyMenus|Logout|Leave(Home|Calendar|Admin|Preview|Person)|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|InvSave|MinBulk|JournalDay|CheckDay|CheckMonth|CheckSyncNow|DocsList|DocFiles|DocImg|DocFind|AiState|AiAsk|Places|Wares|DocSlides|DocFavGet|DocFavSet|SearchCases|ListUsers|DemoCount|ClassInit|ClassReview|ClassFails|ClassStats|ClassSample|ClassMonthFind|ClassFixLog|ClassRuleCheck)$/;
+  var tapBtn = null, BG_CALL = /^api(Resume|Links|MyMenus|Logout|Leave(Home|Calendar|Admin|Preview|Person)|CalExtra|SchedList|WorkList|TodayMoves|Alerts|Stock|StockInfo|Uses|Item|ItemInfo|ExtraList|InvList|InvSave|MinBulk|JournalDay|CheckDay|CheckMonth|CheckSyncNow|Push(State|On|Poll|Test|Vac)|DocsList|DocFiles|DocImg|DocFind|AiState|AiAsk|Places|Wares|DocSlides|DocFavGet|DocFavSet|SearchCases|ListUsers|DemoCount|ClassInit|ClassReview|ClassFails|ClassStats|ClassSample|ClassMonthFind|ClassFixLog|ClassRuleCheck)$/;
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('button') : null;
     if (b && b.classList.contains('ing')) { e.preventDefault(); e.stopPropagation(); return; }
@@ -2077,6 +2088,7 @@ table.jnT th.who { background: #fafbfc; }
     if (u.mustChange) { show('vPw'); return; }
     meFill(u);
     resetBell(u);
+    ntEnter();
     var admin = u.role === '관리자', stockMgr = admin || u.role === '자재담당', viewer = u.role === '열람자';
     $('bAdmin').classList.toggle('hide', !admin);
     document.querySelectorAll('.adminOnly').forEach(function (b) { b.classList.toggle('hide', !admin); });
@@ -2155,6 +2167,7 @@ table.jnT th.who { background: #fafbfc; }
   $('bLogout').onclick = function () {
     if (optN()) { toast('저장 중입니다. 잠시 후 다시 눌러 주세요.'); return; }
     meClose();
+    ntLeave();
     call('apiLogout', token).catch(function () {});
     lvCacheClear(); drClear(); dayClear(); dcCacheClear(); clClear(); stfClear();
     tokStore.clear(); token = null; me = null; show('vLogin');
@@ -8043,6 +8056,134 @@ table.jnT th.who { background: #fafbfc; }
         .then(function (nd) { lvAdmData = nd; toast('저장 완료'); admExt(); loadLeave(); })
         .catch(function (e) { toast(e.message); $('exSaveExt').disabled = false; });
     };
+  }
+
+  // ===== 12/31 알림: 휴대폰 알림 켜기, 앱을 보고 있을 때 안내·소리 =====
+  // 서버에 Push.gs가 없으면 아무것도 보이지 않고 부르지 않는다. 휴대폰 알림 소리는 휴대폰이 정하므로 제목으로 구분하고, 앱을 보고 있을 때만 종류별 소리를 낸다
+  var ntKey = '', ntOn = false, ntSince = 0, ntSeen = {}, ntBusy = false, ntAc = null, ntQ = [], ntT = 0;
+  var NT_ABLE = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  function ntFlag(v) { // 이 기기에서 이 계정이 켰는지
+    var k = 'fa_push_' + (me ? String(me.id).toLowerCase() : '');
+    try { if (v === undefined) return localStorage.getItem(k) === '1'; if (v) localStorage.setItem(k, '1'); else localStorage.removeItem(k); } catch (e) {}
+    return !!v;
+  }
+  function ntSub() { return NT_ABLE ? navigator.serviceWorker.getRegistration().then(function (g) { return g ? g.pushManager.getSubscription() : null; }).catch(function () { return null; }) : Promise.resolve(null); }
+  function ntView(vac) {
+    $('meNt').classList.toggle('hide', !ntKey);
+    $('meNv').classList.toggle('hide', !ntKey || !ntOn);
+    $('ntGo').textContent = ntOn ? '끄기' : '켜기';
+    $('ntTest').classList.toggle('hide', !ntOn);
+    $('ntAsk').classList.toggle('hide', !ntKey || ntOn);
+    if (vac !== undefined) $('meNv').querySelectorAll('button').forEach(function (b) { var on = !!b.dataset.v === !!vac; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  }
+  function ntSay(t) { $('ntMsg').textContent = t; $('ntMsg').classList.toggle('hide', !t); }
+  function ntEnter() {
+    var tk = token;
+    ntKey = ''; ntOn = false; ntSince = 0; ntSeen = {}; ntView(); ntSay('');
+    if (IS_GAS || !me || me.role === '열람자') return;
+    ntSub().then(function (s) {
+      return call('apiPushState', tk, s ? s.endpoint : '').then(function (d) {
+        if (tk !== token) return;
+        ntKey = d.key; ntSince = ntSince || 1; ntView(d.vac); ntPoll();
+        if (s && Notification.permission === 'granted' && ntFlag()) return d.on ? true : ntSave(s);
+      }).then(function (ok) { if (ok && tk === token) { ntOn = true; ntView(); } });
+    }).catch(function () {});
+  }
+  function ntSave(s) {
+    var j = s.toJSON();
+    return call('apiPushOn', token, { endpoint: j.endpoint, keys: j.keys }, navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 60)).then(function () { return true; });
+  }
+  /** 이 기기에서 알림 끊기(로그아웃하면 다른 사람 휴대폰으로 가지 않게) */
+  function ntLeave() {
+    ntOn = false; ntKey = ''; ntSince = 0;
+    ntSub().then(function (s) { if (s) s.unsubscribe(); }).catch(function () {});
+  }
+  function ntBytes(k) {
+    var b = atob(k.replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    return a;
+  }
+  function ntTurnOn(btn) {
+    if (!NT_ABLE) {
+      ntSay(/iPhone|iPad/.test(navigator.userAgent) ? '아이폰은 「홈 화면에 앱 추가」로 만든 아이콘으로 열어야 켤 수 있습니다.' : '이 브라우저에서는 알림을 켤 수 없습니다. 크롬으로 열어 주세요.');
+      return Promise.resolve(false);
+    }
+    var asked = Notification.requestPermission(); // 허용 창은 누른 순간에만 뜬다
+    btn.disabled = true; ntSay('알림 켜는 중…');
+    return Promise.resolve(asked).then(function (p) {
+      if (p !== 'granted') throw new Error('알림이 차단되어 있습니다. 휴대폰 설정 → 알림에서 이 앱을 허용해 주세요.');
+      return navigator.serviceWorker.register('sw.js');
+    }).then(function () { return navigator.serviceWorker.ready; }).then(function (g) {
+      return g.pushManager.getSubscription().then(function (o) { return o ? o.unsubscribe() : null; })
+        .then(function () { return g.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: ntBytes(ntKey) }); });
+    }).then(ntSave).then(function () {
+      ntOn = true; ntFlag(true); ntView(); ntSay('켜짐 · 시험 알림을 보내는 중…');
+      return call('apiPushTest', token).then(function () { ntSay('켜짐 · 시험 알림을 보냈습니다.'); return true; });
+    }).catch(function (e) { ntSay('실패: ' + e.message); return false; }).then(function (ok) { btn.disabled = false; return ok; });
+  }
+  $('ntGo').onclick = function () {
+    if (!ntOn) { ntTurnOn(this); return; }
+    ntFlag(false); ntOn = false; ntView(); ntSay('이 기기의 알림을 껐습니다.');
+    ntSub().then(function (s) { if (s) return s.unsubscribe(); }).catch(function () {});
+  };
+  $('ntAskGo').onclick = function () { ntTurnOn(this).then(function (ok) { toast(ok ? '휴대폰 알림 켜기 완료' : $('ntMsg').textContent.replace(/^실패: /, '')); }); };
+  $('ntTest').onclick = function () { call('apiPushTest', token).then(function () { ntSay('시험 알림을 보냈습니다.'); }).catch(function (e) { ntSay('실패: ' + e.message); }); };
+  $('meNv').querySelectorAll('button').forEach(function (b) {
+    b.onclick = function () { call('apiPushVac', token, !!b.dataset.v).then(function (v) { ntView(v); ntSay(v ? '휴가(종일) 날에는 휴대폰 알림을 보내지 않습니다. 앱 안 알림에는 남습니다.' : '휴가 날에도 휴대폰 알림을 보냅니다.'); }).catch(function (e) { ntSay('실패: ' + e.message); }); };
+  });
+  /** 새 알림 확인: 앱을 보고 있을 때만 15초마다. 3분 넘게 손대지 않으면 1분마다, 밤에는 쉼 */
+  function ntPoll() {
+    if (!ntKey || ntBusy || !reOn()) return;
+    var tk = token, first = ntSince === 1;
+    ntBusy = true;
+    call('apiPushPoll', tk, first ? 0 : ntSince).then(function (d) {
+      if (tk !== token || !ntKey) return;
+      ntSince = Math.max(ntSince, d.now - 5000); // 겹치는 것은 아래에서 거름
+      var a = d.list.filter(function (n) { return !ntSeen[n.n]; });
+      a.forEach(function (n) { ntSeen[n.n] = 1; });
+      if (first || !a.length) return;
+      if (a.some(function (n) { return n.kind === 'leave'; })) loadLeave();
+      if (isMgr() && a.some(function (n) { return n.kind !== 'leave'; })) loadAlerts();
+      a.forEach(function (n) { ntQ.push(n); }); ntShow();
+    }).catch(function () {}).then(function () { ntBusy = false; });
+  }
+  var ntAt = 0;
+  setInterval(function () {
+    if (!ntKey || reNight() || Date.now() - ntAt < (idle() > 180000 ? 60000 : 15000)) return;
+    ntAt = Date.now(); ntPoll();
+  }, 3000);
+  document.addEventListener('visibilitychange', function () { if (ntKey && !document.hidden) { ntAt = Date.now(); ntPoll(); } });
+  if (NT_ABLE) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data === 'push') ntPoll(); });
+  /** 화면 위 안내를 하나씩. 누르면 바로 닫힘 */
+  function ntShow() {
+    if (ntT || !ntQ.length) return;
+    var n = ntQ.shift(), d = document.createElement('button');
+    d.id = 'ntPop'; d.className = n.kind; d.type = 'button';
+    d.innerHTML = '<b>' + esc(n.title) + '</b>' + esc(uiTerm(n.body));
+    d.setAttribute('role', 'alert');
+    function end() { clearTimeout(ntT); ntT = 0; d.remove(); ntShow(); }
+    d.onclick = end;
+    document.body.appendChild(d);
+    ntSound(n.kind);
+    ntT = setTimeout(end, 5000);
+  }
+  // 소리는 화면을 한 번이라도 누른 뒤에만 낼 수 있다(브라우저 규칙)
+  document.addEventListener('click', function () {
+    var A = window.AudioContext || window.webkitAudioContext;
+    if (!ntKey || !A) return;
+    if (!ntAc) ntAc = new A();
+    if (ntAc.state !== 'running') ntAc.resume().catch(function () {});
+  }, true);
+  /** 입출고: 짧은 두 음 / 구매: 올라가는 세 음을 두 번 / 그 외: 한 음 */
+  var NT_SOUND = { move: [[880, 0], [660, .16]], buy: [[523, 0], [659, .14], [784, .28], [523, .6], [659, .74], [784, .88]], leave: [[740, 0]] };
+  function ntSound(kind) {
+    if (!ntAc || ntAc.state !== 'running') return;
+    (NT_SOUND[kind] || NT_SOUND.leave).forEach(function (x) {
+      var o = ntAc.createOscillator(), g = ntAc.createGain(), t = ntAc.currentTime + x[1];
+      o.frequency.value = x[0]; o.connect(g); g.connect(ntAc.destination);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .3);
+      o.start(t); o.stop(t + .32);
+    });
   }
 </script>
 </body>
