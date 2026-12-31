@@ -3248,9 +3248,9 @@ table.jnT th.who { background: #fafbfc; }
   }
 
   // ----- 내 대휴 -----
-  /** 직원은 연장근무만 등록. 주말 근무 등은 담당 4명이 등록 (서버 v0.9.27이 알려 줄 때만) */
-  function otOnly() { return !!lv && lv.canWork === false; }
-  /** 담당 4명에게만 보이는 근무 등록의 자물쇠. 회의실 파트는 본인 주말 근무라 붙이지 않음 */
+  /** 휴가 화면은 연장근무만 등록. 주말 근무 등은 담당(하기·호프)이 「오늘」 달력에서 등록·삭제 (서버 v0.9.48의 workCal) */
+  function otOnly() { return !!lv && (lv.canWork === false || !!lv.workCal); }
+  /** 담당에게만 보이는 근무 등록의 자물쇠 */
   function wkLk() { return lv && lv.canWork === true && !mtMe ? lk('근무 담당자') : ''; }
   function renderMine() {
     var only = otOnly();
@@ -4326,7 +4326,7 @@ table.jnT th.who { background: #fafbfc; }
             var used = i.done + i.planned + i.pending;
             return '<div class="lvday"><span>' + esc(i.label) + ' <span class="small">발생 ' + fmtH(i.credit) + (used ? ' · 사용 ' + fmtH(used) : '') + (i.exp ? ' · 기한 ' + md2(i.exp) : '') + '</span></span>' +
               '<span><span class="badge ' + (i.left > 0 ? 'ok' : 'wait') + '">' + (i.wait ? '인정 대기 ' + fmtH(i.actual) : i.left > 0 ? '잔여 ' + fmtH(i.left) : '소진') + '</span>' +
-              (d.isAdmin && used === 0 ? ' <button class="mini" data-pd="' + esc(i.id) + '">삭제</button>' : '') + '</span></div>';
+              (d.isAdmin && used === 0 && !(lv && lv.workCal && i.src === '주말') ? ' <button class="mini" data-pd="' + esc(i.id) + '">삭제</button>' : '') + '</span></div>';
           }).join('') : '<div class="muted">내역 없음</div>') + '</div>';
           $('lvAperson').querySelectorAll('[data-pd]').forEach(function (b) {
             b.onclick = function () { twoTap(b, '한 번 더', function () { call('apiLeaveDelEarn', token, b.dataset.pd).then(function () { toast('삭제 완료'); tr.onclick(); }).catch(function (e) { toast(e.message); }); }); };
@@ -4534,6 +4534,7 @@ table.jnT th.who { background: #fafbfc; }
     var pl = (info.places || []).concat(['H스퀘어', '대면센터', '예비군'], today <= '2026-12-24' ? ['카카오페이'] : [])
       .filter(function (x, i, a) { return x && a.indexOf(x) === i && !(x === '카카오페이' && today > '2026-12-24'); });
     info.types = types; info.places = pl;
+    if (info.workers) info.people = info.workers; // 대상자에 회의실 파트 포함 (12/31)
     if (wkType === '지원') wkType = '파견';
     return info;
   }
@@ -4649,9 +4650,9 @@ table.jnT th.who { background: #fafbfc; }
     box.querySelectorAll('[data-wd]').forEach(function (b) {
       b.onclick = function () {
         twoTap(b, b.classList.contains('x') ? '삭제?' : '한 번 더 누르면 삭제', function () {
-          var snap = wkSnap(), id = b.dataset.wd;
+          var snap = wkSnap(), id = b.dataset.wd, own = me && Object.keys(wkData).some(function (k) { return wkData[k].some(function (x) { return x.id === id && x.who === me.nick; }); });
           wkDropLocal(id); after();
-          call('apiWorkDel', token, id).then(function (r) { if (r && r.dropped) { toast('삭제 완료 · 대휴 ' + r.dropped + '일 함께 삭제'); loadLeave(); } else toast('삭제 완료'); })
+          call('apiWorkDel', token, id).then(function (r) { if (r && r.dropped) { toast('삭제 완료 · 대휴 ' + r.dropped + '일 함께 삭제'); if (own) loadLeave(); } else toast('삭제 완료'); })
             .catch(function (e) { wkData = JSON.parse(snap); after(); toast(e.message); wkRanges = []; ensureWork(lvCalMonth, after); });
         });
       };
@@ -4786,7 +4787,7 @@ table.jnT th.who { background: #fafbfc; }
     if (on('tLeave')) P.push(['tLeave', '휴가', [
       '<b>「대휴 신청」</b>에서 날짜를 누릅니다. 한 번 누르면 종일, 두 번 오전, 세 번 오후입니다.',
       '제출하면 승인 대기로 표시되고, <b>승인되면 달력에 표시</b>됩니다.',
-      '연차는 기존대로 결재받은 뒤 <b>「+ 연차 등록」</b>으로 날짜만 넣습니다.'].concat(lv && lv.hour ? ['연장근무는 <b>「' + (otOnly() ? '+ 연장근무 등록' : '+ 근무 등록') + '」</b>으로 넣습니다. 팀장이 인정한 시간은 대휴 신청서의 <b>「시간」</b>으로 조기 퇴근·지연 출근에 씁니다.'] : []).concat(otOnly() ? ['주말 근무·출근 변경·파견은 담당자(우디·하기·빌리·호프)가 등록합니다.'] : []).concat(lv && lv.canAdmin ? ['승인자: <b>「승인 관리」</b>에서 승인하거나 사유를 적어 반려합니다.'] : [])]);
+      '연차는 기존대로 결재받은 뒤 <b>「+ 연차 등록」</b>으로 날짜만 넣습니다.'].concat(lv && lv.hour ? ['연장근무는 <b>「' + (otOnly() ? '+ 연장근무 등록' : '+ 근무 등록') + '」</b>으로 넣습니다. 팀장이 인정한 시간은 대휴 신청서의 <b>「시간」</b>으로 조기 퇴근·지연 출근에 씁니다.'] : []).concat(otOnly() ? ['주말 근무·출근 변경·파견은 담당자(' + esc(lv.workWho || '우디·하기·빌리·호프') + ')가 등록합니다.'] : []).concat(lv && lv.canAdmin ? ['승인자: <b>「승인 관리」</b>에서 승인하거나 사유를 적어 반려합니다.'] : [])]);
     if (on('tCal') && !viewer) P.push(['tCal', '일지', [
       ph ? '<b>일일 업무</b>: 내 업무를 확인하고 추가·수정합니다. 작성은 PC가 편합니다.' : '<b>일일 업무</b>: 표에서 내 이름의 시간 칸을 눌러 작성합니다.',
       '<b>시설 점검</b>: 구역을 고르고 O·X를 누른 뒤 저장합니다. X를 누르면 특이사항을 적습니다.'].concat(mtMe ? [] : ['<b>업무분류</b>: 작업 내용을 입력하면 대분류·중분류를 찾아 줍니다.'])]);
