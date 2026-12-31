@@ -70,6 +70,13 @@
   .fRow > div { flex: 1 1 130px; min-width: 0; }
   #lvCday input[type="date"], #scCard input[type="date"], #scCard input[type="time"] { font-size: 14px; padding: 9px 8px; }
   #lvCday .cdayHead h3 { font-size: 16px; }
+  /* 12/31 아이폰: 날짜·시간 칸은 기본 모양일 때 안쪽 여백만큼 폭이 더 커져 옆 칸과 겹치고 화면 밖으로 나감 → 기본 모양을 끄고 칸 폭에 맞춤. 누르면 날짜 고르기는 그대로 뜸. 아이폰·아이패드에만 적용 */
+  @supports (-webkit-touch-callout: none) {
+    input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; box-sizing: border-box; min-width: 0; max-width: 100%; }
+    .in[type="date"], .in[type="time"] { display: block; }
+    input::-webkit-date-and-time-value { text-align: left; min-height: 1.3em; }
+    .jnBtn::-webkit-date-and-time-value { text-align: center; }
+  }
   .cdayAct { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
   /* 12/21 9번: 한 묶음이 4건 이상이면 3건만 보이고 펼치기 */
   .mini[data-arm], .wkp .x[data-arm] { border-color: var(--red); color: var(--red); font-weight: 700; } /* 12/21 14번: 한 번 더 눌러야 하는 상태를 눈에 띄게 */
