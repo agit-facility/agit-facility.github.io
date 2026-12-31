@@ -1385,7 +1385,7 @@ table.jnT th.who { background: #fafbfc; }
     <div id="tHome" class="tab">
       <div class="top"><h2>오늘</h2></div>
       <div class="pad">
-        <div class="gdBar hide" id="gdBar"><span><b>가오픈 기간</b> · 연습용입니다. 공식 기록은 기존 방식대로 남겨 주세요.</span><button class="mini" id="gdBarGo">사용 안내</button></div>
+        <div class="gdBar hide" id="gdBar"><span><b>가오픈 기간</b> · <span id="gdBarT">연습용입니다. 공식 기록은 기존 방식대로 남겨 주세요.</span></span><button class="mini" id="gdBarGo">사용 안내</button></div>
         <div class="homeTop">
           <div class="searchRow"><input class="search" id="homeQ" type="search" aria-label="자재 검색" placeholder="자재 검색 (예: 테이프, ㅌㅇㅍ)"><button class="scanBtn" data-scan><i class="ic" data-ic="camera"></i>QR 스캔</button></div>
           <div class="inCard" id="inCard">
@@ -4951,7 +4951,7 @@ table.jnT th.who { background: #fafbfc; }
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) vidClose(); });
   function gdOpen(k) { $('vGuide').classList.remove('hide'); gdDraw(k); }
   function gdClose() { $('vGuide').classList.add('hide'); }
-  function gdBar() { $('gdBar').classList.toggle('hide', !gdTrial()); }
+  function gdBar() { if (kDay() >= '2027-01-01') $('gdBarT').textContent = '일일 업무와 시설 점검은 앱에만 기록해 주세요.'; $('gdBar').classList.toggle('hide', !gdTrial()); }
   $('meGuide').classList.toggle('hide', !GD_ON);
   $('meGuide').onclick = function () { meClose(); gdOpen(curTab()); };
   $('gdBarGo').onclick = function () { gdOpen('trial'); };
