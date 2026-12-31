@@ -4565,15 +4565,32 @@ table.jnT th.who { background: #fafbfc; }
   }
   function wkNorm(info) {
     if (!info) return info;
-    var types = (info.types || []).filter(function (t) { return t !== '지원'; });
-    if (types.indexOf('파견') < 0) types.push('파견');
+    // 12/31 해성: 등록은 주말 근무·출근 변경·파견만. 지연 출근·조기 퇴근은 연장 신청, 반차는 연차·대휴로 등록됨. 이미 등록된 기록은 그대로 표시
+    var types = ['휴일근무', '대체근무', '파견'];
     var today = (lv && lv.today) || new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
     var pl = (info.places || []).concat(['H스퀘어', '대면센터', '예비군'], today <= '2026-12-24' ? ['카카오페이'] : [])
       .filter(function (x, i, a) { return x && a.indexOf(x) === i && !(x === '카카오페이' && today > '2026-12-24'); });
     info.types = types; info.places = pl;
-    if (info.workers) info.people = info.workers; // 대상자에 회의실 파트 포함 (12/31)
-    if (wkType === '지원') wkType = '파견';
+    if (types.indexOf(wkType) < 0) wkType = wkType === '지원' ? '파견' : types[0];
     return info;
+  }
+  /** 주말 근무 대상자에만 넣는 회의실 파트. 서버(v0.9.48)가 전체 명단을 주면 그것으로, 아니면 일일 업무 명단에서 받음 */
+  var wkMt = null, wkMtOn = false;
+  function wkMeet() {
+    if (!wkInfo.workers) return wkMt || [];
+    var has = {}; (wkInfo.people || []).forEach(function (p) { has[p.id] = 1; });
+    return wkInfo.workers.filter(function (p) { return !has[p.id]; });
+  }
+  function wkWhoHtml(a) { return a.map(function (p) { return '<label class="chk"><input type="checkbox" value="' + esc(p.id) + '">' + esc(p.nick) + '</label>'; }).join(''); }
+  function wkMeetLoad() {
+    if (wkInfo.workers || wkMt || wkMtOn) return;
+    var session = token; wkMtOn = true;
+    call('apiJournalDay', token, (lv && lv.today) || '').then(function (d) {
+      wkMtOn = false;
+      if (session !== token) return;
+      wkMt = (d.people || []).filter(function (p) { return p.part === '회의실'; });
+      if ($('wkMeet')) $('wkMeet').innerHTML = wkWhoHtml(wkMt);
+    }).catch(function () { wkMtOn = false; });
   }
   function calRefresh() { if (calRedraw) calRedraw(); renderSum(); }
   /** 12/22 해성 B안: 오늘 화면 맨 위 요약 한 줄 (근무 상황 · 예정 업무). PC에서만 보임 */
@@ -4671,7 +4688,7 @@ table.jnT th.who { background: #fafbfc; }
     return '<div class="hide" id="wkForm" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><b>근무 등록</b>' +
       '<div class="seg" id="wkType">' + wkInfo.types.map(function (t) { return '<button data-v="' + esc(t) + '"' + (t === wkType ? ' class="on"' : '') + '>' + esc(wkLabel(t)) + '</button>'; }).join('') + '</div>' +
       '<div class="fRow"><div><label>시작일</label><input type="date" class="in" id="wkFrom" value="' + d + '"></div><div><label>종료일</label><input type="date" class="in" id="wkTo" value="' + d + '"></div></div>' +
-      '<label>대상자</label><div id="wkWho">' + wkInfo.people.map(function (p) { return '<label class="chk"><input type="checkbox" value="' + esc(p.id) + '">' + esc(p.nick) + '</label>'; }).join('') + '</div>' +
+      '<label>대상자</label><div id="wkWho">' + wkWhoHtml(wkInfo.people) + '<span id="wkMeet"' + (wkType === '휴일근무' ? '' : ' class="hide"') + '>' + wkWhoHtml(wkMeet()) + '</span></div>' +
       '<div id="wkTm" class="' + (wkType === '대체근무' ? '' : 'hide') + '"><label>출근시간</label><div class="seg" id="wkTmSeg" style="margin-top:0">' + (wkInfo.times || ['08', '11']).map(function (t) { return '<button data-v="' + esc(t) + '"' + (t === wkTime ? ' class="on"' : '') + '>' + esc(t) + '시</button>'; }).join('') + '</div></div>' +
       '<div id="wkHrBox" class="' + (WK_SHIFT.indexOf(wkType) >= 0 ? '' : 'hide') + '"><label>시간 (0.5시간 단위)</label><div class="seg" id="wkHrSeg" style="margin-top:0">' +
         ['0.5', '1', '1.5', '2', '2.5', '3', '3.5'].map(function (h) { return '<button data-v="' + h + '"' + (h === wkHr ? ' class="on"' : '') + '>' + h + '</button>'; }).join('') + '</div></div>' +
@@ -4702,6 +4719,7 @@ table.jnT th.who { background: #fafbfc; }
     }
     if ($('wkAdd')) $('wkAdd').onclick = function () {
       var on = $('wkForm').classList.contains('hide'); show(on);
+      if (on) wkMeetLoad();
       if (window.innerWidth < 900) box.scrollTop = 0; else if (on) $('wkForm').scrollIntoView({ block: 'nearest' });
     };
     function kind() {
@@ -4710,6 +4728,8 @@ table.jnT th.who { background: #fafbfc; }
       $('wkPl').classList.toggle('hide', !pl.length);
       $('wkPl').querySelectorAll('[data-pl]').forEach(function (b) { b.onclick = function () { $('wkMemo').value = b.dataset.pl; }; });
       $('wkTm').classList.toggle('hide', wkType !== '대체근무');
+      $('wkMeet').classList.toggle('hide', wkType !== '휴일근무');
+      if (wkType !== '휴일근무') $('wkMeet').querySelectorAll('input').forEach(function (c) { c.checked = false; });
       if ($('wkHrBox')) $('wkHrBox').classList.toggle('hide', WK_SHIFT.indexOf(wkType) < 0);
       if ($('wkSEBox')) $('wkSEBox').classList.toggle('hide', wkType !== '기타');
       $('wkMemoL').textContent = wkMemoLabel();
@@ -4738,7 +4758,7 @@ table.jnT th.who { background: #fafbfc; }
       if (bad) { $('wkErr').textContent = bad; return; }
       $('wkSave').disabled = true;
       var snap = wkSnap(), nick = {}, n = Date.now();
-      (wkInfo.people || []).forEach(function (p) { nick[p.id] = p.nick; });
+      (wkInfo.people || []).concat(wkMeet()).forEach(function (p) { nick[p.id] = p.nick; });
       ids.forEach(function (id, i) { wkPutLocal({ id: 'tmp' + n + '_' + i, from: o.from, to: o.to, type: o.type, who: nick[id] || id, memo: o.memo, by: me ? me.nick : '', time: o.time, hours: o.hours, tmp: true }); });
       after();
       call('apiWorkAdd', token, o)
