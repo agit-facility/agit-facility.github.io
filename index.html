@@ -1271,6 +1271,7 @@ table.jnT th.who { background: #fafbfc; }
     <!-- 12/31 휴대폰 알림: 서버에 Push.gs가 있을 때만 보임 -->
     <div class="meFs hide" id="meNt"><span id="meNtT">휴대폰 알림</span><div role="group" aria-labelledby="meNtT"><button id="ntGo">켜기</button><button id="ntTest" class="hide">시험</button></div></div>
     <div class="meFs hide" id="meNv"><span id="meNvT">휴가 중 알림</span><div role="group" aria-labelledby="meNvT"><button data-v="1">끄기</button><button data-v="">받기</button></div></div>
+    <div class="meFs hide" id="meNs"><span id="meNsT">알림 소리 듣기</span><div role="group" aria-labelledby="meNsT"><button data-v="move">입출고</button><button data-v="buy">구매</button></div></div>
     <div class="meMd hide" id="ntMsg" role="status"></div>
     <button id="meChar">AI 어시스턴트 캐릭터<span id="meCharName"></span></button>
     <button id="meAdmin" class="hide"><b class="lkN">관리<i class="lk" data-lk="관리자"></i></b><span>›</span></button>
@@ -8140,6 +8141,7 @@ table.jnT th.who { background: #fafbfc; }
   function ntSub() { return NT_ABLE ? navigator.serviceWorker.getRegistration().then(function (g) { return g ? g.pushManager.getSubscription() : null; }).catch(function () { return null; }) : Promise.resolve(null); }
   function ntView(vac) {
     $('meNt').classList.toggle('hide', !ntKey);
+    $('meNs').classList.toggle('hide', !ntKey);
     $('meNv').classList.toggle('hide', !ntKey || !ntOn);
     $('ntGo').textContent = ntOn ? '끄기' : '켜기';
     $('ntTest').classList.toggle('hide', !ntOn);
@@ -8234,8 +8236,8 @@ table.jnT th.who { background: #fafbfc; }
     function end() { clearTimeout(ntT); ntT = 0; d.remove(); ntShow(); }
     d.onclick = end;
     document.body.appendChild(d);
-    ntSound(n.kind);
-    ntT = setTimeout(end, 5000);
+    ntSound(n.kind, n.body);
+    ntT = setTimeout(end, ntQ.length ? 3500 : 5000);
   }
   // 소리는 화면을 한 번이라도 누른 뒤에만 낼 수 있다(브라우저 규칙)
   document.addEventListener('click', function () {
@@ -8244,17 +8246,40 @@ table.jnT th.who { background: #fafbfc; }
     if (!ntAc) ntAc = new A();
     if (ntAc.state !== 'running') ntAc.resume().catch(function () {});
   }, true);
-  /** 입출고: 짧은 두 음 / 구매: 올라가는 세 음을 두 번 / 그 외: 한 음 */
-  var NT_SOUND = { move: [[880, 0], [660, .16]], buy: [[523, 0], [659, .14], [784, .28], [523, .6], [659, .74], [784, .88]], leave: [[740, 0]] };
-  function ntSound(kind) {
-    if (!ntAc || ntAc.state !== 'running') return;
-    (NT_SOUND[kind] || NT_SOUND.leave).forEach(function (x) {
-      var o = ntAc.createOscillator(), g = ntAc.createGain(), t = ntAc.currentTime + x[1];
-      o.frequency.value = x[0]; o.connect(g); g.connect(ntAc.destination);
-      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .3);
-      o.start(t); o.stop(t + .32);
-    });
+  /** 입출고: 부드러운 띵동 벨 / 구매: 거친 경고음 뒤 음성 안내 / 그 외: 낮고 짧은 톡 소리 */
+  function ntTone(f, at, len, vol, type, to) {
+    var o = ntAc.createOscillator(), g = ntAc.createGain(), t = ntAc.currentTime + at;
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.linearRampToValueAtTime(to, t + len);
+    o.connect(g); g.connect(ntAc.destination);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01);
+    if (to) g.gain.setValueAtTime(vol, t + len - .03);
+    g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.start(t); o.stop(t + len + .02);
   }
+  function ntSound(kind, body) {
+    if (ntAc && ntAc.state === 'running') {
+      if (kind === 'move') [[784, 0], [622, .42]].forEach(function (x) { ntTone(x[0], x[1], 1.3, .4); ntTone(x[0] * 2, x[1], .7, .12); ntTone(x[0] * 3, x[1], .35, .05); });
+      else if (kind === 'buy') [0, .5].forEach(function (t) { ntTone(520, t, .4, .22, 'sawtooth', 1250); });
+      else ntTone(330, 0, .18, .45, 'triangle');
+    }
+    if (kind === 'buy') ntSpeak(String(body || '').replace(/ (잔여|현재) [\s\S]*$/, '') + ', 구매가 필요합니다');
+  }
+  var ntVoice = false;
+  function ntSpeak(text) {
+    if (!ntVoice) return;
+    setTimeout(function () {
+      try { var u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+    }, 1050);
+  }
+  // 음성도 화면을 한 번 누른 뒤에만 나온다. 첫 누름에 빈 음성으로 열어 둠
+  document.addEventListener('click', function () {
+    if (ntVoice || !ntKey || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    ntVoice = true;
+    try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { ntVoice = false; }
+  }, true);
+  $('meNs').querySelectorAll('button').forEach(function (b) {
+    b.onclick = function () { if (ntAc) ntAc.resume().then(function () { ntSound(b.dataset.v, '멀티 콘센트 잔여 2 개'); }).catch(function () {}); };
+  });
 </script>
 </body>
 </html>
