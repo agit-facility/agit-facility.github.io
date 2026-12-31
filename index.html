@@ -395,7 +395,9 @@
   #vCase label { display: block; font-size: 13px; font-weight: 700; margin: 12px 0 4px; }
   .csBox { background: #f8f8f5; border-radius: 12px; padding: 4px 14px 10px; margin-top: 14px; }
   .csPrev { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-top: 6px; }
-  .lvrow { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  /* 12/31 해성: 화면마다 본문 글자 크기를 같게. 목록 본문 14px, 품목·이름 15px, 날짜·보조 12px (크기를 안 정하면 기본 16px로 커 보임) */
+  .lvrow { border-bottom: 1px solid var(--line); padding: 10px 0; font-size: 14px; line-height: 1.45; }
+  #alertList, #todayList table, #iRecent table { font-size: 14px; } #todayList td:nth-child(3) { overflow-wrap: anywhere; }
   .lvrow:last-child { border-bottom: 0; }
   .lvrow .tt { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
   .lvday { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
@@ -477,7 +479,7 @@
   .lvcal .nm.wk.out { border-left: 3px solid #f2b800; background: #ffef9e; }
   .lvcal .nm.wk.chg { border-left: 3px solid #1e9e4a; background: #dcf3e3; } /* 12/23 해성: 평일 출근 변경은 주말 근무와 나눔 */
   /* 휴가·근무는 종류마다 한 줄. 칸이 좁으면 간격·글자를 조금 줄이고, 그래도 길면 묶음째 다음 줄로 */
-  .dayG { display: inline-block; margin-right: 12px; }
+  .dayG { display: inline-block; margin-right: 12px; font-size: 14px; }
   .lvcal .dc .nm.cg, #calFs .fl.cg { display: flex; flex-wrap: wrap; column-gap: 6px; white-space: normal; } .cg .g { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; } .cg .g > :last-child { white-space: nowrap; }
   .calLines { container-type: inline-size; }
   @container (max-width: 135px) { .lvcal .dc .nm.cgT { column-gap: 3px; letter-spacing: -.45px; margin-right: -4px; padding-right: 0; } .lvcal .nm.cgT .k { font-size: 9px; margin-left: 1px; } }
@@ -699,7 +701,7 @@
   .whPw { flex: none; font-size: 18px; font-weight: 800; letter-spacing: .5px; font-variant-numeric: tabular-nums; color: var(--ink); user-select: text; -webkit-user-select: text; }
   .mgL { margin-top: 8px; border-top: 1px solid var(--line); }
   .mgL button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
-  .mgL button:hover { background: var(--blue-soft); } .mgL .t { flex: 1; min-width: 0; } .mgL .d { display: block; } .mgL .whPw { font-size: 16px; }
+  .mgL button:hover { background: var(--blue-soft); } .mgL .t { flex: 1; min-width: 0; } .mgL .t b { font-size: 15px; } .mgL .d { display: block; } .mgL .whPw { font-size: 16px; }
   .whImp { border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin: 0 0 8px; display: grid; grid-template-columns: 1fr 2fr; gap: 6px; }
   .whImp .in { margin: 0; padding: 8px 10px; font-size: 14px; min-width: 0; } .whImp .w3 { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }
   .plBox { margin: 0 0 10px; } .sbBox { margin: 12px 0 0; } .plH { font-weight: 700; font-size: 13px; color: var(--sub); margin: 0 0 6px; }
@@ -962,7 +964,7 @@ button.jnBtn { display: inline-flex; align-items: center; justify-content: cente
 button.jnBtn.shB { flex: 1 1 100%; }
 button.jnBtn.pcOnly { display: none; }
 @media (min-width: 900px) { button.jnBtn.pcOnly { display: inline-flex; } .jnBtn .pcOnly { display: inline; margin-left: 5px; } }
-@media (min-width: 1100px) { .jnHead .jnBtn { font-size: 15px; padding: 0 14px; } }
+@media (min-width: 1100px) { .jnHead .jnBtn { padding: 0 14px; } }
 .jnFlt { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .jnFlt button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
 .jnFlt button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
@@ -1051,7 +1053,7 @@ table.jnT th.who { background: #fafbfc; }
 .jnAdd:hover { border-color: var(--ink); color: var(--ink); }
 .jnAct { display: flex; gap: 8px; margin-top: 16px; }
 .jnAct .btn { flex: 1; }
-.jnRes { border-bottom: 1px solid var(--line); padding: 10px 0; cursor: pointer; }
+.jnRes { border-bottom: 1px solid var(--line); padding: 10px 0; cursor: pointer; font-size: 14px; line-height: 1.45; }
 .jnRes .d { font-size: 12px; color: var(--sub); }
 .jnBadge.st { background: #d4edbc; color: #11734b; }
 /* 12/28 해성: 휴대폰은 요약이라 PC에서 접은 것과 같은 08~20시만 (12칸) */
@@ -1193,6 +1195,7 @@ table.jnT th.who { background: #fafbfc; }
   .invTabs button, .invQ2 button { flex: 1; min-width: 0; min-height: 44px; border: 1px solid var(--line); background: #fff; border-radius: 10px; font-size: 15px; }
   .invB.invS { margin-top: 6px; } .invB.invS button { min-height: 34px; font-size: 13px; color: var(--sub); }
   .invB { display: flex; flex-wrap: wrap; gap: 6px; } .invB button { min-width: 38px; min-height: 42px; padding: 0 10px; border: 1px solid var(--line); background: #fff; border-radius: 10px; font-size: 15px; color: var(--ink); }
+  #stockInfo .invB:not(.invS) button { font-size: 14px; }
   .invTabs .on, .invQ2 .on, .invB .on { background: var(--blue-soft); color: var(--blue); border-color: #8eb6f7; font-weight: 700; }
   .invL { font-size: 12px; color: var(--sub); margin: 10px 0 5px; } .invOld { color: var(--blue); margin-top: 4px; }
   .invN { display: flex; gap: 8px; } .invN > div { flex: 1; min-width: 0; } .invN .in { font-size: 24px; font-weight: 800; text-align: center; }
