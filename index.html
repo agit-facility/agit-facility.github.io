@@ -1241,7 +1241,9 @@ table.jnT th.who { background: #fafbfc; }
   @media (max-width: 899px) {
     th, td, .badge { word-break: keep-all; overflow-wrap: break-word; }
     .mini, #lvAbody td:first-child, #lvClist td:first-child { white-space: nowrap; }
-    #lvAs, #clSeg, #crSeg, #adSeg { flex-wrap: wrap; }
+    #lvAs, #clSeg, #crSeg, #adSeg, #stockSeg, #gdSeg { flex-wrap: wrap; }
+    .lvcal .dc .cnt { white-space: nowrap; } html[data-fs="125"] .lvcal .dc .cnt { padding: 0 3px; }
+    #lvCm { white-space: nowrap; }
     .lvday > span:last-child:not(:first-child) { flex: none; } .lvday .badge { white-space: nowrap; }
     #todayList table, #todayList tbody { display: block; }
     #todayList tr { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 2px 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
@@ -1253,6 +1255,12 @@ table.jnT th.who { background: #fafbfc; }
     #todayList td:nth-child(4) { grid-area: 1 / 3 / 3 / 4; }
     #todayList td:nth-child(5) { grid-area: 1 / 4 / 3 / 5; }
     #ckSave { white-space: nowrap; min-width: 4em; } html[data-fs="125"] #ckBody .ckSaveBar .mv { padding: 0 6px; font-size: 14px; }
+  }
+  @media (max-width: 389px) {
+    html[data-fs="125"] #tHome .homeTop { flex-wrap: wrap; } html[data-fs="125"] #tHome .homeTop .inCard { flex: 1 1 100%; }
+    html[data-fs="125"] #lvCm { font-size: 14px; letter-spacing: -.03em; }
+  }
+  @media (max-width: 899px) {
     #iRecent table, #iRecent tbody { display: block; }
     #iRecent tr { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 2px 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
     #iRecent tr:last-child { border-bottom: 0; }
@@ -3391,8 +3399,8 @@ table.jnT th.who { background: #fafbfc; }
       '<div class="seg' + (only ? ' hide' : '') + '" id="lvEk"><button data-v="주말"' + (only ? '' : ' class="on"') + '>주말 근무' + wkLk() + '</button><button data-v="연장"' + (only ? ' class="on"' : '') + '>연장근무</button></div>' +
       '<label>근무일</label><input type="date" class="in" id="lvEd" value="' + today + '">' +
       '<div id="lvOtBox" class="hide">' +
-      '<div style="display:flex;gap:8px"><div style="flex:1"><label>시작</label><input type="time" class="in" id="lvEs" value="18:00"></div>' +
-      '<div style="flex:1"><label>종료</label><input type="time" class="in" id="lvEe" value="20:00"></div></div></div>' +
+      '<div class="fRow"><div><label>시작</label><input type="time" class="in" id="lvEs" value="18:00"></div>' +
+      '<div><label>종료</label><input type="time" class="in" id="lvEe" value="20:00"></div></div></div>' +
       '<div class="lvnote info" id="lvEprev"></div>' +
       '<div id="lvEmBox" class="hide"><label for="lvEm">연장근무 사유 (필수)</label><textarea class="in" id="lvEm" maxlength="200" rows="2" placeholder="예: A동 6층 누수 긴급 조치"></textarea></div>' +
       '<button class="btn" id="lvEsave">등록</button><div class="err" id="lvEerr"></div></div>';
