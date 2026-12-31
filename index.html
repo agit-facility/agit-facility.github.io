@@ -352,8 +352,8 @@
   .lvcal .dc.sat, .lvcal .dc.sun, .lvcal .dc.hol { background: #f7f8fa; }
   .lvcal .dc.sat:not(.sel), .lvcal .dc.sun:not(.sel) { border-radius: 0; box-shadow: 0 2px 0 #f7f8fa, 0 -2px 0 #f7f8fa; }
   .lvcal .dc .n { display: block; font-weight: 700; font-size: 12px; }
-  .lvcal .dc.sun .n, .lvcal .dc.hol .n { color: var(--red); }
   .lvcal .dc.sat .n { color: var(--blue); }
+  .lvcal .dc.sun .n, .lvcal .dc.hol .n { color: var(--red); } /* 토요일 뒤에 둠: 토요일과 겹친 공휴일은 빨강 */
   .lvcal .dc.today .n { display: inline-grid; place-items: center; min-width: 21px; height: 21px; border-radius: 50%; background: var(--ink); color: #fff; } /* 12/23 해성: 오늘은 검정 동그라미. 달력에서 가장 진한 표시 */
   .lvcal .dc.lvw .cnt { background: #b10202; color: #fff; }
   .lvcal .dc .nm.vn { width: fit-content; background: #ffe1dd; color: #b10202; font-weight: 700; font-size: 11px; line-height: 16px; border-radius: 999px; padding: 0 5px; } /* 휴가가 많은 날: 칸을 칠하지 않고 「휴가 3」 배지. 공휴일 이름(얇은 글씨)과 구분 */
@@ -1157,7 +1157,7 @@ table.jnT th.who { background: #fafbfc; }
   #calFs .fc[data-d] { cursor: pointer; } #calFs .fc[data-d]:hover { background: #f3f6fc; } #calFs .fc.today:hover { background: #fff6c2; }
   #calFs .fc.pick, #calFs .fc.pick:hover { background: var(--blue-soft); box-shadow: inset 0 0 0 3px var(--blue); } #calFs .fsDay.pick { border: 2px solid var(--blue); } #calFs .fc:focus-visible { outline: 2px solid var(--blue); outline-offset: -5px; } /* 누른 날은 파랑, 오늘은 노랑+검정 */
   #calFs .fh { display: flex; align-items: center; gap: .35em; white-space: nowrap; margin-bottom: .15em; }
-  #calFs .fh .n { font-weight: 700; } #calFs .fc.sun .n, #calFs .fc.hol .n, #calFs .fh .hn { color: var(--red); } #calFs .fc.sat .n { color: var(--blue); }
+  #calFs .fh .n { font-weight: 700; } #calFs .fc.sat .n { color: var(--blue); } #calFs .fc.sun .n, #calFs .fc.hol .n, #calFs .fh .hn { color: var(--red); }
   #calFs .fc.today .n { background: var(--ink); color: #fff; border-radius: 99px; min-width: 1.6em; line-height: 1.6em; text-align: center; }
   #calFs .fh .hn, #calFs .fh .rc { font-size: .75em; overflow: hidden; text-overflow: ellipsis; } #calFs .fh .rc { color: var(--sub); }
   #calFs .fh .vn { margin-left: auto; font-size: .72em; font-weight: 700; color: #b10202; background: #ffe1dd; border-radius: 99px; padding: 0 .5em; }
