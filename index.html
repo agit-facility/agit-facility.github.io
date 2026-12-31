@@ -5654,7 +5654,7 @@ table.jnT th.who { background: #fafbfc; }
       }).join('') + '</div><div class="cwG"><div class="card cwC"><div class="jnHead"><b class="jnDate" style="font-size:16px">' + esc(z.zone) + (z.by ? '<span class="jnPast">점검 ' + esc(z.by) + ' · ' + esc(z.at) + '</span>' : '') + '</b>' +
       '<button class="jnBtn" id="ckWkP">‹ 지난주</button><button class="jnBtn" id="ckWkN"' + (days.some(function (x) { return x.k >= d.today; }) ? ' disabled' : '') + '>다음 주 ›</button></div>' +
       '<div class="cwS' + (two ? ' two' : '') + '">' + tables + '</div>' +
-      '<div class="cwF"><span class="s">' + (dirty ? '저장 전 ' + dirty + '건' : '') + '</span><button class="jnBtn" id="ckAllO">남은 항목 모두 O</button>' + ckMvBtn(d, z, -1, 'jnBtn') +
+      '<div class="cwF"><span class="s">' + (dirty ? '저장 전 ' + dirty + '건' : '') + '</span>' + ckMvBtn(d, z, -1, 'jnBtn') +
       '<button class="jnBtn go" id="ckSave"' + (dirty ? '' : ' disabled') + '>저장</button>' + ckMvBtn(d, z, 1, 'jnBtn') + '</div></div>' +
       '<div class="card cwC"><div class="jnHead"><b class="jnDate" style="font-size:16px">이달 특이사항</b><button class="jnBtn" id="ckNoteAdd">+ 적기</button></div>' +
       (notes.length ? '<div class="cwN">' + notes.map(function (n) {
@@ -5700,7 +5700,7 @@ table.jnT th.who { background: #fafbfc; }
     var items = ckAll ? z.items : z.items.filter(function (it) { return z.dueIds.indexOf(it.id) >= 0 || r[it.id]; });
     var sect = '';
     html += '<div class="card"><div class="jnHead"><b class="jnDate" style="font-size:16px">' + esc(z.zone) + '</b>' +
-      '<button class="jnBtn" id="ckAllO">할 항목 모두 O</button><button class="jnBtn" id="ckAllT">' + (ckAll ? '할 항목만' : '전체 항목') + '</button></div>' +
+      '<button class="jnBtn" id="ckAllT">' + (ckAll ? '할 항목만' : '전체 항목') + '</button></div>' +
       (ckDirty(z.zone) ? '<div class="jnNote" style="color:var(--red)">저장 전 점검 있음 · 저장을 눌러야 반영됩니다</div>' : '') +
       (zc.total ? '<div class="ckProg jnMob">점검 ' + zc.done + '/' + zc.total + (zc.x ? ' · <span class="xn">이상 ' + zc.x + '</span>' : '') + '<div class="bar"><i style="width:' + Math.round(zc.done / zc.total * 100) + '%"></i></div></div>' : '') +
       (z.by ? '<div class="jnNote">점검 ' + esc(z.by) + ' · ' + esc(z.at) + '</div>' : '') +
@@ -5748,7 +5748,6 @@ table.jnT th.who { background: #fafbfc; }
         if (nv === 'X') { var it = z.items.filter(function (x) { return x.id === b.dataset.i; })[0]; ckNoteOpen(null, it ? it.text : ''); }
       };
     });
-    $('ckAllO').onclick = function () { var dr = ckDraft[z.zone] = ckDraft[z.zone] || {}, cr = ckRes(z); z.dueIds.forEach(function (id) { if (!cr[id]) dr[id] = 'O'; }); renderCheck(); };
     if ($('ckAllT')) $('ckAllT').onclick = function () { ckAll = !ckAll; renderCheck(); };
     document.querySelectorAll('#ckBody [data-day]').forEach(function (b) { b.onclick = function () { loadCheck(b.dataset.day); }; });
     if ($('ckWkP')) {
