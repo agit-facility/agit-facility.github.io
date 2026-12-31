@@ -1474,7 +1474,8 @@ table.jnT th.who { background: #fafbfc; }
     <!-- 자재 -->
     <div id="tStock" class="tab hide">
       <div class="top">
-        <h2>자재</h2>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>자재</h2><button class="mini hide" id="sgBtn" style="min-height:36px;padding:0 12px;font-size:13px" aria-expanded="false" aria-controls="stockGd">매뉴얼 ▾</button></div>
+        <div id="stockGd" class="hide" style="display:flex;gap:8px;margin:8px 0 10px"></div>
         <div class="seg" id="stockSeg">
           <button data-v="search" class="on">검색</button>
           <button data-v="io">입출고<span class="stockOnly hide">·알림</span><i class="ioDot hide" aria-label="새 자재 알림"></i></button>
@@ -2189,7 +2190,7 @@ table.jnT th.who { background: #fafbfc; }
     if (t === 'tLeave' && lv && lv.canAdmin && !lvAdmLoaded) quietAdm(); // 승인 관리를 미리 받아 둠
     if (t === 'tCal') loadCal();
     if (t === 'tDocs') loadDocs();
-    if (t === 'tStock') ioSeen();
+    if (t === 'tStock') { ioSeen(); sgSet(false); sgDraw(document.querySelector('#stockSeg button.on').dataset.v); }
     if (Date.now() - reAt() > 120000 && !writing()) refresh(); // 메뉴를 옮겨 왔을 때 2분 넘은 내용이면 새로 받음
     netBar();
   }
@@ -2629,6 +2630,7 @@ table.jnT th.who { background: #fafbfc; }
     // 12/29 PRD C1: 담당자 항목은 실사·품목 관리 2개. 공구·장비는 품목 관리의 마지막 분류 칩(기존 공구·장비 화면을 그대로 씀)
     var mode = document.querySelector('#stockSeg button.on').dataset.v, inv = mode === 'inv', tool = mode === 'match' && stockCat === TOOL;
     pool = mode === 'match' ? stock.slice() : stock.filter(function (it) { return !isTool(it); });
+    sgDraw(mode);
     $('invBox').classList.toggle('hide', !inv); $('stockSR').classList.toggle('hide', inv && invSub === 'in');
     if (inv) {
       invShow();
@@ -4781,11 +4783,11 @@ table.jnT th.who { background: #fafbfc; }
       setSeg('instSeg', tab);
       var h = '';
       if (kakao) h += '<div class="tip">지금은 <b>카카오톡 안</b>에서 열려 있습니다. 오른쪽 아래 <kbd>⋮</kbd> 또는 <kbd>공유</kbd> → <b>다른 브라우저로 열기</b>를 누른 뒤 아래 순서대로 해 주세요.</div>';
-      if (tab === 'ios') h += '<ol class="steps">' + step(1, '<b>사파리</b>로 이 화면을 엽니다.') + step(2, '아래 가운데 <kbd>공유 ' + IC.share + '</kbd> 버튼을 누릅니다.') +
-        step(3, '메뉴를 내려 <kbd>홈 화면에 추가 ' + IC.plusbox + '</kbd> → 오른쪽 위 <b>추가</b>.') + '</ol>';
+      if (tab === 'ios') h += '<ol class="steps">' + step(1, '<b>사파리</b>로 이 화면을 엽니다.') + step(2, '<kbd>공유 ' + IC.share + '</kbd>를 누릅니다. 안 보이면 주소창 옆 메뉴를 누른 뒤 <kbd>공유</kbd>를 누릅니다.') +
+        step(3, '목록을 내려 <kbd>홈 화면에 추가 ' + IC.plusbox + '</kbd>를 누릅니다.') + step(4, '<b>「웹 앱으로 열기」</b>가 보이면 켜고 <b>추가</b>를 누릅니다.') + '</ol>';
       else h += (deferred ? '<button class="btn" id="instGo" style="margin-top:12px">바로 설치</button>' : '') +
-        '<ol class="steps">' + step(1, '<b>크롬</b> 또는 <b>삼성 인터넷</b>으로 이 화면을 엽니다.') + step(2, '오른쪽 위 <kbd>⋮</kbd> (삼성 인터넷은 오른쪽 아래 <kbd>≡</kbd>)를 누릅니다.') +
-        step(3, '<kbd>홈 화면에 추가</kbd> 또는 <kbd>앱 설치</kbd>를 누릅니다.') + '</ol>';
+        '<ol class="steps">' + step(1, '<b>크롬</b>(권장) 또는 <b>삼성 인터넷</b>으로 이 화면을 엽니다.') + step(2, '오른쪽 위 <kbd>⋮</kbd>를 누릅니다. 삼성 인터넷은 오른쪽 아래 <kbd>≡</kbd>입니다.') +
+        step(3, '<kbd>홈 화면에 추가</kbd> 또는 <kbd>앱 설치</kbd>를 누르고, <b>설치</b>나 <b>추가</b>가 나오면 한 번 더 누릅니다.') + '</ol>';
       h += '<div class="tip">추가한 아이콘으로 열면 주소창 없이 앱처럼 열리고, 자동 로그인이 유지됩니다.</div>';
       $('instBody').innerHTML = h;
       if ($('instGo')) $('instGo').onclick = function () { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; close(); }); };
@@ -4808,7 +4810,7 @@ table.jnT th.who { background: #fafbfc; }
     var ph = !matchMedia('(min-width: 900px)').matches, viewer = me && me.role === '열람자';
     var on = function (t) { var b = document.querySelector('#nav button[data-t="' + t + '"]'); return b && !b.classList.contains('menuOff') && !b.classList.contains('hide'); };
     var P = [['start', '시작', [
-      ph ? '<b>홈 화면에 앱 추가</b>를 먼저 하고, 추가한 아이콘으로 열어 로그인합니다.' : '맥북과 휴대폰에서 <b>각각 한 번씩</b> 로그인하면 이후 자동으로 로그인됩니다.',
+      ph ? '<b>홈 화면에 앱 추가</b>를 먼저 하고, 추가한 아이콘으로 열어 로그인합니다.' : 'PC는 <b>크롬</b>으로 열고 주소창 오른쪽 <b>별표</b>를 눌러 북마크에 저장합니다. PC와 휴대폰에서 각각 한 번씩 로그인합니다.',
       '아이폰은 사파리에서 로그인했어도 아이콘에서 한 번 더 로그인할 수 있습니다.',
       '비밀번호를 잊으면 관리자에게 <b>재발급</b>을 요청합니다. 변경은 「내 정보」에서 합니다.'].concat(/SamsungBrowser/i.test(navigator.userAgent) ? ['화면이 어둡게 보이면 삼성 인터넷 <b>메뉴</b>에서 <b>「밝은 웹페이지」</b>를 누릅니다.'] : [])]];
     if (gdTrial()) P.push(['trial', '가오픈', [
@@ -7409,6 +7411,31 @@ table.jnT th.who { background: #fafbfc; }
   }
   function vdZoom(z) { vdZ = Math.max(1, Math.min(6, z)); vdFit(); }
   function vdOpen(c) { vd = c; $('vDoc').classList.remove('hide'); vdDraw(); $('vdX').focus(); }
+  /** 12/31 해성: 자재에서 매뉴얼 바로 보기. 그림은 공개 저장소에 두지 않고 「자료」에 같은 이름으로 등록된 것을 엶(없으면 버튼도 없음) */
+  var SG = [['입출고 방법', '자재입출고방법'], ['랙 배치도', '랙배치도']], sgAsk = false, sgOn = false; // 평소에는 「매뉴얼」 버튼만, 누르면 고르는 버튼이 나옴
+  function sgDoc(n) { return dc && dc.list.filter(function (x) { return !x.old && dcKindOf(x) === 'file' && String(x.name).replace(/\s/g, '') === n; })[0]; }
+  function sgSet(v) { sgOn = v; $('sgBtn').textContent = v ? '매뉴얼 ▴' : '매뉴얼 ▾'; $('sgBtn').setAttribute('aria-expanded', v); $('stockGd').classList.toggle('hide', !v); }
+  $('sgBtn').onclick = function () { sgSet(!sgOn); };
+  function sgDraw(mode) {
+    if (!dc) dc = dcCacheGet();
+    var box = $('stockGd'), L = SG.filter(function (g) { return sgDoc(g[1]); }), on = (mode === 'search' || mode === 'io') && L.length;
+    $('sgBtn').classList.toggle('hide', !on); box.classList.toggle('hide', !on || !sgOn);
+    if (L.length < SG.length && !sgAsk && stock.length && curTab() === 'tStock') { sgAsk = true; docsGet().then(function () { sgDraw(document.querySelector('#stockSeg button.on').dataset.v); }).catch(function () {}); }
+    if (!on || box.dataset.k === L.join()) return;
+    box.dataset.k = L.join();
+    box.innerHTML = L.map(function (g) { return '<button class="mini" style="min-height:40px;padding:0 14px;font-size:14px">' + g[0] + '</button>'; }).join('');
+    box.querySelectorAll('button').forEach(function (b, i) {
+      b.onclick = function () {
+        var x = sgDoc(L[i][1]); if (!x) return;
+        b.disabled = true; b.textContent = '여는 중…';
+        var end = function () { b.disabled = false; b.textContent = L[i][0]; };
+        dcFiles(x.id).then(function (fs) {
+          if (!fs.length) throw new Error();
+          return dcImage(x.id, fs[0]).then(function () { end(); if (curTab() !== 'tStock') return; sgSet(false); vdOpen({ id: x.id, name: L[i][0], files: fs, i: 0 }); });
+        }).catch(function () { end(); toast('매뉴얼을 열지 못했습니다. 「자료」에서 확인하세요.'); });
+      };
+    });
+  }
   function vdClose() { $('vDoc').classList.add('hide'); $('vdB').innerHTML = ''; vd = null; }
   function vdGo(n) { if (vd && vd.files[vd.i + n]) { if (vd === dcCur) dcShowFile(vd.i + n); else vd.i += n; vdDraw(); } }
   function vdHead() {
@@ -7646,7 +7673,7 @@ table.jnT th.who { background: #fafbfc; }
       return;
     }
     var list = exHits();
-    $('stockList').innerHTML = (sxExtra.canEdit ? '<div style="display:flex;gap:8px;margin:0 0 10px"><button class="btn gray" id="exNew" style="margin:0">+ 관리 외 자재 등록' + lk('자재담당') + '</button>' + (list.length ? '<button class="btn gray" id="exQRs" style="margin:0">QR 스티커 ' + list.length + '장</button>' : '') + '</div><div id="exForm"></div>' : '') +
+    $('stockList').innerHTML = (sxExtra.canEdit ? '<div style="display:flex;gap:8px;margin:8px 0 10px"><button class="btn gray" id="exNew" style="margin:0">+ 관리 외 자재 등록' + lk('자재담당') + '</button>' + (list.length ? '<button class="btn gray" id="exQRs" style="margin:0">QR 스티커 ' + list.length + '장</button>' : '') + '</div><div id="exForm"></div>' : '') +
       (list.map(function (x) { return exRow(x, sxExtra.canEdit);
       }).join('') || '<div class="muted">등록 내역 없음</div>');
     if ($('exNew')) $('exNew').onclick = function () { exForm(null); };
