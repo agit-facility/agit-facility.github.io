@@ -434,7 +434,10 @@
   @media (min-width: 900px) { #scDim { display: none; } }
   .lvflt { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
   .lvflt button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
-  .lvflt button.on { border-color: #d6dde6; background: #f2f4f7; font-weight: 700; }
+  /* 12/31 켜짐 = 구분 색으로 채움 + 흰 글씨, 꺼짐 = 흰 바탕 + 회색 글씨 */
+  .lvflt button { font-weight: 700; }
+  .lvflt button.on { border-color: var(--fc); background: var(--fc); color: #fff; }
+  .lvflt button.on i { background: #fff !important; }
   .lvflt button:not(.on) { color: var(--sub); }
   .lvflt i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
   /* v0.8 달력 칩: 왼쪽 색 막대 (휴가 빨강(12/23 해성: 기존 일지 시트 색) · 파견 노랑 · 출근 변경 초록 · 주말 근무 파랑 · 예정 업무 보라) */
@@ -4201,9 +4204,9 @@ table.jnT th.who { background: #fafbfc; }
   function wkTyped() { var f = $('wkForm'); return !!f && !f.classList.contains('hide') && (!!f.querySelector('#wkWho input:checked') || !!$('wkMemo').value.trim()); }
   function renderCal() {
     var h = '<div class="lvCalWrap"><div class="lvCalMain"><div class="card"><div class="lvhead"><button class="mini" id="lvCp">‹ 이전</button><b id="lvCm">' + ymText(lvCalMonth) + '</b><span class="lvNav"><button class="mini" id="lvCt">오늘</button><button class="mini" id="lvCn">다음 ›</button><button class="mini fsBtn" id="lvFs">전체 화면</button></span></div>' +
-      '<div class="lvflt" id="lvFlt"><button data-f="vac"' + (lvFlt.vac ? ' class="on"' : '') + '><i class="b" style="background:#b10202"></i>휴가</button>' +
-      (wkOff ? '' : '<button data-f="wk"' + (lvFlt.wk ? ' class="on"' : '') + '><i class="b" style="background:#2f6fe4"></i>근무</button>') +
-      (scOff ? '' : '<button data-f="sch"' + (lvFlt.sch ? ' class="on"' : '') + '><i class="b" style="background:#8a63e8"></i>예정 업무</button>') + '</div>' +
+      '<div class="lvflt" id="lvFlt"><button data-f="vac" style="--fc:#b10202"' + (lvFlt.vac ? ' class="on"' : '') + '><i class="b" style="background:#b10202"></i>휴가</button>' +
+      (wkOff ? '' : '<button data-f="wk" style="--fc:#2f6fe4"' + (lvFlt.wk ? ' class="on"' : '') + '><i class="b" style="background:#2f6fe4"></i>근무</button>') +
+      (scOff ? '' : '<button data-f="sch" style="--fc:#8a63e8"' + (lvFlt.sch ? ' class="on"' : '') + '><i class="b" style="background:#8a63e8"></i>예정 업무</button>') + '</div>' +
       '<div class="lvcal" id="lvCgrid">' + monthGrid(lvCalMonth, 'cal') + '</div>' +
       '<div class="calkey"><span style="--c:#b10202">휴가</span><span style="--c:#f2b800">파견</span><span style="--c:#1e9e4a">출근 변경</span><span style="--c:#2f6fe4">주말 근무</span><span style="--c:#8a63e8">예정 업무</span></div></div>' +
       '<div class="card" id="lvNote" style="margin-top:12px"></div></div>' +
