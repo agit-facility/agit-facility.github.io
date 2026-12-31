@@ -70,6 +70,13 @@
   .fRow > div { flex: 1 1 130px; min-width: 0; }
   #lvCday input[type="date"], #scCard input[type="date"], #scCard input[type="time"] { font-size: 14px; padding: 9px 8px; }
   #lvCday .cdayHead h3 { font-size: 16px; }
+  /* 12/31 아이폰: 날짜·시간 칸은 기본 모양일 때 안쪽 여백만큼 폭이 더 커져 옆 칸과 겹치고 화면 밖으로 나감 → 기본 모양을 끄고 칸 폭에 맞춤. 누르면 날짜 고르기는 그대로 뜸. 아이폰·아이패드에만 적용 */
+  @supports (-webkit-touch-callout: none) {
+    input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; box-sizing: border-box; min-width: 0; max-width: 100%; }
+    .in[type="date"], .in[type="time"] { display: block; }
+    input::-webkit-date-and-time-value { text-align: left; min-height: 1.3em; }
+    .jnBtn::-webkit-date-and-time-value { text-align: center; }
+  }
   .cdayAct { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
   /* 12/21 9번: 한 묶음이 4건 이상이면 3건만 보이고 펼치기 */
   .mini[data-arm], .wkp .x[data-arm] { border-color: var(--red); color: var(--red); font-weight: 700; } /* 12/21 14번: 한 번 더 눌러야 하는 상태를 눈에 띄게 */
@@ -505,6 +512,7 @@
   .scmemo:last-child { border-bottom: 0; }
   .fRow.vCt > div { flex: 3 1 0; min-width: 0; } .fRow.vCt > div + div { flex-grow: 4; } #scPhone { padding-left: 10px; padding-right: 8px; } /* 전화번호 13자리가 잘리지 않게 */
   .scCt { font-size: 13px; color: var(--sub); margin-right: 8px; }
+  .scTm { display: flex; gap: 6px; } .scTm .in { flex: 1; min-width: 0; font-size: 14px; padding: 9px 6px; min-height: 41px; }
   .tmods { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
   .tmods button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; color: var(--sub); }
   .tmods button.on { border-color: #c7dbfd; background: var(--blue-soft); color: var(--blue); font-weight: 700; }
@@ -1375,7 +1383,8 @@ table.jnT th.who { background: #fafbfc; }
             <div class="small scFormT" id="scFormTitle"></div>
             <div class="seg" id="scType"></div>
             <div class="fRow"><div><label>날짜</label><input type="date" class="in" id="scDate"></div>
-            <div id="scTimeBox"><label>시간 (선택)</label><input type="time" class="in" id="scTime"></div></div>
+            <div id="scTimeBox"><label>시간 (선택)</label><input type="hidden" id="scTime"><div class="scTm"><select class="in" id="scHr" aria-label="시"></select><select class="in" id="scMin" aria-label="분"></select></div></div></div>
+            <button type="button" class="mini hide" id="scMvBtn" style="margin-top:8px">+ 시간 지정</button>
             <div class="tmods" id="scTmods" role="group" aria-label="시간 표현"><button type="button" data-v="이후">이후</button><button type="button" data-v="까지">까지</button><button type="button" data-v="오전 중">오전 중</button><button type="button" data-v="오후 중">오후 중</button></div>
             <div id="scVendBox" class="hide">
               <label>업체명</label><input class="in" id="scVendor" maxlength="40" list="scVendList" autocomplete="off">
@@ -3170,12 +3179,13 @@ table.jnT th.who { background: #fafbfc; }
   function scKinds(list) {
     var by = {}, order = ['이사', '업체', '업무'];
     list.forEach(function (x) {
-      var k = by[x.type] = by[x.type] || { type: x.type, n: 0, done: true, list: [] };
+      var tm = x.type === '이사' && x.time ? x.time : '', key = x.type + (tm ? '|' + tm : ''); // 시간을 적은 이사는 「이사 5건 19:00」으로 따로
+      var k = by[key] = by[key] || { type: x.type, time: tm, n: 0, done: true, list: [] };
       var m = x.type === '이사' && /(\d+)\s*건/.exec(x.text);
       k.n += m ? Number(m[1]) || 1 : 1; k.list.push(x);
       if (x.st !== '완료') k.done = false;
     });
-    return Object.keys(by).sort(function (a, b) { return (order.indexOf(a) + 1 || 9) - (order.indexOf(b) + 1 || 9); }).map(function (t) { return by[t]; });
+    return Object.keys(by).map(function (t) { return by[t]; }).sort(function (a, b) { return (order.indexOf(a.type) + 1 || 9) - (order.indexOf(b.type) + 1 || 9) || (a.time ? scTimeKey(a.time) : '').localeCompare(b.time ? scTimeKey(b.time) : ''); });
   }
   /** 월 달력 그리기. mode: 'req'(고르기, 인원 숫자) | 'cal'(이름) */
   function monthGrid(ym, mode) {
@@ -3218,7 +3228,7 @@ table.jnT th.who { background: #fafbfc; }
         var total = shown.length + events.length + (pending ? 1 : 0);
         // 12/23 해성: 예정 업무는 달력에 구분별 건수만 「이사 5건」 (내용은 날짜 상세·예정 업무 창). 모두 완료면 가로줄
         scKinds(events).forEach(function (k) {
-          shown.push('<span class="nm sc' + (k.done ? ' sdone' : '') + '" title="' + esc(k.list.map(function (x) { return [x.time, x.vendor, x.text].filter(Boolean).join(' ') + (x.st === '완료' ? ' (완료)' : ''); }).join('\n')) + '">' + esc(k.type) + ' ' + k.n + '건</span>');
+          shown.push('<span class="nm sc' + (k.done ? ' sdone' : '') + '" title="' + esc(k.list.map(function (x) { return [x.time, x.vendor, x.text].filter(Boolean).join(' ') + (x.st === '완료' ? ' (완료)' : ''); }).join('\n')) + '">' + esc(k.type) + ' ' + k.n + '건' + (k.time ? '<span class="k kt">' + esc(k.time) + '</span>' : '') + '</span>');
         });
         inner += '<span class="calLines">' + shown.slice(0, 5).join('');
         if (shown.length > 5) inner += '<span class="nm muted">+' + (shown.length - 5) + '</span>';
@@ -3606,7 +3616,6 @@ table.jnT th.who { background: #fafbfc; }
     var date = String(o.date || ''), type = String(o.type || ''), text = String(o.text || '').trim(), time = String(o.time || '').trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return '날짜를 확인해 주세요.';
     if (isNew && scHomeR && date < scHomeR.today) return '지난 날짜는 등록할 수 없습니다.';
-    if (type === '이사') time = '';
     if (/^(이후|까지)$/.test(time)) return '「' + time + '」의 기준 시간을 입력해 주세요.';
     if (time && !/^(([01]\d|2[0-3]):[0-5]\d( 이후| 까지)?|오전 중|오후 중)$/.test(time)) return '시간을 확인해 주세요.';
     if (!text || text.length > 200) return '업무 내용을 1~200자로 입력해 주세요.';
@@ -3790,19 +3799,37 @@ table.jnT th.who { background: #fafbfc; }
   function scTimeGet() { var t = $('scTime').value; return / 중$/.test(scTmod) ? scTmod : [t, scTmod].filter(Boolean).join(' '); }
   function scTimeSet(v) {
     var m = /^(\d\d:\d\d)?\s*(이후|까지|오전 중|오후 중)?$/.exec(String(v || '')) || [];
-    $('scTime').value = m[1] || ''; scTmodSet(m[2] || '');
+    scTimePick(m[1] || ''); scTmodSet(m[2] || '');
   }
   $('scTmods').querySelectorAll('button').forEach(function (b) {
     b.onclick = function () {
       var v = b.dataset.v === scTmod ? '' : b.dataset.v;
-      if (/ 중$/.test(v)) $('scTime').value = '';
+      if (/ 중$/.test(v)) scTimePick('');
       scTmodSet(v);
     };
   });
-  $('scTime').addEventListener('input', function () { if ($('scTime').value && / 중$/.test(scTmod)) scTmodSet(''); });
+  /** 시각은 시·분(10분 단위)으로 고름 (12/31 해성). 브라우저 기본 시간 창은 10분 단위를 지키지 않는 것이 있어 직접 만듦. 예전에 1분 단위로 적은 건은 그 분도 보여 줌 */
+  function scTimePick(v) {
+    var h = v.slice(0, 2), m = v.slice(3), hs = [], ms = ['00', '10', '20', '30', '40', '50'];
+    for (var i = 6; i < 30; i++) hs.push(('0' + i % 24).slice(-2));
+    if (m && ms.indexOf(m) < 0) { ms.push(m); ms.sort(); }
+    var op = function (a, u) { return '<option value="">' + u + '</option>' + a.map(function (x) { return '<option value="' + x + '">' + x + u + '</option>'; }).join(''); };
+    $('scHr').innerHTML = op(hs, '시'); $('scMin').innerHTML = op(ms, '분');
+    $('scHr').value = h; $('scMin').value = m; $('scMin').disabled = !h;
+    $('scTime').value = v;
+  }
+  $('scHr').onchange = $('scMin').onchange = function () {
+    var h = $('scHr').value; scTimePick(h ? h + ':' + ($('scMin').value || '00') : '');
+    if (h && / 중$/.test(scTmod)) scTmodSet('');
+  };
+  scTimePick('');
+  /** 이사는 8~9시가 보통이라 시간 칸을 숨기고, 다를 때만 「+ 시간 지정」 (12/31 해성). 서버가 이사 시간을 저장할 수 있을 때만 보임 */
+  var scMvT = false;
+  $('scMvBtn').onclick = function () { scMvT = !scMvT; if (!scMvT) scTimeSet(''); scFormKind(); if (scMvT) $('scHr').focus({ preventScroll: true }); };
   function scFormKind() {
     var mv = scType === '이사', vd = scType === '업체';
-    $('scTimeBox').classList.toggle('hide', mv); $('scTmods').classList.toggle('hide', mv);
+    $('scTimeBox').classList.toggle('hide', mv && !scMvT); $('scTmods').classList.toggle('hide', mv && !scMvT);
+    $('scMvBtn').classList.toggle('hide', !mv || !(scInfo && scInfo.moveTime)); $('scMvBtn').textContent = scMvT ? '시간 지정 취소' : '+ 시간 지정';
     $('scVendBox').classList.toggle('hide', !vd);
     $('scText').placeholder = { '업체': '예: 5층 에어컨 점검', '이사': '예: A13RWF63 → B7REB21', '업무': '예: 5층 타일 재부착' }[scType] || '';
   }
@@ -3819,6 +3846,7 @@ table.jnT th.who { background: #fafbfc; }
     $('scSave').textContent = x ? '저장' : '등록';
     $('scCancel').classList.toggle('hide', !x && !mob); $('scCancel').textContent = mob ? '닫기' : '취소';
     if (x) scType = x.type; else if (scType === '기타') scType = '업체';
+    scMvT = !!x && x.type === '이사' && !!x.time;
     scTypeBtns(); scFormKind();
     $('scDate').value = date || (scInfo ? scInfo.today : '');
     $('scDate').min = x ? '' : (scInfo ? scInfo.today : '');
@@ -3842,12 +3870,12 @@ table.jnT th.who { background: #fafbfc; }
   $('scDim').onclick = function () { if (scTyped()) toast(WR_MSG); else scCloseForm(); };
   dragClose($('scForm'), 'scForm', scTyped, scCloseForm);
   /** 입력 중인지 (바깥을 눌러도 닫히지 않게). 수정 창은 처음 값과 비교 */
-  function scVals() { return ['scDate', 'scTime', 'scVendor', 'scContact', 'scPhone', 'scText'].map(function (k) { return $(k).value; }).concat(scType, scTmod, scOwnerGet().join(','), [].map.call($('scMore').querySelectorAll('input'), function (i) { return i.value; }).join('')).join('|'); }
+  function scVals() { return ['scDate', 'scTime', 'scVendor', 'scContact', 'scPhone', 'scText'].map(function (k) { return $(k).value; }).concat(scType, scTmod, scMvT, scOwnerGet().join(','), [].map.call($('scMore').querySelectorAll('input'), function (i) { return i.value; }).join('')).join('|'); }
   function scTyped() { return scVals() !== scFirst; }
   var scFirst = '', WR_MSG = '작성 중인 내용을 먼저 저장하거나 닫아 주세요.';
   $('scCancel').onclick = scCloseForm;
   $('scSave').onclick = function () {
-    var o = { date: $('scDate').value, time: scType === '이사' ? '' : scTimeGet(), type: scType, text: $('scText').value,
+    var o = { date: $('scDate').value, time: scType === '이사' && !scMvT ? '' : scTimeGet(), type: scType, text: $('scText').value,
       vendor: $('scVendor').value, contact: $('scContact').value.trim(), phone: $('scPhone').value };
     var owners = scOwnerGet(); o.ownerIds = owners; o.ownerId = owners.join(',');
     var editId = scEditId, c = scCheck(o, !editId);
@@ -3915,7 +3943,7 @@ table.jnT th.who { background: #fafbfc; }
   function scRestoreForm(o, editId, err) {
     scOpenForm(o.date, editId ? scById[editId] || null : null);
     if (editId) { scEditId = editId; $('scFormTitle').textContent = '예정 업무 수정'; $('scSave').textContent = '저장'; $('scCancel').classList.remove('hide'); $('scDate').min = ''; }
-    scType = o.type; scTypeBtns(); scFormKind();
+    scType = o.type; scMvT = o.type === '이사' && !!o.time; scTypeBtns(); scFormKind();
     scTimeSet(o.time);
     $('scText').value = o.text || ''; $('scVendor').value = o.vendor || ''; $('scPhone').value = o.phone || ''; $('scContact').value = o.contact || ''; scOwnerSet(o.ownerIds || String(o.ownerId || '').split(','));
     $('scErr').textContent = err; scFirst = ''; // 저장 실패로 다시 연 창은 입력 중으로 봄
@@ -4016,7 +4044,7 @@ table.jnT th.who { background: #fafbfc; }
       h += '<div class="fc' + (w === 0 ? ' sun' : w === 6 ? ' sat' : '') + (hol ? ' hol' : '') + (d === today ? ' today' : d < today ? ' past' : '') + (d === fsPick ? ' pick' : '') + '" data-d="' + d + '" role="button" tabindex="0" aria-pressed="' + (d === fsPick) + '">' +
         '<div class="fh"><span class="n">' + n + '</span>' + (hol ? '<span class="hn">' + esc(hol) + '</span>' : '') + (isRec(d) ? '<span class="rc">리커버리 데이</span>' : '') +
         (c >= lv.warnAt ? '<span class="vn">휴가 ' + c + '</span>' : '') + '</div>' + fsPeople(d).join('') +
-        scKinds(fsJobs(d)).map(function (k) { return fsLine('#8a63e8', k.type + ' ' + k.n + '건', '', k.done ? 'sd' : ''); }).join('') + '</div>';
+        scKinds(fsJobs(d)).map(function (k) { return fsLine('#8a63e8', k.type + ' ' + k.n + '건', k.time, k.done ? 'sd' : ''); }).join('') + '</div>';
     }
     for (var e = (start + last) % 7; e && e < 7; e++) h += '<div class="fc past"></div>';
     $('fsMonth').textContent = ymText(ym);
