@@ -1889,7 +1889,7 @@ table.jnT th.who { background: #fafbfc; }
   var inflight = 0;
   function call(fn) {
     var b = tapBtn && !BG_CALL.test(fn) ? tapBtn : null;
-    var p = callRaw.apply(null, arguments).then(function (d) { return stf ? stfView(fn, d) : d; }), done = function () { inflight--; if (!inflight) $('bRe').classList.remove('on'); if (b) { b.classList.remove('ing'); b.removeAttribute('aria-busy'); } };
+    var p = callRaw.apply(null, arguments).then(function (d) { if (/^apiJournal/.test(fn)) jnLunchFix(d); return stf ? stfView(fn, d) : d; }), done = function () { inflight--; if (!inflight) $('bRe').classList.remove('on'); if (b) { b.classList.remove('ing'); b.removeAttribute('aria-busy'); } };
     if (b) { b.classList.add('ing'); b.setAttribute('aria-busy', 'true'); }
     inflight++; p.then(done, done);
     if (ntKey && !BG_CALL.test(fn)) p.then(function () { ntAt = 0; ntPoll(); }, function () {}); // 저장이 끝나면 알림을 바로 보냄
@@ -5219,7 +5219,23 @@ table.jnT th.who { background: #fafbfc; }
     });
     return c;
   }
-  function jnStartBadge(p) { return p.bar && p.bar.length && !p.status.some(function (s) { return s.kind === '시차출근'; }) ? '<span class="jnBadge st">' + esc(p.start) + '시 출근</span>' : ''; }
+  /** 지연 출근 시간. 없으면 0 */
+  function jnLateH(p) { var h = 0; (p.status || []).forEach(function (s) { var m = /지연 출근 ([\d.]+)시간/.exec(s.text || ''); if (m) h = +m[1]; }); return h; }
+  /** 12/31 해성: 9시 출근에 3시간 지연이면 12~13시 점심을 빼고 13시 출근. 서버는 점심을 빼지 않고 보내므로(12시) 점심에 걸리면 한 시간 뒤로. 이미 고쳐진 값은 그대로 둠 */
+  function jnLunchFix(d) {
+    ((d && d.people) || []).forEach(function (p) {
+      var h = jnLateH(p); if (!h || !Array.isArray(p.bar)) return;
+      p.bar.forEach(function (b) {
+        if (b.kind !== 'out' && b.from >= 12 && [8, 9, 11, +p.start].indexOf(b.from - h) >= 0) b.from++;
+      });
+      p.bar = p.bar.filter(function (b) { return b.from < b.to; });
+    });
+  }
+  function jnStartBadge(p) {
+    var b = jnLateH(p) && (p.bar || []).filter(function (x) { return x.kind !== 'out'; })[0];
+    if (b) return '<span class="jnBadge st">' + Math.floor(b.from) + '시' + (b.from % 1 ? ' 30분' : '') + ' 출근</span>'; // 지연 출근한 날은 실제 출근 시간
+    return p.bar && p.bar.length && !p.status.some(function (s) { return s.kind === '시차출근'; }) ? '<span class="jnBadge st">' + esc(p.start) + '시 출근</span>' : '';
+  }
   function jnEntryHtml(e, owner) {
     // 칸 크기만큼만 보이게 자름(시트의 줄바꿈 「자르기」). 전체 내용은 마우스를 올리면 말풍선
     return '<button class="jnE ' + jnPpl(e) + (e.pend ? ' pend' : '') + '" data-e="' + esc(e.id) + '">' + esc(String(e.text).split('\n')[0]) + '</button>';
