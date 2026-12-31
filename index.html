@@ -2429,9 +2429,21 @@ table.jnT th.who { background: #fafbfc; }
   setInterval(function () {
     var gap = Date.now() - tickAt; tickAt = Date.now();
     if (gap > 60000) { reWait = 0; reFail = 0; }
-    netBar(); fsIdle(); optReopen();
+    netBar(); fsIdle(); optReopen(); lvPoll();
     if (!reNight() && (gap > 60000 || idle() > 10000)) reAuto(RE_EVERY);
   }, 5000);
+
+  /** 12/31 해성(속도): 승인·인정을 기다리는 신청이 있거나 승인 관리를 열어 두면 15초마다 새로 받음.
+   *  다른 휴대폰에서 처리한 결과가 새로고침 없이 보이게. 손댄 지 3초~3분 사이, 창·입력이 없을 때만 */
+  var lvPollAt = 0;
+  function lvPoll() {
+    var t = curTab(), adm = t === 'tLeave' && !$('lvAdm').classList.contains('hide');
+    if (!reOn() || !lv || lvLoading || lvBusy || Date.now() - Math.max(lvPollAt, lvAt) < 15000 || idle() < 3000 || idle() > 180000 || reHold()) return;
+    if (t !== 'tLeave' && !(t === 'tHome' && lvCalMonth === kDay().slice(0, 7))) return;
+    if (!adm && !lv.ledger.items.some(function (i) { return i.wait; }) && !lv.reqs.some(function (r) { return r.status === '대기' || r.status === '취소요청'; })) return;
+    lvPollAt = Date.now();
+    if (adm) { if (lvAdmLoaded) quietAdm(); } else loadLeave();
+  }
 
   /** 새 버전 확인: 지금 열린 화면 파일의 수정 시각과 서버에 올라간 파일의 수정 시각 비교. 새 버전이면 그 시각, 아니면 0 */
   function verNew() {
@@ -2724,7 +2736,7 @@ table.jnT th.who { background: #fafbfc; }
     curItem = it;
     $('iName').textContent = it.field || it.name;
     $('iSub').textContent = [it.field ? it.name : '', it.spec, it.vendor, '#' + (it.num || it.no)].filter(Boolean).join(' · ');
-    $('iCur').textContent = it.cur == null ? '–' : (isMany(it) ? '다량' : it.cur);
+    $('iCur').textContent = mvPend && mvPend.no === String(it.no) ? mvPend.cur : it.cur == null ? '–' : (isMany(it) ? '다량' : it.cur);
     $('iUnit').textContent = (it.unit || '') + (it.loose ? ' + 낱개 ' + it.loose : '');
     $('iMin').textContent = (it.min != null ? ' · 최소 ' + it.min : '') + (locTx(it) ? ' · ' + locTx(it, true) : '');
     if (isMgr()) {
@@ -2766,14 +2778,20 @@ table.jnT th.who { background: #fafbfc; }
     var top = layersOpen()[0];
     if (top && top[0] === 'vItem') itemSoftClose();
   });
+  var mvPend = null; // 저장 중인 입출고 {no, cur: 화면에 보일 수량}
   $('bMove').onclick = function () {
     if (!curItem) return;
     var q = parseInt($('iQty').value, 10);
     $('eMove').textContent = '';
     if (!(q >= 1)) { $('eMove').textContent = '수량 1 이상 입력'; return; }
     $('bMove').disabled = true;
-    var type = moveType, memo = $('iMemo').value.replace(/\s+/g, ' ').trim();
-    call('apiMove', token, curItem.no, type, q, memo).then(function (r) {
+    var type = moveType, memo = $('iMemo').value.replace(/\s+/g, ' ').trim(), it0 = curItem, no0 = String(it0.no), was = $('iCur').textContent;
+    // 12/31 해성(속도): 누르는 즉시 예상 수량과 「저장 중」을 보여 주고, 서버 답이 오면 확정 수량으로 바꿈. 실패하면 되돌림
+    mvPend = { no: no0, cur: it0.cur == null || isMany(it0) ? was : String(it0.cur + (type === '출고' ? -q : q)) };
+    $('iCur').textContent = mvPend.cur;
+    $('iDone').innerHTML = '<div class="done"><b>' + esc(type) + ' ' + q + '개</b> · 저장 중…</div>'; $('vItem').scrollTop = 0;
+    call('apiMove', token, no0, type, q, memo).then(function (r) {
+      mvPend = null;
       var after = r.after == null ? '–' : (r.after === 99 ? '다량' : r.after);
       if (openNo === String(r.no)) {
         itemClean('iQty');
@@ -2785,7 +2803,11 @@ table.jnT th.who { background: #fafbfc; }
         $('vItem').scrollTop = 0;
       }
       moveSync(r);
-    }).catch(function (e) { $('eMove').textContent = e.message; }).then(function () { $('bMove').disabled = false; });
+    }).catch(function (e) {
+      var open = openNo === no0 && !$('vItem').classList.contains('hide');
+      if (mvPend) { mvPend = null; if (openNo === no0) { $('iCur').textContent = was; $('iDone').innerHTML = ''; } }
+      if (open) { $('eMove').textContent = e.message; $('eMove').scrollIntoView({ block: 'center' }); } else toast(type + ' 등록 안 됨 · ' + e.message);
+    }).then(function () { $('bMove').disabled = false; });
   };
   /** 입출고 등록·취소 뒤 목록과 열린 품목의 수량을 맞춤 */
   function moveSync(r) {
