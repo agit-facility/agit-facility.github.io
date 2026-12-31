@@ -475,6 +475,12 @@
   .lvcal .nm.wk { background: #dde9ff; border-left: 3px solid #2f6fe4; border-radius: 3px; padding: 0 3px; }
   .lvcal .nm.wk.out { border-left: 3px solid #f2b800; background: #ffef9e; }
   .lvcal .nm.wk.chg { border-left: 3px solid #1e9e4a; background: #dcf3e3; } /* 12/23 해성: 평일 출근 변경은 주말 근무와 나눔 */
+  /* 출근 변경은 하루 한 줄. 칸이 좁으면 간격·글자를 조금 줄이고, 그래도 길면 시간 묶음째 다음 줄로, 아주 좁은 창은 다른 줄처럼 … 처리 */
+  .lvcal .dc .nm.cg, #calFs .fl.cg { display: flex; flex-wrap: wrap; column-gap: 6px; white-space: normal; } .cg .g { min-width: 0; overflow-wrap: anywhere; } .cg .g > :last-child { white-space: nowrap; }
+  .calLines { container-type: inline-size; }
+  @container (max-width: 135px) { .lvcal .dc .nm.cg { column-gap: 3px; letter-spacing: -.45px; margin-right: -4px; padding-right: 0; } .lvcal .nm.cg .k { font-size: 9px; margin-left: 1px; } }
+  @container (max-width: 80px) { .lvcal .dc .nm.cg { display: block; white-space: nowrap; margin-right: 0; } .cg .g + .g { margin-left: 3px; } }
+  #calFs .fc .fl.cg { font-size: .93em; column-gap: .25em; letter-spacing: -.04em; margin-right: -.3em; } #calFs .fc .fl.cg small { font-size: .76em; margin-left: .12em; }
   .lvcal .nm.wk.half { border-left: 3px solid #b10202; background: #ffcfc9; } .lvcal .nm.wk.etc { border-left: 3px solid #8a9099; background: #e6e6e6; }
   .lvflt i.b { width: 4px !important; border-radius: 1px !important; }
   i.ic { font-style: normal; display: inline-flex; vertical-align: -4px; }
@@ -3282,11 +3288,16 @@ table.jnT th.who { background: #fafbfc; }
         if (events.length) marks.push('#8a63e8');
         // 보드 표기 그대로 짧게: 「호프 연차」 「딩거 반차 대휴」 「우디 8시」 「카이 15층」 「레오 H스퀘어」
         if (lvFlt.vac) list.forEach(function (x) { shown.push('<span class="nm vc" title="' + esc(x.nick + ' ' + (x.kind || '') + ' ' + x.part) + '">' + esc(x.nick) + (x.part === '종일' ? '' : '<span class="hf">반차</span>') + (x.kind ? '<span class="k">' + esc(x.kind) + '</span>' : '') + '</span>'); });
+        var chg = wkChg(work);
         work.forEach(function (x) {
+          if (wkCat(x.type) === 'chg') { // 12/31 해성: 출근 변경은 하루 한 줄
+            if (chg) shown.push('<span class="nm wk chg cg" title="' + esc('출근 변경 ' + chg.map(function (g) { return g.who.join('·') + ' ' + g.t; }).join(', ')) + '">' + wkChgHtml(chg, 'span class="k kt"', 'span') + '</span>');
+            chg = null; return;
+          }
           var tail = wkTail(x);
           shown.push('<span class="nm wk ' + wkCat(x.type) + '" title="' + esc(wkLabelOn(x.type, d) + ' ' + x.who + ' ' + (x.time ? x.time + '시 ' : '') + (x.memo || '')) + '">' + esc(x.who) + (tail ? '<span class="k kt">' + esc(tail.trim()) + '</span>' : '') + (x.type === '휴일근무' ? '<span class="k">' + (lv.holidays[d] ? '공휴일' : '주말') + '</span>' : '') + '</span>');
         });
-        var total = shown.length + events.length + (pending ? 1 : 0);
+        var total = (lvFlt.vac ? list.length : 0) + work.length + events.length + (pending ? 1 : 0);
         // 12/23 해성: 예정 업무는 달력에 구분별 건수만 「이사 5건」 (내용은 날짜 상세·예정 업무 창). 모두 완료면 가로줄
         scKinds(events).forEach(function (k) {
           shown.push('<span class="nm sc' + (k.done ? ' sdone' : '') + '" title="' + esc(k.list.map(function (x) { return [x.time, x.vendor, x.text].filter(Boolean).join(' ') + (x.st === '완료' ? ' (완료)' : ''); }).join('\n')) + '">' + esc(k.type) + ' ' + k.n + '건' + (k.time ? '<span class="k kt">' + esc(k.time) + '</span>' : '') + '</span>');
@@ -4052,8 +4063,10 @@ table.jnT th.who { background: #fafbfc; }
   /** 그날 휴가·근무. 띄워 두는 화면은 눌러 볼 수 없으므로 「+3」으로 접지 않고 모두 적음 */
   function fsPeople(d) {
     var col = {}; WK_CATS.forEach(function (c) { col[c[0]] = c[1]; });
+    var work = wkSort(wkData[d] || []), chg = wkChg(work);
     return (lvCalData[d] || []).map(function (x) { return fsLine('#b10202', x.nick, (x.part === '종일' ? '' : '반차 ') + (x.kind || '')); })
-      .concat(wkSort(wkData[d] || []).map(function (x) {
+      .concat(work.map(function (x) {
+        if (wkCat(x.type) === 'chg') { var g = chg; chg = null; return g ? '<div class="fl cg" style="--c:' + col.chg + '">' + wkChgHtml(g, 'small', 'small') + '</div>' : ''; }
         return fsLine(col[wkCat(x.type)], x.who, x.type === '휴일근무' ? (lv.holidays[d] ? '공휴일' : '주말') : wkTail(x).trim());
       }));
   }
@@ -4586,6 +4599,20 @@ table.jnT th.who { background: #fafbfc; }
     if (t === '파견' || t === '지원') return 'out';
     if (t === '대체근무' || WK_SHIFT.indexOf(t) >= 0) return 'chg';
     return /반차/.test(t) ? 'half' : 'etc';
+  }
+  /** 출근 변경을 시간별로 묶음: 「우디 8시  하기·홀드 11시」. 이른 시간 먼저, 지연·조기는 뒤 */
+  function wkChg(list) {
+    var by = {}, out = [];
+    list.forEach(function (x) {
+      if (wkCat(x.type) !== 'chg') return;
+      var t = wkTail(x).trim();
+      if (!by[t]) out.push(by[t] = { t: t, h: x.type === '대체근무' && x.time ? +x.time : 99, who: [] });
+      if (by[t].who.indexOf(x.who) < 0) by[t].who.push(x.who);
+    });
+    return out.length ? out.sort(function (a, b) { return a.h - b.h; }) : null;
+  }
+  function wkChgHtml(g, open, close) {
+    return g.map(function (x) { return '<span class="g">' + esc(x.who.join('·')) + (x.t ? '<' + open + '>' + esc(x.t) + '</' + close + '>' : '') + '</span>'; }).join('');
   }
   function wkNorm(info) {
     if (!info) return info;
