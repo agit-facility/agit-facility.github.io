@@ -4746,11 +4746,11 @@ table.jnT th.who { background: #fafbfc; }
       setSeg('instSeg', tab);
       var h = '';
       if (kakao) h += '<div class="tip">지금은 <b>카카오톡 안</b>에서 열려 있습니다. 오른쪽 아래 <kbd>⋮</kbd> 또는 <kbd>공유</kbd> → <b>다른 브라우저로 열기</b>를 누른 뒤 아래 순서대로 해 주세요.</div>';
-      if (tab === 'ios') h += '<ol class="steps">' + step(1, '<b>사파리</b>로 이 화면을 엽니다.') + step(2, '아래 가운데 <kbd>공유 ' + IC.share + '</kbd> 버튼을 누릅니다.') +
-        step(3, '메뉴를 내려 <kbd>홈 화면에 추가 ' + IC.plusbox + '</kbd> → 오른쪽 위 <b>추가</b>.') + '</ol>';
+      if (tab === 'ios') h += '<ol class="steps">' + step(1, '<b>사파리</b>로 이 화면을 엽니다.') + step(2, '<kbd>공유 ' + IC.share + '</kbd>를 누릅니다. 안 보이면 주소창 옆 메뉴를 누른 뒤 <kbd>공유</kbd>를 누릅니다.') +
+        step(3, '목록을 내려 <kbd>홈 화면에 추가 ' + IC.plusbox + '</kbd>를 누릅니다.') + step(4, '<b>「웹 앱으로 열기」</b>가 보이면 켜고 <b>추가</b>를 누릅니다.') + '</ol>';
       else h += (deferred ? '<button class="btn" id="instGo" style="margin-top:12px">바로 설치</button>' : '') +
-        '<ol class="steps">' + step(1, '<b>크롬</b> 또는 <b>삼성 인터넷</b>으로 이 화면을 엽니다.') + step(2, '오른쪽 위 <kbd>⋮</kbd> (삼성 인터넷은 오른쪽 아래 <kbd>≡</kbd>)를 누릅니다.') +
-        step(3, '<kbd>홈 화면에 추가</kbd> 또는 <kbd>앱 설치</kbd>를 누릅니다.') + '</ol>';
+        '<ol class="steps">' + step(1, '<b>크롬</b>(권장) 또는 <b>삼성 인터넷</b>으로 이 화면을 엽니다.') + step(2, '오른쪽 위 <kbd>⋮</kbd>를 누릅니다. 삼성 인터넷은 오른쪽 아래 <kbd>≡</kbd>입니다.') +
+        step(3, '<kbd>홈 화면에 추가</kbd> 또는 <kbd>앱 설치</kbd>를 누르고, <b>설치</b>나 <b>추가</b>가 나오면 한 번 더 누릅니다.') + '</ol>';
       h += '<div class="tip">추가한 아이콘으로 열면 주소창 없이 앱처럼 열리고, 자동 로그인이 유지됩니다.</div>';
       $('instBody').innerHTML = h;
       if ($('instGo')) $('instGo').onclick = function () { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; close(); }); };
@@ -4773,7 +4773,7 @@ table.jnT th.who { background: #fafbfc; }
     var ph = !matchMedia('(min-width: 900px)').matches, viewer = me && me.role === '열람자';
     var on = function (t) { var b = document.querySelector('#nav button[data-t="' + t + '"]'); return b && !b.classList.contains('menuOff') && !b.classList.contains('hide'); };
     var P = [['start', '시작', [
-      ph ? '<b>홈 화면에 앱 추가</b>를 먼저 하고, 추가한 아이콘으로 열어 로그인합니다.' : '맥북과 휴대폰에서 <b>각각 한 번씩</b> 로그인하면 이후 자동으로 로그인됩니다.',
+      ph ? '<b>홈 화면에 앱 추가</b>를 먼저 하고, 추가한 아이콘으로 열어 로그인합니다.' : 'PC는 <b>크롬</b>으로 열고 주소창 오른쪽 <b>별표</b>를 눌러 북마크에 저장합니다. PC와 휴대폰에서 각각 한 번씩 로그인합니다.',
       '아이폰은 사파리에서 로그인했어도 아이콘에서 한 번 더 로그인할 수 있습니다.',
       '비밀번호를 잊으면 관리자에게 <b>재발급</b>을 요청합니다. 변경은 「내 정보」에서 합니다.'].concat(/SamsungBrowser/i.test(navigator.userAgent) ? ['화면이 어둡게 보이면 삼성 인터넷 <b>메뉴</b>에서 <b>「밝은 웹페이지」</b>를 누릅니다.'] : [])]];
     if (gdTrial()) P.push(['trial', '가오픈', [
