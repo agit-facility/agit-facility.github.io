@@ -410,6 +410,8 @@
   #alertList, #todayList table, #iRecent table { font-size: 14px; } #todayList td:nth-child(3) { overflow-wrap: anywhere; }
   .lvrow:last-child { border-bottom: 0; }
   .lvrow .tt { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+  /* 신청 내역: 상태 태그는 날짜 옆, 버튼만 오른쪽 */
+  .rqN { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; } .rqN .badge { margin: 0; white-space: nowrap; } .lvrow .tt:has(> .rqB) { align-items: center; } .rqB { flex: none; } .rqB .mini { white-space: nowrap; }
   .lvday { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
   .lvday select { padding: 6px; border-radius: 8px; border: 1px solid var(--line); }
   .lvMan { font-size: 14px; }
@@ -3223,7 +3225,7 @@ table.jnT th.who { background: #fafbfc; }
     setTimeout(function () { if (btn.dataset.arm) { delete btn.dataset.arm; btn.textContent = t; } }, 3000);
   }
   var ST_CLS = { '대기': 'pnd', '승인': 'ok', '반려': 'short', '회수': 'gone', '취소': 'gone', '취소요청': 'over' };
-  var ST_TXT = { '대기': '승인 대기', '취소요청': '취소 요청 중', '회수': '철회됨', '취소': '취소됨' };
+  var ST_TXT = { '대기': '승인 대기', '승인': '승인됨', '취소요청': '취소 요청 중', '회수': '철회됨', '취소': '취소됨' };
   var ST_OLD = { '반려': 1, '회수': 1, '취소': 1 }; // 12/21 끝난 신청은 「지난 신청」 아래로 접음
   function daysText(days) { return days.map(function (d) { return md(d.date) + (d.part === '종일' ? '' : ' ' + d.part); }).join(', '); }
 
@@ -3461,11 +3463,11 @@ table.jnT th.who { background: #fafbfc; }
       var lastD = r.days.length ? r.days[r.days.length - 1].date : '';
       var act = r.tmp ? '' : r.status === '대기' ? '<button class="mini" data-w="' + esc(r.id) + '" data-l="한 번 더 누르면 철회">철회</button>' :
         (r.status === '승인' && lastD >= today ? '<button class="mini" data-w="' + esc(r.id) + '" data-l="한 번 더 누르면 취소 요청">취소 요청</button>' : '');
-      return '<div class="lvrow' + (ST_OLD[r.status] ? ' old' : '') + '"><div class="tt"><div><div class="name">' + esc(daysText(r.days)) + '</div>' +
-        '<div class="small">' + fmtH(r.hours) + ' · ' + esc(r.reason) + (r.out ? ' · 기간 외' : '') + (r.at ? ' · 제출 ' + esc(r.at) : '') + '</div>' +
+      return '<div class="lvrow' + (ST_OLD[r.status] ? ' old' : '') + '"><div class="tt"><div><div class="rqN"><span class="name">' + esc(daysText(r.days)) + '</span><span class="badge ' + (ST_CLS[r.status] || 'wait') + '">' + esc(r.tmp ? '저장 중' : ST_TXT[r.status] || r.status) + '</span></div>' +
+        '<div class="small">' + fmtH(r.hours) + ' · ' + esc(r.reason) + (r.out ? ' · 기간 외' : '') + (r.at ? ' · 제출 ' + esc(atMd(r.at)) : '') + '</div>' +
         (r.status === '반려' && r.reject ? '<div class="small" style="color:var(--red)">반려 사유: ' + esc(r.reject) + '</div>' : '') +
         (r.status === '승인' && r.reject ? '<div class="small">' + esc(r.reject) + '</div>' : '') + '</div>' +
-        '<div style="text-align:right"><span class="badge ' + (ST_CLS[r.status] || 'wait') + '">' + esc(r.tmp ? '저장 중' : ST_TXT[r.status] || r.status) + '</span><div style="margin-top:6px">' + act + '</div></div></div></div>';
+        (act ? '<div class="rqB">' + act + '</div>' : '') + '</div></div>';
     }
     var reqNow = rq.filter(function (r) { return !ST_OLD[r.status]; }), reqOld = rq.filter(function (r) { return ST_OLD[r.status]; });
     h += '<div class="card"><h3>신청 내역</h3>' + (rq.length ? (reqNow.length ? reqNow.map(reqRow).join('') : '<div class="muted">진행 중인 신청 없음</div>') +
@@ -4484,7 +4486,7 @@ table.jnT th.who { background: #fafbfc; }
         '<div class="small" style="margin-top:6px">사용 근거: ' + (r.ot && r.ot.length ? r.ot.map(function (o) { return md2(o.day) + ' 연장 ' + o.actual + '시간 (' + o.credit + '시간 인정) ' + o.hours + 'h'; }).join(', ') : r.src.map(function (s) { return esc(uiTerm(s.label)) + ' ' + s.hours + 'h'; }).join(', ')) + '</div>' +
         (r.out ? '<div class="lvnote">사용 기간 외 대휴 포함</div>' : '') +
         '<div class="small">사유: ' + esc(r.reason) + (r.memo ? ' (' + esc(r.memo) + ')' : '') + (r.handover ? ' · 업무 대행자: ' + esc(r.handover) : '') + '</div>' +
-        '<div class="small">신청 후 가용: ' + fmtH(r.avail) + ' · 제출 ' + esc(r.at) + '</div>' +
+        '<div class="small">신청 후 가용: ' + fmtH(r.avail) + ' · 제출 ' + esc(atMd(r.at)) + '</div>' +
         '<div class="lvbtns" style="margin-top:10px">' + (cancel ?
           '<button class="btn" data-act="cancelOk">취소 확인</button><button class="btn gray" data-act="cancelNo">유지</button>' :
           '<button class="btn" data-act="approve">승인</button><button class="btn gray" data-act="rejectOpen">반려</button>') + '</div>' +
