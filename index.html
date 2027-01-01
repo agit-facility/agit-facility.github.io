@@ -1080,7 +1080,7 @@ table.jnT th.who { background: #fafbfc; }
   #nav .navExt svg.m { width: 27px; height: 27px; flex: none; }
   #nav .navExt .go { margin-left: auto; color: var(--sub); font-size: 13px; }
 }
-.mtPart #scCard, .mtPart #sumSc, .mtPart #ckOfc, .mtPart #ckOfcT, .mtPart #jnSeg [data-v="class"], .mtPart .calkey span:not(:first-child) { display: none !important; }
+.mtPart #scCard, .mtPart #sumSc, .mtPart #ckOfc, .mtPart #ckOfcT, .mtPart #jnSeg [data-v="class"], .mtPart .calkey span:not(:nth-child(1)):not(:nth-child(4)), .mtPart .fsKey span:not(:nth-child(1)):not(:nth-child(4)) { display: none !important; }
 .mtPart.noStock .homeTop .searchRow { display: none; }
 .jnDivM { font-size: 13px; font-weight: 700; color: var(--sub); padding: 6px 2px 0; }
 .ckPt { font-size: 11px; color: var(--sub); font-weight: 400; }
@@ -2212,7 +2212,7 @@ table.jnT th.who { background: #fafbfc; }
     try { if (on) localStorage.setItem(MT_KEY, String(u.id).toLowerCase()); else if (mtRemember(u)) localStorage.removeItem(MT_KEY); } catch (e) {}
     document.body.classList.toggle('mtPart', on);
     if (was === on) return;
-    scOff = wkOff = on; scInfo = scHomeR = null; resetSched(); resetWork();
+    scOff = on; wkOff = false; scInfo = scHomeR = null; resetSched(); resetWork();
     if (on && calView === 'class') { calView = 'day'; setSeg('jnSeg', calView); }
     if (lv) { setLeave(lv); renderSum(); }
     internGreet();
@@ -3277,7 +3277,7 @@ table.jnT th.who { background: #fafbfc; }
       scRanges.push([d.monthFrom, d.monthTo]);
     }
     if (mtMe) internGreet();
-    if (d.work && d.monthFrom && !mtMe) { resetWork(); wkInfo = wkNorm(d.work); addWork(d.work.list, d.monthFrom, d.monthTo); wkRanges.push([d.monthFrom, d.monthTo]); }
+    if (d.work && d.monthFrom) { resetWork(); wkInfo = wkNorm(d.work); addWork(d.work.list, d.monthFrom, d.monthTo); wkRanges.push([d.monthFrom, d.monthTo]); }
     lvCalData = {}; Object.keys(d.calendar).forEach(function (k) { lvCalData[k] = d.calendar[k]; });
     lvRanges = [[d.calFrom, d.calTo]];
     if (!lvReqMonth) lvReqMonth = d.today.slice(0, 7);
@@ -4302,7 +4302,7 @@ table.jnT th.who { background: #fafbfc; }
   function renderCal() {
     var h = '<div class="lvCalWrap"><div class="lvCalMain"><div class="card"><div class="lvhead"><button class="mini" id="lvCp">‹ 이전</button><b id="lvCm">' + ymText(lvCalMonth) + '</b><span class="lvNav"><button class="mini" id="lvCt">오늘</button><button class="mini" id="lvCn">다음 ›</button><button class="mini fsBtn" id="lvFs">전체 화면</button></span></div>' +
       '<div class="lvflt" id="lvFlt"><button data-f="vac" style="--fb:#f7e6e6;--fl:#dc8d8d;--ft:#8a0202"' + (lvFlt.vac ? ' class="on"' : '') + '><i class="b" style="background:#b10202"></i>휴가</button>' +
-      (wkOff ? '' : '<button data-f="wk" style="--fb:#eaf1fc;--fl:#a1bef3;--ft:#2557b2"' + (lvFlt.wk ? ' class="on"' : '') + '><i class="b" style="background:#2f6fe4"></i>근무</button>') +
+      (wkOff ? '' : '<button data-f="wk" style="--fb:#eaf1fc;--fl:#a1bef3;--ft:#2557b2"' + (lvFlt.wk ? ' class="on"' : '') + '><i class="b" style="background:#2f6fe4"></i>' + (mtMe ? '주말 근무' : '근무') + '</button>') +
       (scOff ? '' : '<button data-f="sch" style="--fb:#f3effd;--fl:#cab9f5;--ft:#6c4db5"' + (lvFlt.sch ? ' class="on"' : '') + '><i class="b" style="background:#8a63e8"></i>예정 업무</button>') + '</div>' +
       '<div class="lvcal" id="lvCgrid">' + monthGrid(lvCalMonth, 'cal') + '</div>' +
       '<div class="calkey"><span style="--c:#b10202">휴가</span><span style="--c:#f2b800">파견</span><span style="--c:#1e9e4a">출근 변경</span><span style="--c:#2f6fe4">주말 근무</span><span style="--c:#8a63e8">예정 업무</span></div></div>' +
@@ -4740,7 +4740,7 @@ table.jnT th.who { background: #fafbfc; }
       .filter(function (x, i, a) { return x && a.indexOf(x) === i && !(x === '카카오페이' && today > '2026-12-24'); });
     info.types = types; info.places = pl;
     if (types.indexOf(wkType) < 0) wkType = wkType === '지원' ? '파견' : types[0];
-    return info;
+    return mtMe ? Object.assign({}, info, { canEdit: false }) : info; // 회의실 파트 달력은 보기만
   }
   /** 주말 근무 대상자에만 넣는 회의실 파트. 서버(v0.9.48)가 전체 명단을 주면 그것으로, 아니면 일일 업무 명단에서 받음 */
   var wkMt = null, wkMtOn = false;
@@ -4750,7 +4750,7 @@ table.jnT th.who { background: #fafbfc; }
     return wkInfo.workers.filter(function (p) { return !has[p.id]; });
   }
   function wkWhoHtml(a) { return a.map(function (p) { return '<label class="chk"><input type="checkbox" value="' + esc(p.id) + '">' + esc(p.nick) + '</label>'; }).join(''); }
-  function wkMeetLoad() {
+  function wkMeetLoad(cb) {
     if (wkInfo.workers || wkMt || wkMtOn) return;
     var session = token; wkMtOn = true;
     call('apiJournalDay', token, (lv && lv.today) || '').then(function (d) {
@@ -4758,6 +4758,7 @@ table.jnT th.who { background: #fafbfc; }
       if (session !== token) return;
       wkMt = (d.people || []).filter(function (p) { return p.part === '회의실'; });
       if ($('wkMeet')) $('wkMeet').innerHTML = wkWhoHtml(wkMt);
+      if (cb) cb();
     }).catch(function () { wkMtOn = false; });
   }
   function calRefresh() { if (calRedraw) calRedraw(); renderSum(); }
@@ -4798,10 +4799,21 @@ table.jnT th.who { background: #fafbfc; }
     if (wkOff) { cb(); return; }
     var a = ym + '-01', b = dAdd(ymAdd(ym, 1) + '-01', -1);
     if (wkRanges.some(function (r) { return r[0] <= a && r[1] >= b; })) { cb(); return; }
-    call('apiWorkList', token, a, b).then(function (r) { if (mtMe) { cb(); return; } wkInfo = wkNorm(r); addWork(r.list, a, b); wkRanges.push([a, b]); cb(); })
+    call('apiWorkList', token, a, b).then(function (r) { wkInfo = wkNorm(r); addWork(r.list, a, b); wkRanges.push([a, b]); cb(); })
       .catch(function (e) { if (offMsg(e)) wkOff = true; cb(); });
   }
+  /** 1/1 해성: 회의실 파트 달력에는 회의실 파트의 주말 근무만. 서버가 주는 근무 대상자(people)는 시설 직원뿐이라 거기 없으면 회의실 파트, 명단이 비면 일일 업무 명단으로 구분 */
+  function mtWork(list) {
+    var ps = (wkInfo && wkInfo.people) || [], on = function (a, x) { return a.some(function (p) { return p.nick === x.who; }); };
+    if (!ps.length) mtNames();
+    return list.filter(function (x) { return x.type === '휴일근무' && (x.who === me.nick || (ps.length ? !on(ps, x) : on(wkMt || [], x))); });
+  }
+  function mtNames() {
+    if (wkMt || wkMtOn) return;
+    wkMeetLoad(function () { if (mtMe && wkMt.length) { resetWork(); ensureWork(lvCalMonth, calRefresh); } });
+  }
   function addWork(list, a, b) {
+    if (mtMe) list = mtWork(list);
     Object.keys(wkData).forEach(function (k) { if (k >= a && k <= b) delete wkData[k]; });
     list.forEach(function (x) {
       for (var d = x.from < a ? a : x.from; d <= x.to && d <= b; d = dAdd(d, 1)) (wkData[d] = wkData[d] || []).push(x);
@@ -5011,7 +5023,7 @@ table.jnT th.who { background: #fafbfc; }
       '<b>공식 기록은 기존 방식대로</b> 남깁니다. 앱에는 연습으로 입력합니다.',
       '연습은 <b>12월 날짜</b>로 합니다. 12월 기록은 정식 사용 전에 정리합니다.',
       ].concat(on('tStock') ? ['자재 출고 연습은 실제 수량이 바뀌므로 등록 직후 <b>「등록 취소」</b>를 누릅니다.'] : []).concat(on('tLeave') ? [otOnly() ? '대휴 신청 연습은 휴가의 <b>「+ 연장근무 등록」</b>으로 12월 연장근무를 넣고, 인정받은 뒤 합니다.' : '대휴 신청 연습은 휴가의 <b>「+ 근무 등록」</b>으로 12월 주말 근무를 먼저 넣고 합니다.'] : [])]);
-    if (on('tHome')) P.push(['tHome', '오늘', mtMe ? ['달력에서 <b>날짜</b>를 누르면 그날의 휴가가 나옵니다. 시설 파트와 함께 봅니다.'] : [
+    if (on('tHome')) P.push(['tHome', '오늘', mtMe ? ['달력에서 <b>날짜</b>를 누르면 그날의 휴가와 주말 근무가 나옵니다. 휴가는 시설 파트와 함께 보고, 주말 근무는 회의실 파트만 나옵니다.'] : [
       '달력에서 <b>날짜</b>를 누르면 그날의 휴가·근무·예정 업무가 나옵니다.',
       viewer ? '「예정 업무」에서 이사·업체 방문 등 다음 일정을 확인합니다.' : '이사·업체 방문 등은 예정 업무의 <b>「+ 등록」</b>으로 넣습니다. 업체 담당자와 연락처는 아는 경우에만 적습니다.',
       viewer ? '완료된 업무는 가로줄로 표시됩니다.' : '끝난 업무는 왼쪽 <b>동그라미</b>를 누르면 완료됩니다. 담당자가 아니어도 됩니다.']]);
@@ -7097,7 +7109,7 @@ table.jnT th.who { background: #fafbfc; }
     var only = sh ? 'half' : /파견/.test(q) ? 'out' : /출근/.test(q) ? 'chg' : /근무/.test(q) ? 'hol' : '', off = !only && /휴가|연차|반차|대휴|휴무|쉬/.test(q);
     return aiDays(r, function (d) {
       var o = only ? [] : (lvCalData[d] || []).map(function (x) { return { who: x.nick, t: x.nick + ' ' + (x.part === '종일' ? (x.kind || '휴가') : halfText(x.part) + (x.kind ? ' ' + x.kind : '')) }; });
-      if (!mtMe) wkSort(wkData[d] || []).forEach(function (x) { var c = wkCat(x.type); if (sh ? x.type !== sh : only ? c !== only : off && c !== 'half') return; o.push({ who: x.who, t: x.who + ' ' + wkLabelOn(x.type, d), s: wkTail(x).trim().replace(/^(지연|조기) /, '') }); });
+      wkSort(wkData[d] || []).forEach(function (x) { var c = wkCat(x.type); if (sh ? x.type !== sh : only ? c !== only : off && c !== 'half') return; o.push({ who: x.who, t: x.who + ' ' + wkLabelOn(x.type, d), s: wkTail(x).trim().replace(/^(지연|조기) /, '') }); });
       return o.filter(function (x) { return !who || x.who === who; }).map(function (x) { x.at = r.a === r.b ? '' : md(d); return x; });
     });
   }
