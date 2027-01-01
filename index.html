@@ -869,6 +869,10 @@ table.jnT td.who { vertical-align: middle; text-align: center; }
 #scList .scDoneB { display: flex; align-items: center; min-height: 40px; padding: 0 8px 0 2px; border: 0; background: none; font-size: 13px; font-weight: 700; color: var(--sub); }
 #scList .scDoneB::before { content: ""; width: 6px; height: 6px; margin: 0 9px 0 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); } #scList .scDoneB[aria-expanded="true"]::before { transform: rotate(45deg); }
 #scList .scrow > .pendTx, #scList .scrow > button:not(.ck) { grid-column: 2; justify-self: end; }
+/* 2027/1/1 해성: 날짜 상세의 예정 업무도 목록처럼 시간을 작게 위로, 태그·내용은 같은 왼쪽 선 */
+#lvCday .scrow[data-sr] { display: block; }
+#lvCday .scrow[data-sr] > .when { width: auto; display: flex; gap: 6px; align-items: center; font-size: 12px; line-height: 1.3; margin-bottom: 2px; }
+#lvCday .scrow[data-sr] > .when:empty { display: none; }
 .lvNav { display: inline-flex; gap: 6px; }
 .lvLedWrap { overflow-x: auto; }
 table.lvLed { width: 100%; border-collapse: collapse; font-size: 14px; }
