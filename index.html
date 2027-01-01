@@ -4379,7 +4379,13 @@ table.jnT th.who { background: #fafbfc; }
       });
     }
     // 모바일: 그날 상세를 아래에서 올라오는 창으로 (달력은 그대로 보임). 닫기·바깥 누르기·아래로 끌어내리기로 닫힘
-    $('lvCdim').onclick = function () { if (wkTyped()) toast(WR_MSG); else dayClose(); };
+    // 2027/1/1 해성: 창이 열린 채 뒤에 보이는 다른 날짜를 누르면 닫지 않고 바로 그 날짜로
+    $('lvCdim').onclick = function (ev) {
+      if (wkTyped()) { toast(WR_MSG); return; }
+      var dim = this, el = document.elementsFromPoint(ev.clientX, ev.clientY).filter(function (e) { return e !== dim; })[0];
+      var day = el && el.closest('#lvCgrid .dc[data-d]');
+      if (day && day.dataset.d !== (lvCalPick || lv.today)) day.click(); else dayClose();
+    };
     dragClose($('lvCday'), 'lvCday', wkTyped, dayClose);
     function drawDay() {
       var d = lvCalPick || lv.today, list = lvCalData[d] || [], pend = myPending()[d], sc = scData[d] || [];
