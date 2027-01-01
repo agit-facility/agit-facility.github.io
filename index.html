@@ -267,13 +267,17 @@
   .cdayHead h3.sat { color: var(--blue); } .cdayHead h3.red { color: var(--red); }
   #wkType { flex-wrap: wrap; overflow-x: visible; }
   .scFormT { font-weight: 700; } .scFormT:empty { display: none; }
-  .cdayX { display: none; }
+  .cdayX, .cdayNv { display: none; } .cdayT { min-width: 0; }
   @media (max-width: 899px) {
     #lvCday { display: none; }
     #lvCday.open { display: block; position: fixed; left: 0; right: 0; bottom: 0; margin: 0 !important; max-height: calc(88vh / var(--z, 1)); overflow-y: auto; z-index: 60; border-radius: 18px 18px 0 0; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
     /* 12/28 해성: 크기 조절이 안 되는데 있던 손잡이 막대를 빼고, 높이는 내용에 맞춰 자동(최대 화면의 88%). 제목 줄은 고정 */
-    #lvCday.open .cdayHead { position: sticky; top: 0; z-index: 2; background: #fff; padding: 16px 0 10px; }
-    .cdayX { display: inline-block; }
+    #lvCday.open .cdayHead { justify-content: flex-start; position: sticky; top: 0; z-index: 2; background: #fff; padding: 16px 0 10px; }
+    .cdayX, .cdayNv { display: inline-block; }
+    /* 첫 줄은 날짜 이동·날짜·닫기, 둘째 줄은 등록 버튼. 「‹ ›」는 날짜 길이가 바뀌어도 같은 자리 */
+    .cdayHead .cdayT { flex: 1 1 0; display: flex; align-items: center; gap: 6px; } .cdayHead .cdayT h3 { white-space: normal; word-break: keep-all; margin-left: 4px; }
+    .cdayNv { flex: none; width: 40px; min-height: 36px; font-size: 18px; line-height: 1; padding: 0; }
+    .cdayAct { display: contents; } .cdayHead::after { content: ""; order: 1; flex-basis: 100%; } .cdayAct > :not(.cdayX) { order: 2; }
     #lvCday.wkOn .cdayX, #lvCday.wkOn #lvDaySc { display: none; } /* 근무 등록이 펼쳐진 동안 「닫기」는 하나만 */
     /* 예정 업무 등록·수정도 아래에서 올라오는 창 */
     #scForm:not(.hide) { position: fixed; left: 0; right: 0; bottom: 0; margin: 0 !important; background: #fff; max-height: calc(88vh / var(--z, 1)); overflow-y: auto; z-index: 60; border-radius: 18px 18px 0 0; padding: 0 16px; box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
@@ -4323,6 +4327,7 @@ table.jnT th.who { background: #fafbfc; }
     box.addEventListener('touchstart', function (e) { y0 = layerOpen(id) && box.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
     box.addEventListener('touchend', function (e) { if (y0 !== null && e.changedTouches[0].clientY - y0 > 70 && !busy()) close(); y0 = null; });
   }
+  var calWait = {}; // 받는 중인 달
   function dayOpen() { $('lvCday').classList.add('open'); $('lvCdim').classList.remove('hide'); $('lvCday').scrollTop = 0; }
   function dayClose() {
     $('lvCday').classList.remove('open');
@@ -4350,7 +4355,18 @@ table.jnT th.who { background: #fafbfc; }
       if (writing()) { toast(WR_MSG); return; } // 쓰다 만 내용이 있으면 자동 갱신이 멈춤
       fsOpen(); fsMaxGo();
     };
-    function move(n) { lvCalMonth = ymAdd(lvCalMonth, n); redraw(); ensureMonth(lvCalMonth, function () { ensureSched(lvCalMonth, function () { ensureWork(lvCalMonth, redraw); }); }); }
+    function move(n) {
+      var m = lvCalMonth = ymAdd(lvCalMonth, n); calWait[m] = true; redraw();
+      ensureMonth(m, function () { ensureSched(m, function () { ensureWork(m, function () { delete calWait[m]; if (wkTyped()) return; var f = document.activeElement.id; redraw(); if (f === 'lvDp' || f === 'lvDn') $(f).focus({ preventScroll: true }); }); }); });
+    }
+    /** 2027/1/1 해성: 휴대폰 날짜 상세의 「‹ ›」. 달의 처음·끝이면 달력도 옆 달로 */
+    function dayGo(n, id) {
+      if (wkTyped()) { toast(WR_MSG); return; }
+      lvCalPick = dAdd(lvCalPick || lv.today, n);
+      var k = (+lvCalPick.slice(0, 4) - +lvCalMonth.slice(0, 4)) * 12 + (+lvCalPick.slice(5, 7) - +lvCalMonth.slice(5, 7));
+      if (k) move(k); else redraw();
+      $('lvCday').scrollTop = 0; $(id).focus({ preventScroll: true });
+    }
     $('lvCp').onclick = function () { move(-1); };
     $('lvCn').onclick = function () { move(1); };
     // 12/22 해성: 오늘로 돌아가기 (달·고른 날 모두 오늘로)
@@ -4379,18 +4395,24 @@ table.jnT th.who { background: #fafbfc; }
       });
     }
     // 모바일: 그날 상세를 아래에서 올라오는 창으로 (달력은 그대로 보임). 닫기·바깥 누르기·아래로 끌어내리기로 닫힘
-    $('lvCdim').onclick = function () { if (wkTyped()) toast(WR_MSG); else dayClose(); };
+    // 2027/1/1 해성: 창이 열린 채 뒤에 보이는 다른 날짜를 누르면 닫지 않고 바로 그 날짜로
+    $('lvCdim').onclick = function (ev) {
+      if (wkTyped()) { toast(WR_MSG); return; }
+      var dim = this, el = document.elementsFromPoint(ev.clientX, ev.clientY).filter(function (e) { return e !== dim; })[0];
+      var day = el && el.closest('#lvCgrid .dc[data-d]');
+      if (day && day.dataset.d !== (lvCalPick || lv.today)) day.click(); else dayClose();
+    };
     dragClose($('lvCday'), 'lvCday', wkTyped, dayClose);
     function drawDay() {
       var d = lvCalPick || lv.today, list = lvCalData[d] || [], pend = myPending()[d], sc = scData[d] || [];
       var canWk = !wkOff && wkInfo && wkInfo.canEdit, canSc = !scOff && scInfo && scInfo.canAdd && d >= lv.today;
       // 12/21 7a·15번: 「이 날 대휴 신청」은 빼고, 근무 등록·예정 업무 등록 두 버튼을 날짜 제목 옆 한 줄에
       var red = lv.holidays[d] || !dObj(d).getUTCDay();
-      var h = '<div class="cdayHead"><h3' + (red ? ' class="red"' : dObj(d).getUTCDay() === 6 ? ' class="sat"' : '') + '>' + md(d) + (lv.holidays[d] ? ' · ' + esc(lv.holidays[d]) : '') + (isRec(d) ? ' · 리커버리 데이' : '') + '</h3><div class="cdayAct">' +
+      var h = '<div class="cdayHead"><div class="cdayT"><button class="mini cdayNv" id="lvDp" aria-label="이전 날">‹</button><button class="mini cdayNv" id="lvDn" aria-label="다음 날">›</button><h3' + (red ? ' class="red"' : dObj(d).getUTCDay() === 6 ? ' class="sat"' : '') + '>' + md(d) + (lv.holidays[d] ? ' · ' + esc(lv.holidays[d]) : '') + (isRec(d) ? ' · 리커버리 데이' : '') + '</h3></div><div class="cdayAct">' +
         (canWk ? '<button class="mini" id="wkAdd">+ 근무' + wkLk() + '</button>' : '') + (canSc ? '<button class="mini" id="lvDaySc">+ 예정 업무</button>' : '') +
         '<button class="mini cdayX" id="lvCdayX">닫기</button></div></div>' + (wkOff ? '' : wkFormHtml(d));
       $('lvCday').classList.remove('wkOn');
-      if (!list.length && !pend && !sc.length && !(wkData[d] || []).length) h += emptyIl('empty_cal.png', '이 날 등록된 일정 없음');
+      if (!list.length && !pend && !sc.length && !(wkData[d] || []).length) h += calWait[d.slice(0, 7)] ? '<div class="muted" style="padding:12px 0">불러오는 중</div>' : emptyIl('empty_cal.png', '이 날 등록된 일정 없음');
       // 12/22 해성: 「휴가 0명 · 휴가자 없음」처럼 두 번 쓰지 않음. 있는 것만 「휴가 2명」 머리와 목록, 다 비면 그림 한 번만 (벤치: 구글 캘린더 하루 보기)
       var wk = (wkData[d] || []).filter(function (x) { return !wkVac(x); }), wv = (wkData[d] || []).filter(wkVac);
       if (list.length || wv.length) h += '<div class="schead">휴가' + (list.length ? ' ' + countOn(d) + '명' : '') + '</div>';
@@ -4401,6 +4423,7 @@ table.jnT th.who { background: #fafbfc; }
       if (!scOff && sc.length) h += '<div class="schead">예정 업무 ' + sc.length + '건</div>' + moreWrap(sc.map(function (x) { return scRowHtml(x, true, true); }), 'sc' + d);
       $('lvCday').innerHTML = h;
       $('lvCdayX').onclick = dayClose;
+      $('lvDp').onclick = function () { dayGo(-1, 'lvDp'); }; $('lvDn').onclick = function () { dayGo(1, 'lvDn'); };
       bindScDel($('lvCday'));
       if (!wkOff) bindWork($('lvCday'), d, redraw);
       if ($('lvDaySc')) $('lvDaySc').onclick = function () { scOpenForm(d); };
