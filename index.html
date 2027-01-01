@@ -863,6 +863,7 @@ table.jnT td.who { vertical-align: middle; text-align: center; }
 #scList .scrow > .when .wd, #scList .scrow > .when .wt { display: inline; }
 #scList .scrow > .tx { grid-column: 2; }
 #scList .scrow > .when:empty { display: none; } #scList .scrow > .when:empty + .tx { grid-row: 1 / span 2; align-self: center; }
+  .scrow .when .imp { display: inline-block; color: #6b5200; background: #ffef9e; border-radius: 5px; font-size: 11px; font-weight: 700; line-height: 1.5; padding: 0 6px; }
 /* 2027/1/1 해성: 묶음마다 남은 건수, 완료는 접기 */
 #scList .schead { display: flex; align-items: baseline; gap: 6px; margin: 0; padding: 14px 0 4px; } #scList .schead b { font-size: 15px; color: var(--ink); } #scList .schead .n { margin-left: auto; font-size: 13px; }
 #scList .schead.late1 b, #scList .schead.late1 .n { color: var(--red); }
@@ -3709,7 +3710,9 @@ table.jnT th.who { background: #fafbfc; }
   function scBack(sn) { scData = JSON.parse(sn.d); if (scHomeR && sn.h) scHomeR.list = JSON.parse(sn.h); }
   /** 시간순. 「오전 중」은 오전 시각 뒤, 「오후 중」은 오후 근무 시각 뒤, 시간 없는 건은 맨 뒤 */
   function scTimeKey(t) { return t === '오전 중' ? '11:59' : t === '오후 중' ? '17:59' : t || '99'; }
-  function scSortL(a) { a.sort(function (x, y) { return (x.date + scTimeKey(x.time)).localeCompare(y.date + scTimeKey(y.time)); }); return a; }
+  /** 날짜 → 중요 → 시간 순. 중요를 풀면 원래 시간 자리로 (_n = 받은 순서, 시간이 같을 때 기준) */
+  var scSeq = 0;
+  function scSortL(a) { function k(x) { return x.date + (x.imp ? '0' : '1') + scTimeKey(x.time); } a.forEach(function (x) { if (!x._n) x._n = ++scSeq; }); a.sort(function (x, y) { return k(x).localeCompare(k(y)) || x._n - y._n; }); return a; }
   function scEach(id, fn) {
     Object.keys(scData).forEach(function (k) { scData[k].forEach(function (x) { if (x.id === id) fn(x); }); });
     if (scHomeR) scHomeR.list.forEach(function (x) { if (x.id === id) fn(x); });
@@ -3786,7 +3789,7 @@ table.jnT th.who { background: #fafbfc; }
     var old = moved ? '<span class="old">' + esc(md2(x.date0 || x.date) + (x.time0 && x.time0 !== '-' ? ' ' + x.time0 : '')) + '</span>' : '';
     var h = '<div class="scrow' + (done ? ' sdone' : '') + (cx ? ' cx' : '') + (x.tmp ? ' pend' : '') + '" data-sr="' + esc(x.id) + '"' + (x.by ? ' data-by="' + esc(x.by) + '"' : '') + '>' +
       (scInfo && scInfo.canAdd && !x.tmp ? '<button class="ck" data-ck="' + esc(x.id) + '" role="checkbox" aria-checked="' + done + '" aria-label="완료">' + (done ? '✓' : '') + '</button>' : '') +
-      '<div class="when">' + (scLate(x) ? '<span class="late" title="지난 미완료"></span>' : '') + old + (inDay ? '' : '<span class="wd">' + (x.date ? esc(md(x.date)) : '미정') + '</span>') + (x.time ? '<span class="wt">' + esc(x.time) + '</span>' : '') + '</div>' +
+      '<div class="when">' + (x.imp && x.st === '예정' ? '<span class="imp">중요</span>' : '') + (scLate(x) ? '<span class="late" title="지난 미완료"></span>' : '') + old + (inDay ? '' : '<span class="wd">' + (x.date ? esc(md(x.date)) : '미정') + '</span>') + (x.time ? '<span class="wt">' + esc(x.time) + '</span>' : '') + '</div>' +
       '<div class="tx" data-tg="' + esc(x.id) + '"><div class="main"><span class="sctag t' + esc(x.type) + '">' + esc(x.type) + '</span>' +
       (x.vendor ? '<b>' + esc(x.vendor) + '</b> ' : '') + esc(x.text) + '</div>' +
       (moved ? '<span class="chg">변경</span>' : '') + (SC_ST[x.st] ? '<span class="st">' + SC_ST[x.st] + '</span>' : '') +
@@ -3803,6 +3806,7 @@ table.jnT th.who { background: #fafbfc; }
     if (can) {
       h += '<div style="display:flex;gap:6px;margin-top:6px"><input class="in" data-mi="' + esc(x.id) + '" maxlength="200" placeholder="특이사항 메모" style="padding:8px 10px;font-size:14px"><button class="mini" data-ms="' + esc(x.id) + '">메모</button></div>';
       h += '<div class="acts"><button class="mini" data-ed="' + esc(x.id) + '">수정</button>' +
+        (scInfo.pin && x.st === '예정' ? '<button class="mini" data-pin="' + esc(x.id) + '">' + (x.imp ? '중요 해제' : '중요') + '</button>' : '') +
         (x.st === '예정' ? '<button class="mini" data-st="hold" data-id="' + esc(x.id) + '">연기</button><button class="mini" data-st="cancel" data-id="' + esc(x.id) + '" data-l="한 번 더 누르면 취소">취소</button>' :
           '<button class="mini" data-st="undo" data-id="' + esc(x.id) + '">예정으로 되돌리기</button>') +
         (x.mine || (scInfo && scInfo.isAdmin) ? '<button class="mini" data-sd="' + esc(x.id) + '" data-l="한 번 더 누르면 삭제">삭제</button>' : '') + '</div>';
@@ -3843,7 +3847,7 @@ table.jnT th.who { background: #fafbfc; }
         scOpen[el.dataset.tg] = !scOpen[el.dataset.tg];
         var x = scById[el.dataset.tg]; if (!x) return;
         var row = el.closest('.scrow'), tmp = document.createElement('div');
-        tmp.innerHTML = scRowHtml(x, box.id === 'lvCday'); row.replaceWith(tmp.firstChild); bindScDel(box);
+        tmp.innerHTML = scRowHtml(x, box.id === 'lvCday' || !!(scHomeR && (x.date === scHomeR.today || x.date === dAdd(scHomeR.today, 1)))); row.replaceWith(tmp.firstChild); bindScDel(box);
       };
     });
     box.querySelectorAll('[data-st]').forEach(function (b) {
@@ -3871,6 +3875,19 @@ table.jnT th.who { background: #fafbfc; }
           toast('메모 저장'); scOpen[id] = true; scShow();
         })
           .catch(function (e) { toast(e.message); b.disabled = false; });
+      };
+    });
+    // 2027/1/1 해성: 중요로 지정하면 그날 맨 위. 서버 SchedPin.gs가 있을 때만 버튼이 보임
+    box.querySelectorAll('[data-pin]').forEach(function (b) {
+      b.onclick = function (ev) {
+        ev.stopPropagation();
+        var id = b.dataset.pin, x = scById[id]; if (!x || !scHold(id)) return;
+        var on = !x.imp, snap = scSnap();
+        scEach(id, function (y) { y.imp = on; });
+        Object.keys(scData).forEach(function (k) { scSortL(scData[k]); }); if (scHomeR) scSortL(scHomeR.list);
+        scOpen[id] = false; scShow();
+        call('apiSchedPin', token, id, on).then(function () { toast(on ? '중요 지정' : '중요 해제'); })
+          .catch(function (e) { scBack(snap); scShow(); toast(e.message); scResync(); }).then(function () { scFree(id); });
       };
     });
     box.querySelectorAll('[data-ed]').forEach(function (b) {
@@ -3918,7 +3935,8 @@ table.jnT th.who { background: #fafbfc; }
       if (inSched === null) $('inMsg').textContent = '오늘 예정 업무를 불러오지 못했어요.';
     });
   }
-  var scFinOpen = {}; // 펼친 완료 묶음
+  var scFinOpen = {}; // 펼친 묶음 (완료, 14일 지난 업무)
+  function scFoldHtml(key, label, rows) { var on = !!scFinOpen[key]; return '<button class="scDoneB" data-fin="' + key + '" aria-expanded="' + on + '">' + label + '</button>' + (on ? rows.join('') : ''); }
   function renderSchedHome() {
     var r = scHomeR; if (!r) return;
       var tm = dAdd(r.today, 1), g = { p: [], t: [], n: [], l: [], u: [] };
@@ -3929,8 +3947,11 @@ table.jnT th.who { background: #fafbfc; }
         var a = g[k[0]]; if (!a.length) return;
         var rest = a.filter(function (x) { return x.st !== '완료'; }), fin = a.filter(function (x) { return x.st === '완료'; });
         var n = rest.filter(function (x) { return x.st === '예정'; }).length, row = function (x) { return scRowHtml(x, !!k[2]); }; // 금일·명일은 머리에 날짜가 있어 줄마다 적지 않음
-        h += '<div class="schead' + (k[0] === 'p' && n ? ' late1' : '') + '"><b>' + k[1] + '</b>' + (k[2] ? '<span>' + esc(md(k[2])) + '</span>' : '') + '<span class="n">' + n + '건</span></div>' + rest.map(row).join('');
-        if (fin.length) h += '<button class="scDoneB" data-fin="' + k[0] + '" aria-expanded="' + !!scFinOpen[k[0]] + '">완료 ' + fin.length + '</button>' + (scFinOpen[k[0]] ? fin.map(row).join('') : '');
+        h += '<div class="schead' + (k[0] === 'p' && n ? ' late1' : '') + '"><b>' + k[1] + '</b>' + (k[2] ? '<span>' + esc(md(k[2])) + '</span>' : '') + '<span class="n">' + n + '건</span></div>';
+        // 오래 쌓인 미완료는 접어 둠 (14일 기준은 예전 서버가 보내던 범위와 같음)
+        var old = k[0] === 'p' ? rest.filter(function (x) { return x.date < dAdd(r.today, -14); }) : [];
+        h += rest.filter(function (x) { return old.indexOf(x) < 0; }).map(row).join('') + (old.length ? scFoldHtml('old', '14일 지난 업무 ' + old.length, old.map(row)) : '');
+        if (fin.length) h += scFoldHtml(k[0], '완료 ' + fin.length, fin.map(row));
       });
       $('scList').className = '';
       $('scList').innerHTML = h || '<div class="emptyIl"><img src="assets/illust/empty_sched.png" alt="" width="64" height="64"><div class="muted">예정 업무 없음</div></div>';
@@ -4155,7 +4176,7 @@ table.jnT th.who { background: #fafbfc; }
     return '<div class="fsDay' + (cls ? ' ' + cls : '') + '"><h3>' + (name ? name + ' ' : '') + esc(md(d)) + (hol ? ' · ' + esc(hol) : '') + '</h3>' +
       (p.length ? '<h4>휴가·근무</h4>' + p.join('') : '') +
       (j.length ? '<h4>예정 업무 ' + j.length + '건</h4>' + j.map(function (x) { // 여럿이 보는 화면이라 업체 전화번호는 넣지 않음
-        return fsLine('#8a63e8', [x.type === '이사' ? '이사' : '', x.time, x.vendor, x.text].filter(Boolean).join(' '), SC_ST[x.st] || '', x.st === '완료' ? 'sd' : '');
+        return fsLine('#8a63e8', [x.type === '이사' ? '이사' : '', x.time, x.vendor, x.text].filter(Boolean).join(' '), SC_ST[x.st] || (x.imp && x.st === '예정' ? '중요' : ''), x.st === '완료' ? 'sd' : '');
       }).join('') : '') +
       (p.length + j.length ? '' : '<div class="muted">등록된 일정 없음</div>') + '</div>';
   }
