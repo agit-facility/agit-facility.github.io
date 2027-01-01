@@ -506,7 +506,9 @@
   .calkey span::before { content: ""; display: inline-block; width: 4px; height: 12px; margin-right: 5px; vertical-align: -2px; background: var(--c); }
   /* v0.8 예정 업무 */
   @media (max-width: 599px) { .scrow .when { width: 70px; font-size: 12px; line-height: 1.4; } }
-  .scrow .ck { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; font-size: 14px; line-height: 1; padding: 0; }
+  /* 2027/1/1 해성: 동그라미가 커서 20px 네모로. 누르는 영역은 44px 유지 */
+  .scrow .ck { flex: none; position: relative; width: 20px; height: 20px; margin: 0 2px; border-radius: 5px; border: 2px solid var(--ink); background: #fff; font-size: 11px; line-height: 1; padding: 0; }
+  .scrow .ck::after { content: ""; position: absolute; inset: -14px; }
   .scrow.sdone .ck { background: var(--ink); color: var(--y); }
   .scrow.sdone .tx .main, .scrow.sdone .when { color: #9a9a94; text-decoration: line-through; }
   .scrow.cx .tx .main, .scrow.cx .when { color: #9a9a94; }
@@ -860,6 +862,12 @@ table.jnT td.who { vertical-align: middle; text-align: center; }
 #scList .scrow > .when { grid-column: 2; width: auto; display: flex; gap: 6px; align-items: center; font-size: 12px; line-height: 1.3; }
 #scList .scrow > .when .wd, #scList .scrow > .when .wt { display: inline; }
 #scList .scrow > .tx { grid-column: 2; }
+#scList .scrow > .when:empty { display: none; } #scList .scrow > .when:empty + .tx { grid-row: 1 / span 2; align-self: center; }
+/* 2027/1/1 해성: 묶음마다 남은 건수, 완료는 접기 */
+#scList .schead { display: flex; align-items: baseline; gap: 6px; margin: 0; padding: 14px 0 4px; } #scList .schead b { font-size: 15px; color: var(--ink); } #scList .schead .n { margin-left: auto; font-size: 13px; }
+#scList .schead.late1 b, #scList .schead.late1 .n { color: var(--red); }
+#scList .scDoneB { display: flex; align-items: center; min-height: 40px; padding: 0 8px 0 2px; border: 0; background: none; font-size: 13px; font-weight: 700; color: var(--sub); }
+#scList .scDoneB::before { content: ""; width: 6px; height: 6px; margin: 0 9px 0 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); } #scList .scDoneB[aria-expanded="true"]::before { transform: rotate(45deg); }
 #scList .scrow > .pendTx, #scList .scrow > button:not(.ck) { grid-column: 2; justify-self: end; }
 .lvNav { display: inline-flex; gap: 6px; }
 .lvLedWrap { overflow-x: auto; }
@@ -3777,7 +3785,7 @@ table.jnT th.who { background: #fafbfc; }
     var done = x.st === '완료', cx = x.st === '취소' || x.st === '연기', moved = x.date0 || x.time0;
     var old = moved ? '<span class="old">' + esc(md2(x.date0 || x.date) + (x.time0 && x.time0 !== '-' ? ' ' + x.time0 : '')) + '</span>' : '';
     var h = '<div class="scrow' + (done ? ' sdone' : '') + (cx ? ' cx' : '') + (x.tmp ? ' pend' : '') + '" data-sr="' + esc(x.id) + '"' + (x.by ? ' data-by="' + esc(x.by) + '"' : '') + '>' +
-      (scInfo && scInfo.canAdd && !x.tmp ? '<button class="ck" data-ck="' + esc(x.id) + '" aria-label="완료">' + (done ? '✓' : '') + '</button>' : '') +
+      (scInfo && scInfo.canAdd && !x.tmp ? '<button class="ck" data-ck="' + esc(x.id) + '" role="checkbox" aria-checked="' + done + '" aria-label="완료">' + (done ? '✓' : '') + '</button>' : '') +
       '<div class="when">' + (scLate(x) ? '<span class="late" title="지난 미완료"></span>' : '') + old + (inDay ? '' : '<span class="wd">' + (x.date ? esc(md(x.date)) : '미정') + '</span>') + (x.time ? '<span class="wt">' + esc(x.time) + '</span>' : '') + '</div>' +
       '<div class="tx" data-tg="' + esc(x.id) + '"><div class="main"><span class="sctag t' + esc(x.type) + '">' + esc(x.type) + '</span>' +
       (x.vendor ? '<b>' + esc(x.vendor) + '</b> ' : '') + esc(x.text) + '</div>' +
@@ -3910,16 +3918,24 @@ table.jnT th.who { background: #fafbfc; }
       if (inSched === null) $('inMsg').textContent = '오늘 예정 업무를 불러오지 못했어요.';
     });
   }
+  var scFinOpen = {}; // 펼친 완료 묶음
   function renderSchedHome() {
     var r = scHomeR; if (!r) return;
       var tm = dAdd(r.today, 1), g = { p: [], t: [], n: [], l: [], u: [] };
       r.list.forEach(function (x) { (!x.date ? g.u : x.date < r.today ? g.p : x.date === r.today ? g.t : x.date === tm ? g.n : g.l).push(x); });
       inSched = g.t.filter(function (x) { return x.st === '예정'; }).length; internGreet();
       var h = '';
-      [['p', '지난 미완료'], ['t', '금일'], ['n', '명일'], ['l', '이후'], ['u', '날짜 미정']].forEach(function (k) { if (g[k[0]].length) h += '<div class="schead">' + k[1] + '</div>' + g[k[0]].map(function (x) { return scRowHtml(x); }).join(''); });
+      [['p', '지난 미완료'], ['t', '금일', r.today], ['n', '명일', tm], ['l', '이후'], ['u', '날짜 미정']].forEach(function (k) {
+        var a = g[k[0]]; if (!a.length) return;
+        var rest = a.filter(function (x) { return x.st !== '완료'; }), fin = a.filter(function (x) { return x.st === '완료'; });
+        var n = rest.filter(function (x) { return x.st === '예정'; }).length, row = function (x) { return scRowHtml(x, !!k[2]); }; // 금일·명일은 머리에 날짜가 있어 줄마다 적지 않음
+        h += '<div class="schead' + (k[0] === 'p' && n ? ' late1' : '') + '"><b>' + k[1] + '</b>' + (k[2] ? '<span>' + esc(md(k[2])) + '</span>' : '') + '<span class="n">' + n + '건</span></div>' + rest.map(row).join('');
+        if (fin.length) h += '<button class="scDoneB" data-fin="' + k[0] + '" aria-expanded="' + !!scFinOpen[k[0]] + '">완료 ' + fin.length + '</button>' + (scFinOpen[k[0]] ? fin.map(row).join('') : '');
+      });
       $('scList').className = '';
       $('scList').innerHTML = h || '<div class="emptyIl"><img src="assets/illust/empty_sched.png" alt="" width="64" height="64"><div class="muted">예정 업무 없음</div></div>';
       bindScDel($('scList'));
+      $('scList').querySelectorAll('[data-fin]').forEach(function (b) { b.onclick = function () { var k = b.dataset.fin; scFinOpen[k] = !scFinOpen[k]; renderSchedHome(); var n = $('scList').querySelector('[data-fin="' + k + '"]'); if (n) n.focus({ preventScroll: true }); }; });
       renderSum();
   }
   /** 구분 버튼. 12/28 「기타」는 새로 고를 수 없고, 이미 「기타」로 등록된 건을 수정할 때만 보임 */
