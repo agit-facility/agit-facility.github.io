@@ -1453,7 +1453,7 @@ table.jnT th.who { background: #fafbfc; }
     <div id="tHome" class="tab">
       <div class="top"><h2>오늘</h2></div>
       <div class="pad">
-        <div class="gdBar hide" id="gdBar"><span><b>가오픈 기간</b> · <span id="gdBarT">연습용입니다. 공식 기록은 기존 방식대로 남겨 주세요.</span></span><button class="mini" id="gdBarGo">사용 안내</button></div>
+        <div class="gdBar hide" id="gdBar"><span><b id="gdBarH">가오픈 기간</b> · <span id="gdBarT">연습용입니다. 공식 기록은 기존 방식대로 남겨 주세요.</span></span><button class="mini" id="gdBarGo">사용 안내</button></div>
         <div class="homeTop">
           <div class="searchRow"><input class="search" id="homeQ" type="search" aria-label="자재 검색" placeholder="자재 검색 (예: 테이프, ㅌㅇㅍ)"><button class="scanBtn" data-scan><i class="ic" data-ic="camera"></i>QR 스캔</button></div>
           <div class="inCard" id="inCard">
@@ -4993,6 +4993,7 @@ table.jnT th.who { background: #fafbfc; }
   // ----- 사용 안내 -----
   // GD_ON을 false로 바꾸면 메뉴·창·첫 로그인 안내가 모두 사라짐. GD_TRIAL은 가오픈 안내 줄이 보이는 기간(첫날, 마지막 날)
   var GD_ON = true, GD_TRIAL = ['2026-12-28', '2027-01-05'];
+  function gdReal() { return kDay() >= '2027-01-01'; }
   function gdTrial() { var d = kDay(); return GD_ON && d >= GD_TRIAL[0] && d <= GD_TRIAL[1]; }
   function gdPages() {
     var ph = !matchMedia('(min-width: 900px)').matches, viewer = me && me.role === '열람자';
@@ -5001,8 +5002,13 @@ table.jnT th.who { background: #fafbfc; }
       ph ? '<b>홈 화면에 앱 추가</b>를 먼저 하고, 추가한 아이콘으로 열어 로그인합니다.' : 'PC는 <b>크롬</b>으로 열고 주소창 오른쪽 <b>별표</b>를 눌러 북마크에 저장합니다. PC와 휴대폰에서 각각 한 번씩 로그인합니다.',
       '아이폰은 사파리에서 로그인했어도 아이콘에서 한 번 더 로그인할 수 있습니다.',
       '비밀번호를 잊으면 관리자에게 <b>재발급</b>을 요청합니다. 변경은 「내 정보」에서 합니다.'].concat(/SamsungBrowser/i.test(navigator.userAgent) ? ['화면이 어둡게 보이면 삼성 인터넷 <b>메뉴</b>에서 <b>「밝은 웹페이지」</b>를 누릅니다.'] : [])]];
-    if (gdTrial()) P.push(['trial', '가오픈', [
-      kDay() >= '2027-01-01' ? '<b>일일 업무와 시설 점검은 1월부터 앱에만</b> 기록합니다. 연습이 아니라 실제 기록입니다.' : '<b>공식 기록은 기존 방식대로</b> 남깁니다. 앱에는 연습으로 입력합니다.',
+    // 1/1 해성: 1월 기록부터 정식 기록. 일일 업무·시설 점검은 1/4부터 매일, 나머지는 해당 일이 있을 때
+    if (gdTrial() && gdReal()) P.push(['trial', '1월 시작', [
+      '<b>일일 업무와 시설 점검</b>은 1월 4일부터 앱에만 작성합니다.',
+      (on('tStock') ? '휴가, 예정 업무, 자재 입출고' : '휴가') + '는 <b>해당하는 일이 있을 때</b> 앱에 기록합니다.',
+      '1월 날짜의 기록은 모두 <b>실제 기록</b>입니다. 잘못 넣었으면 바로 취소하거나 관리자에게 알립니다.']]);
+    else if (gdTrial()) P.push(['trial', '가오픈', [
+      '<b>공식 기록은 기존 방식대로</b> 남깁니다. 앱에는 연습으로 입력합니다.',
       '연습은 <b>12월 날짜</b>로 합니다. 12월 기록은 정식 사용 전에 정리합니다.',
       ].concat(on('tStock') ? ['자재 출고 연습은 실제 수량이 바뀌므로 등록 직후 <b>「등록 취소」</b>를 누릅니다.'] : []).concat(on('tLeave') ? [otOnly() ? '대휴 신청 연습은 휴가의 <b>「+ 연장근무 등록」</b>으로 12월 연장근무를 넣고, 인정받은 뒤 합니다.' : '대휴 신청 연습은 휴가의 <b>「+ 근무 등록」</b>으로 12월 주말 근무를 먼저 넣고 합니다.'] : [])]);
     if (on('tHome')) P.push(['tHome', '오늘', mtMe ? ['달력에서 <b>날짜</b>를 누르면 그날의 휴가가 나옵니다. 시설 파트와 함께 봅니다.'] : [
@@ -5012,7 +5018,7 @@ table.jnT th.who { background: #fafbfc; }
     if (on('tLeave')) P.push(['tLeave', '휴가', [
       '<b>「대휴 신청」</b>에서 날짜를 누릅니다. 한 번 누르면 종일, 두 번 오전, 세 번 오후입니다.',
       '제출하면 승인 대기로 표시되고, <b>승인되면 달력에 표시</b>됩니다.',
-      '연차는 기존대로 결재받은 뒤 <b>「+ 연차 등록」</b>으로 날짜만 넣습니다.'].concat(gdTrial() ? [] : ['대휴는 <b>지류 신청서 없이 앱으로만</b> 신청합니다.']).concat(lv && lv.hour ? ['연장근무는 <b>「' + (otOnly() ? '+ 연장근무 등록' : '+ 근무 등록') + '」</b>으로 넣습니다. 팀장이 인정한 시간은 대휴 신청서의 <b>「시간」</b>으로 조기 퇴근·지연 출근에 씁니다.'] : []).concat(otOnly() ? ['주말 근무·출근 변경·파견은 담당자(' + esc(lv.workWho || '우디·하기·빌리·호프') + ')가 등록합니다.'] : []).concat(lv && lv.canAdmin ? ['승인자: <b>「승인 관리」</b>에서 승인하거나 사유를 적어 반려합니다.'] : [])]);
+      '연차는 기존대로 결재받은 뒤 <b>「+ 연차 등록」</b>으로 날짜만 넣습니다.'].concat(!gdReal() ? [] : ['대휴는 <b>지류 신청서 없이 앱으로만</b> 신청합니다.']).concat(lv && lv.hour ? ['연장근무는 <b>「' + (otOnly() ? '+ 연장근무 등록' : '+ 근무 등록') + '」</b>으로 넣습니다. 팀장이 인정한 시간은 대휴 신청서의 <b>「시간」</b>으로 조기 퇴근·지연 출근에 씁니다.'] : []).concat(otOnly() ? ['주말 근무·출근 변경·파견은 담당자(' + esc(lv.workWho || '우디·하기·빌리·호프') + ')가 등록합니다.'] : []).concat(lv && lv.canAdmin ? ['승인자: <b>「승인 관리」</b>에서 승인하거나 사유를 적어 반려합니다.'] : [])]);
     if (on('tCal') && !viewer) P.push(['tCal', '일지', [
       ph ? '<b>일일 업무</b>: 내 업무를 확인하고 추가·수정합니다. 작성은 PC가 편합니다.' : '<b>일일 업무</b>: 표에서 내 이름의 시간 칸을 눌러 작성합니다.',
       '<b>시설 점검</b>: 구역을 고르고 O·X를 누른 뒤 저장합니다. X를 누르면 특이사항을 적습니다.'].concat(mtMe ? [] : ['<b>업무분류</b>: 작업 내용을 입력하면 대분류·중분류를 찾아 줍니다.'])]);
@@ -5061,7 +5067,7 @@ table.jnT th.who { background: #fafbfc; }
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) vidClose(); });
   function gdOpen(k) { $('vGuide').classList.remove('hide'); gdDraw(k); }
   function gdClose() { $('vGuide').classList.add('hide'); }
-  function gdBar() { if (kDay() >= '2027-01-01') $('gdBarT').textContent = '일일 업무와 시설 점검은 앱에만 기록해 주세요.'; $('gdBar').classList.toggle('hide', !gdTrial()); }
+  function gdBar() { if (gdReal()) { $('gdBarH').textContent = '1월 4일부터'; $('gdBarT').textContent = '일일 업무와 시설 점검은 앱에만 작성합니다.'; } $('gdBar').classList.toggle('hide', !gdTrial()); }
   $('meGuide').classList.toggle('hide', !GD_ON);
   $('meGuide').onclick = function () { meClose(); gdOpen(curTab()); };
   $('gdBarGo').onclick = function () { gdOpen('trial'); };
