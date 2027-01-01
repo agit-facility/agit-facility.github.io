@@ -479,7 +479,6 @@
   .lvcal .nm.wk.out { border-left: 3px solid #f2b800; background: #ffef9e; }
   .lvcal .nm.wk.chg { border-left: 3px solid #1e9e4a; background: #dcf3e3; } /* 12/23 해성: 평일 출근 변경은 주말 근무와 나눔 */
   /* 휴가·근무는 종류마다 한 줄. 칸이 좁으면 간격·글자를 조금 줄이고, 그래도 길면 묶음째 다음 줄로 */
-  .dayG { display: inline-block; margin-right: 12px; font-size: 14px; }
   .lvcal .dc .nm.cg, #calFs .fl.cg { display: flex; flex-wrap: wrap; column-gap: 6px; white-space: normal; } .cg .g { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; } .cg .g > :last-child { white-space: nowrap; }
   .calLines { container-type: inline-size; }
   @container (max-width: 135px) { .lvcal .dc .nm.cgT { column-gap: 3px; letter-spacing: -.45px; margin-right: -4px; padding-right: 0; } .lvcal .nm.cgT .k { font-size: 9px; margin-left: 1px; } }
@@ -870,6 +869,10 @@ table.jnT td.who { vertical-align: middle; text-align: center; }
 #scList .scDoneB { display: flex; align-items: center; min-height: 40px; padding: 0 8px 0 2px; border: 0; background: none; font-size: 13px; font-weight: 700; color: var(--sub); }
 #scList .scDoneB::before { content: ""; width: 6px; height: 6px; margin: 0 9px 0 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); } #scList .scDoneB[aria-expanded="true"]::before { transform: rotate(45deg); }
 #scList .scrow > .pendTx, #scList .scrow > button:not(.ck) { grid-column: 2; justify-self: end; }
+/* 2027/1/1 해성: 날짜 상세의 예정 업무도 목록처럼 시간을 작게 위로, 태그·내용은 같은 왼쪽 선 */
+#lvCday .scrow[data-sr] { display: block; }
+#lvCday .scrow[data-sr] > .when { width: auto; display: flex; gap: 6px; align-items: center; font-size: 12px; line-height: 1.3; margin-bottom: 2px; }
+#lvCday .scrow[data-sr] > .when:empty { display: none; }
 .lvNav { display: inline-flex; gap: 6px; }
 .lvLedWrap { overflow-x: auto; }
 table.lvLed { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -3782,13 +3785,14 @@ table.jnT th.who { background: #fafbfc; }
   /** 업체 담당자: 서버 SchedContact.gs가 업무 ID별로 따로 보내 줌. 방금 넣거나 고친 건은 화면 값 사용 */
   var scCon = {};
   function scContactOf(x) { return x.type !== '업체' ? '' : x.contact != null ? x.contact : scCon[x.id] || ''; }
-  function scRowHtml(x, inDay) {
+  /** 2027/1/1 해성: 완료 칸은 예정 업무 목록에만. 날짜 상세(noCk)는 보기 위주, 완료 건은 가로줄로 구분 */
+  function scRowHtml(x, inDay, noCk) {
     scById[x.id] = x;
     var ct = scContactOf(x);
     var done = x.st === '완료', cx = x.st === '취소' || x.st === '연기', moved = x.date0 || x.time0;
     var old = moved ? '<span class="old">' + esc(md2(x.date0 || x.date) + (x.time0 && x.time0 !== '-' ? ' ' + x.time0 : '')) + '</span>' : '';
     var h = '<div class="scrow' + (done ? ' sdone' : '') + (cx ? ' cx' : '') + (x.tmp ? ' pend' : '') + '" data-sr="' + esc(x.id) + '"' + (x.by ? ' data-by="' + esc(x.by) + '"' : '') + '>' +
-      (scInfo && scInfo.canAdd && !x.tmp ? '<button class="ck" data-ck="' + esc(x.id) + '" role="checkbox" aria-checked="' + done + '" aria-label="완료">' + (done ? '✓' : '') + '</button>' : '') +
+      (scInfo && scInfo.canAdd && !x.tmp && !noCk ? '<button class="ck" data-ck="' + esc(x.id) + '" role="checkbox" aria-checked="' + done + '" aria-label="완료">' + (done ? '✓' : '') + '</button>' : '') +
       '<div class="when">' + (x.imp && x.st === '예정' ? '<span class="imp">중요</span>' : '') + (scLate(x) ? '<span class="late" title="지난 미완료"></span>' : '') + old + (inDay ? '' : '<span class="wd">' + (x.date ? esc(md(x.date)) : '미정') + '</span>') + (x.time ? '<span class="wt">' + esc(x.time) + '</span>' : '') + '</div>' +
       '<div class="tx" data-tg="' + esc(x.id) + '"><div class="main"><span class="sctag t' + esc(x.type) + '">' + esc(x.type) + '</span>' +
       (x.vendor ? '<b>' + esc(x.vendor) + '</b> ' : '') + esc(x.text) + '</div>' +
@@ -3796,16 +3800,18 @@ table.jnT th.who { background: #fafbfc; }
       (x.memo && x.memo.length ? ' <span class="small">· 메모 ' + x.memo.length + '</span>' : '') +
       (ct || x.phone ? '<div>' + (ct ? '<span class="scCt">업체 담당자 ' + esc(ct) + '</span>' : '') + (x.phone ? '<a class="tel" href="tel:' + esc(x.phone) + '" target="_top">' + IC.phone + ' ' + esc(x.phone) + '</a>' : '') + '</div>' : '') +
       ((x.owner || x.tmp || done) ? '<div class="small">' + [x.owner ? '담당 ' + esc(x.owner) : '', x.tmp ? '<span class="pendTx">저장 중</span>' : done ? '완료 ' + esc(x.doneBy) + ' ' + esc(String(x.doneAt).slice(5)) : ''].filter(String).join(' · ') + '</div>' : '') +
-      (scOpen[x.id] ? scMoreHtml(x) : '') + '</div></div>';
+      (scOpen[x.id] ? scMoreHtml(x, noCk) : '') + '</div></div>';
     return h;
   }
-  function scMoreHtml(x) {
+  function scMoreHtml(x, noCk) {
+    // 목록에 없는 업무(61일 뒤 등)는 날짜 상세에서만 보이므로 여기에 완료 버튼을 둠
+    var fin = noCk && x.st === '예정' && !(scHomeR && scHomeR.list.some(function (y) { return y.id === x.id; }));
     var can = scInfo && scInfo.canAdd, h = '<div class="scmore">';
     h += (x.memo || []).map(function (m) { return '<div class="scmemo">' + esc(m.text) + ' <span class="small">' + esc(m.by) + ' ' + esc(String(m.at).slice(5)) + '</span></div>'; }).join('');
     if (x.editBy) h += '<div class="small">수정 ' + esc(x.editBy) + '</div>';
     if (can) {
-      h += '<div style="display:flex;gap:6px;margin-top:6px"><input class="in" data-mi="' + esc(x.id) + '" maxlength="200" placeholder="특이사항 메모" style="padding:8px 10px;font-size:14px"><button class="mini" data-ms="' + esc(x.id) + '">메모</button></div>';
-      h += '<div class="acts"><button class="mini" data-ed="' + esc(x.id) + '">수정</button>' +
+      h += '<div style="display:flex;gap:6px;margin-top:6px"><input class="in" data-mi="' + esc(x.id) + '" maxlength="200" placeholder="특이사항 메모" style="padding:8px 10px;font-size:14px"><button class="mini" style="flex:none" data-ms="' + esc(x.id) + '">메모</button></div>';
+      h += '<div class="acts">' + (fin ? '<button class="mini" data-st="done" data-id="' + esc(x.id) + '">완료</button>' : '') + '<button class="mini" data-ed="' + esc(x.id) + '">수정</button>' +
         (scInfo.pin && x.st === '예정' ? '<button class="mini" data-pin="' + esc(x.id) + '">' + (x.imp ? '중요 해제' : '중요') + '</button>' : '') +
         (x.st === '예정' ? '<button class="mini" data-st="hold" data-id="' + esc(x.id) + '">연기</button><button class="mini" data-st="cancel" data-id="' + esc(x.id) + '" data-l="한 번 더 누르면 취소">취소</button>' :
           '<button class="mini" data-st="undo" data-id="' + esc(x.id) + '">예정으로 되돌리기</button>') +
@@ -3847,14 +3853,14 @@ table.jnT th.who { background: #fafbfc; }
         scOpen[el.dataset.tg] = !scOpen[el.dataset.tg];
         var x = scById[el.dataset.tg]; if (!x) return;
         var row = el.closest('.scrow'), tmp = document.createElement('div');
-        tmp.innerHTML = scRowHtml(x, box.id === 'lvCday' || !!(scHomeR && (x.date === scHomeR.today || x.date === dAdd(scHomeR.today, 1)))); row.replaceWith(tmp.firstChild); bindScDel(box);
+        tmp.innerHTML = scRowHtml(x, box.id === 'lvCday' || !!(scHomeR && (x.date === scHomeR.today || x.date === dAdd(scHomeR.today, 1))), box.id === 'lvCday'); row.replaceWith(tmp.firstChild); bindScDel(box);
       };
     });
     box.querySelectorAll('[data-st]').forEach(function (b) {
       b.onclick = function (ev) {
         ev.stopPropagation();
         function go() {
-          var id = b.dataset.id, act = b.dataset.st, nx = { hold: '연기', cancel: '취소', undo: '예정' }[act], snap = scSnap(), nk = me ? me.nick : '', at = scNow();
+          var id = b.dataset.id, act = b.dataset.st, nx = { done: '완료', hold: '연기', cancel: '취소', undo: '예정' }[act], snap = scSnap(), nk = me ? me.nick : '', at = scNow();
           if (!scHold(id)) return;
           scEach(id, function (y) { y.st = nx; y.doneBy = nx === '예정' ? '' : nk; y.doneAt = nx === '예정' ? '' : at; });
           scShow();
@@ -4361,11 +4367,11 @@ table.jnT th.who { background: #fafbfc; }
       // 12/22 해성: 「휴가 0명 · 휴가자 없음」처럼 두 번 쓰지 않음. 있는 것만 「휴가 2명」 머리와 목록, 다 비면 그림 한 번만 (벤치: 구글 캘린더 하루 보기)
       var wk = (wkData[d] || []).filter(function (x) { return !wkVac(x); }), wv = (wkData[d] || []).filter(wkVac);
       if (list.length || wv.length) h += '<div class="schead">휴가' + (list.length ? ' ' + countOn(d) + '명' : '') + '</div>';
-      if (list.length) h += '<div>' + calLines(list, [], d, true)[0].g.map(function (g) { return '<span class="dayG">' + esc(g.who.join('·')) + ' <span class="small">' + esc(g.t) + '</span></span>'; }).join('') + '</div>';
+      if (list.length) h += vacDayHtml(list);
       if (wv.length) h += moreWrap(wkDayHtml(wv), 'wv' + d);
       if (pend) h += '<div class="small" style="margin-top:6px">승인 대기 (' + esc(pend) + ')</div>';
       if (!wkOff) h += (wk.length ? '<div class="schead">근무 현황</div>' : '') + (wk.length ? moreWrap(wkDayHtml(wk), 'wk' + d) : '');
-      if (!scOff && sc.length) h += '<div class="schead">예정 업무 ' + sc.length + '건</div>' + moreWrap(sc.map(function (x) { return scRowHtml(x, true); }), 'sc' + d);
+      if (!scOff && sc.length) h += '<div class="schead">예정 업무 ' + sc.length + '건</div>' + moreWrap(sc.map(function (x) { return scRowHtml(x, true, true); }), 'sc' + d);
       $('lvCday').innerHTML = h;
       $('lvCdayX').onclick = dayClose;
       bindScDel($('lvCday'));
@@ -4830,6 +4836,19 @@ table.jnT th.who { background: #fafbfc; }
       (x.time ? ' <span class="k">' + esc(+x.time) + '시 출근</span>' : '') + (x.hours ? ' <span class="k">' + esc(WK_SHIFT.indexOf(x.type) >= 0 ? x.hours + '시간' : x.hours.replace('-', '~')) + '</span>' : '') + (x.memo ? ' <span class="k">' + esc(x.memo) + '</span>' : '') + '</div>' +
       (x.tmp ? '<span class="pendTx">저장 중</span>' : wkInfo && wkInfo.canEdit ? '<button class="mini" data-wd="' + esc(x.id) + '">삭제</button>' : '') + '</div>';
   }
+  /** 2027/1/1 해성: 날짜 상세의 휴가도 근무 현황과 같은 네모 태그로. 종류(연차·대휴)마다 한 줄, 반차는 이름 옆에 */
+  function vacDayHtml(list) {
+    var by = {}, order = [];
+    list.slice().sort(function (a, b) { function n(x) { return !halfText(x.part) ? 0 : x.part === '오전' ? 1 : 2; } return n(a) - n(b); }).forEach(function (x) {
+      var k = x.kind || '휴가'; if (!by[k]) { by[k] = []; order.push(k); } by[k].push(x);
+    });
+    order.sort(function (a, b) { function n(k) { return k === '연차' ? 0 : k === '대휴' ? 1 : 2; } return n(a) - n(b); });
+    return order.map(function (k) {
+      return '<div class="scrow"><div class="when"></div><div class="tx"><span class="sctag tw tw-half">' + esc(k) + '</span>' + by[k].map(function (x) {
+        var h = halfText(x.part); return '<span class="wkp">' + esc(x.nick) + (h ? '<span class="k">' + esc(h) + '</span>' : '') + '</span>';
+      }).join('') + '</div></div>';
+    }).join('');
+  }
   /** 12/21 10번: 하루짜리 근무는 구분별로 한 줄 (예: 시차출근 우디 8시 · 제로 8시 · 하기 11시), 사람마다 × 로 삭제 */
   function wkDayHtml(list) {
     list = wkSort(list);
@@ -5026,7 +5045,7 @@ table.jnT th.who { background: #fafbfc; }
     if (on('tHome')) P.push(['tHome', '오늘', mtMe ? ['달력에서 <b>날짜</b>를 누르면 그날의 휴가와 주말 근무가 나옵니다. 휴가는 시설 파트와 함께 보고, 주말 근무는 회의실 파트만 나옵니다.'] : [
       '달력에서 <b>날짜</b>를 누르면 그날의 휴가·근무·예정 업무가 나옵니다.',
       viewer ? '「예정 업무」에서 이사·업체 방문 등 다음 일정을 확인합니다.' : '이사·업체 방문 등은 예정 업무의 <b>「+ 등록」</b>으로 넣습니다. 업체 담당자와 연락처는 아는 경우에만 적습니다.',
-      viewer ? '완료된 업무는 가로줄로 표시됩니다.' : '끝난 업무는 왼쪽 <b>동그라미</b>를 누르면 완료됩니다. 담당자가 아니어도 됩니다.']]);
+      viewer ? '완료된 업무는 가로줄로 표시됩니다.' : '끝난 업무는 「예정 업무」 목록에서 왼쪽 <b>네모</b>를 누르면 완료됩니다. 담당자가 아니어도 됩니다.']]);
     if (on('tLeave')) P.push(['tLeave', '휴가', [
       '<b>「대휴 신청」</b>에서 날짜를 누릅니다. 한 번 누르면 종일, 두 번 오전, 세 번 오후입니다.',
       '제출하면 승인 대기로 표시되고, <b>승인되면 달력에 표시</b>됩니다.',
