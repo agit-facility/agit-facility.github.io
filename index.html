@@ -173,22 +173,12 @@
   .inTag { background: var(--ink); color: var(--y); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
   .inMsg { font-size: 14px; color: var(--sub); line-height: 1.45; }
   /* 내 프로필 한 줄 (모바일 하단 · PC 상단 오른쪽) */
-  .pfRow { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; text-align: left; color: var(--ink); cursor: pointer; flex: 1; min-width: 0; font: inherit; }
-  .pfAv { position: relative; width: 42px; height: 42px; border-radius: 12px; background: #fff3b0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; letter-spacing: -0.5px; color: var(--ink); flex: none; }
-  .pfAv::after { display: none; content: ""; position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%; background: #1db954; border: 2px solid #fff; }
   .pfT { display: flex; flex-direction: column; min-width: 0; flex: 1; }
   .pfN { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pfN b { font-size: 15px; }
   .pfN span { font-weight: 700; font-size: 14px; }
   .pfS { font-size: 12.5px; color: #1e9e4a; margin-top: 2px; }
   .pfN .inTag { font-size: 11px; font-weight: 700; vertical-align: 2px; margin-left: 2px; }
-  .pfGo { font-size: 13px; color: var(--sub); white-space: nowrap; }
-  .pfRow.big { margin-top: 14px; cursor: default; }
-  .pfRow.big .pfAv { width: 56px; height: 56px; font-size: 17px; border-radius: 16px; }
-  .meList { margin-top: 12px; }
-  .meList button { display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 14px 2px; font-size: 15px; color: var(--ink); cursor: pointer; text-align: left; }
-  .meList button span { color: var(--sub); font-size: 13px; }
-  .meList #meRoleRow { cursor: default; }
   .pickGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
   .pickGrid button { border: 2px solid var(--line); background: #fff; border-radius: 14px; padding: 10px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; word-break: keep-all; text-align: center; line-height: 1.3; color: var(--ink); cursor: pointer; }
   .pickGrid button img { width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--ink); background: var(--y); }
@@ -206,8 +196,6 @@
     .me .brand { font-size: 20px; }
     .me .brand small { display: block; font-size: 11px; font-weight: 400; color: var(--sub); }
     .me .right { flex: none; gap: 14px; }
-    .me .pfRow { flex: none; }
-    .me .pfT { flex: none; }
     .me .links button { border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; background: #fff; color: var(--ink); }
     .me .links button:hover { background: var(--bg); }
     nav { top: 64px; bottom: 0; right: auto; width: 220px; height: auto; flex-direction: column; gap: 4px; padding: 24px 14px; border-top: 0; border-right: 1px solid var(--line); }
@@ -245,8 +233,7 @@
   /* 12/21 PC 내 정보: 휴대폰식 아래 창 대신 오른쪽 위 프로필 아래 펼침 창 (벤치: Google·GitHub·Microsoft 365) */
   @media (min-width: 900px) {
     #vMe.sheet { background: transparent; align-items: flex-start; justify-content: flex-end; padding: 68px 24px 0 0; }
-    #vMe .in2 { width: 340px; max-width: 340px; border-top: 0; border-radius: 14px; padding: 16px 16px 14px; max-height: calc(calc(100vh / var(--z, 1)) - 90px); box-shadow: 0 0 0 1px var(--line), 0 14px 36px rgba(0,0,0,.18); }
-    #vMe #meClose { display: none; }
+    #vMe .in2 { width: 368px; max-width: 368px; border-top: 0; border-radius: 20px; padding: 14px; max-height: calc(calc(100vh / var(--z, 1)) - 90px); box-shadow: 0 0 0 1px var(--line), 0 14px 36px rgba(0,0,0,.18); }
   }
   /* 12/21 대휴 탭(1600px 이상): 내 대휴 · 신청 달력 · 신청서 세 칸 */
   @media (min-width: 1600px) {
@@ -845,11 +832,9 @@
     .brandH small { display: none; }
     .brandCI { display: block; width: auto; height: 14px; }
     .me .right { flex: 1; justify-content: flex-end; gap: 4px; min-width: 0; }
-    .me .pfRow { flex: none; justify-content: center; width: 44px; height: 44px; }
-    .me .pfT { display: none; }
-    .me .right .bell { order: 1; }
-    .me .pfAv { width: 30px; height: 30px; border-radius: 8px; background: var(--bg); font-size: 12px; }
-    .me .pfGo { display: none; }
+    .meChip .pcOnly { display: none; } .meChip { padding: 0 11px 0 9px; }
+    html[data-fs] .meChip > i:first-child { display: none; } html[data-fs] .meChip { padding: 0 12px; } html[data-fs="125"] .me .appMark { display: none; }
+    html[data-fs="125"] .meSeg button { padding: 0 8px; }
     #main { padding-top: var(--mobile-head); }
     .top { top: var(--mobile-head); }
     nav { height: calc(56px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
@@ -1262,13 +1247,39 @@ table.jnT th.who { background: #fafbfc; }
   /* 12/28 해성: 글자 크기 3단계(내 정보). 화면 전체를 같은 비율로 키우고, 화면 높이 기준 값은 --z로 나눠 창이 넘치지 않게 함 */
   html[data-fs="110"] { --z: 1.1; zoom: 1.1; } html[data-fs="125"] { --z: 1.25; zoom: 1.25; }
   html[data-fs="110"] #calFs { zoom: .90909; } html[data-fs="125"] #calFs { zoom: .8; } /* 달력 전체 화면은 화면 크기에 맞춰 글자를 따로 정함 */
-  .meFs { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); padding: 8px 2px; font-size: 15px; }
-  .meFs > div { display: flex; padding: 3px; border-radius: 10px; background: #eceef1; }
-  .meList .meFs button { display: block; width: auto; min-height: 36px; border: 0; border-radius: 8px; padding: 0 11px; font-size: 13px; color: var(--sub); text-align: center; white-space: nowrap; }
-  .meList .meFs button.on { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+  /* 2027/1/2 해성 확정: 내 정보 출입증형 */
+  .meChip { display: flex; align-items: center; gap: 6px; flex: none; height: 40px; padding: 0 12px 0 10px; border: 0; border-radius: 13px; background: var(--y); color: var(--ink); font-size: 14px; white-space: nowrap; }
+  .meChip .svi { width: 19px; height: 19px; margin: 0; flex: none; } .meChip small { font-size: 12px; }
+  .meChip:hover { background: #f5dc00; }
+  .bell.rest::after { content: ""; position: absolute; left: 50%; top: 50%; width: 25px; height: 2px; background: var(--ink); box-shadow: 0 2px 0 #fff; transform: translate(-50%, -50%) rotate(45deg); }
+  .meBar { display: flex; align-items: center; gap: 4px; height: 48px; margin-left: -10px; }
+  .meBar button { width: 42px; height: 42px; border: 0; background: none; display: grid; place-items: center; border-radius: 12px; } .meBar .svi { width: 22px; height: 22px; margin: 0; }
+  .idCard { padding: 12px 18px 14px; border-radius: 16px; background: var(--y); }
+  .idCard::before { content: ""; display: block; width: 46px; height: 8px; margin: 0 auto 10px; border-radius: 9px; background: #fff; box-shadow: inset 0 1.5px 2px rgba(0,0,0,.24); }
+  .idR { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .idR img { width: 54px; height: 54px; border-radius: 14px; } .idR span { display: block; margin-top: 4px; font-size: 13px; }
+  .idN { display: block; font: 900 32px/1.15 "KakaoBig", "KakaoSmall", -apple-system, sans-serif; }
+  .idCard dl { display: flex; margin: 12px 0 0; padding-top: 10px; border-top: 1.5px solid rgba(32,36,42,.17); } .idCard dl > div { flex: 1; } .idCard dt { font-size: 12px; } .idCard dd { margin: 0; font-size: 16px; font-weight: 700; }
+  .meG { margin-top: 10px; padding: 4px 14px; border-radius: 16px; background: #fff; } .meG h4 { margin: 12px 0 4px; font-size: 14px; } .meG p { margin: 0 0 10px; font-size: 13px; line-height: 1.55; color: var(--sub); }
+  .meL { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 6px 0; border: 0; background: none; color: var(--ink); font-size: 15px; text-align: left; }
+  .meG > * + .meL:not(.hide) { border-top: 1px solid var(--line); }
+  .meL > span { flex: 1; min-width: 0; } .meL > .svi, .meL > i.ic .svi { width: 21px; height: 21px; margin: 0; } .meL small { display: block; font-size: 12px; color: var(--sub); } .meL em { flex: none; font-style: normal; font-size: 13px; color: var(--sub); white-space: nowrap; } .meL .mini { flex: none; }
+  .meSeg { display: flex; gap: 5px; flex: none; } .meSeg button { min-height: var(--h-seg); padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 13px; white-space: nowrap; }
+  .meSeg button.on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); font-weight: 700; }
+  /* 켜기·끄기 스위치: 색만으로 구분하지 않게 채움·위치·체크·글자를 함께 바꿈 */
+  .swt { position: relative; flex: none; width: 54px; height: 32px; padding: 0; border: 2px solid #7d8590; border-radius: 99px; background: #fff; }
+  .swt::before { content: ""; position: absolute; inset: -8px; } .swt::after { content: ""; position: absolute; left: 5px; top: 5px; width: 18px; height: 18px; border-radius: 50%; background: #7d8590; transition: left .15s; }
+  .swt[aria-checked="true"] { border-color: var(--blue); background: var(--blue); }
+  .swt[aria-checked="true"]::after { left: 24px; top: 2px; width: 24px; height: 24px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a56c4' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 12.5l3.5 3.5L17 9'/%3E%3C/svg%3E"); }
+  .swt:disabled { opacity: .5; } .meL em.swT { font-weight: 700; } .meL em.swT.on { color: var(--blue); }
+  @media (prefers-reduced-motion: reduce) { .swt::after { transition: none; } }
+  .meRs { padding: 2px 0 12px; } .meRsT { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 7px; font-size: 13px; } .meRsT em { font-style: normal; color: var(--sub); }
+  .meRsB { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; } .meRsB button { min-height: var(--h-in); border: 1px solid #cbd0d8; border-radius: 10px; background: #fff; font-size: 14px; font-weight: 700; }
+  .meRsN { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 12px; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; font-size: 14px; } .meRsN small { display: block; font-size: 12px; color: var(--sub); } .meRsN button { flex: none; min-height: 38px; padding: 0 13px; border: 0; border-radius: 9px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; }
+  .meMsg { padding: 0 0 10px; font-size: 13px; line-height: 1.5; color: var(--sub); }
+  .meOut { display: block; margin: 6px auto 0; padding: 12px 18px; border: 0; background: none; font-size: 14px; color: var(--sub); }
+  @media (max-width: 899px) { #vMe .in2 { max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; background: var(--bg); padding: env(safe-area-inset-top) 14px calc(24px + env(safe-area-inset-bottom)); } }
+  @media (min-width: 900px) { #meMain > .meBar { display: none; } .meG { background: var(--bg); } .meL:is(button):hover span { text-decoration: underline; text-underline-offset: 3px; } }
   /* 12/30 해성: 관리자·직원 모드. 직원 모드인 동안 내 프로필에만 표시하고 화면 배치는 직원 화면 그대로 둠 */
-  .meMd { padding: 0 2px 10px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--sub); } #meMd { border-bottom: 0; }
-  body.stfOn .me .pfAv::after { display: block; content: "직원"; left: 50%; right: auto; bottom: -7px; width: auto; height: auto; transform: translateX(-50%); padding: 1px 5px; border: 1px solid #fff; border-radius: 999px; background: var(--ink); color: var(--y); font-size: 9px; line-height: 1.3; letter-spacing: 0; white-space: nowrap; }
   /* 시설 점검 주간 표: 글자를 키우면 폭이 모자라므로 특이사항을 아래로 내리는 기준도 함께 키움 */
   @media (max-width: 1319px) { html[data-fs="110"] .cwG { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 1499px) { html[data-fs="125"] .cwG { grid-template-columns: minmax(0, 1fr); } }
@@ -1367,27 +1378,48 @@ table.jnT th.who { background: #fafbfc; }
 </section>
 
 <!-- 홈 화면 추가 안내 (휴대폰에서만) -->
-<div class="sheet hide" id="vMe"><div class="in2">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>내 정보</h3><button class="mini" id="meClose">닫기</button></div>
-  <div class="pfRow big"><span class="pfAv" id="meAv2"></span><span class="pfT"><span class="pfN"><b id="meId2"></b></span><span class="pfS">● 온라인</span></span></div>
-  <div class="meList">
-    <button id="meRoleRow">권한<span id="meRole"></span></button>
-    <div class="meFs"><span id="meFsT">글자 크기</span><div id="meFs" role="group" aria-labelledby="meFsT"><button data-v="100">보통</button><button data-v="110">크게</button><button data-v="125">더 크게</button></div></div>
-    <div class="meFs hide" id="meMd"><b class="lkN" id="meMdT" style="font-weight:400">화면 모드<i class="lk" data-lk="관리자"></i></b><div role="group" aria-labelledby="meMdT"><button data-v="">관리자 모드</button><button data-v="1">직원 모드</button></div></div>
-    <div class="meMd hide" id="meMdN">직원 모드에서도 저장·등록은 실제로 반영됩니다.</div>
-    <!-- 12/31 휴대폰 알림: 서버에 Push.gs가 있을 때만 보임 -->
-    <div class="meFs hide" id="meNt"><span id="meNtT">휴대폰 알림</span><div role="group" aria-labelledby="meNtT"><button id="ntGo">켜기</button><button id="ntTest" class="hide">시험</button></div></div>
-    <div class="meFs hide" id="meNv"><span id="meNvT">휴가 중 알림</span><div role="group" aria-labelledby="meNvT"><button data-v="1">끄기</button><button data-v="">받기</button></div></div>
-    <div class="meFs hide" id="meNs"><span id="meNsT">알림 소리 듣기</span><div role="group" aria-labelledby="meNsT"><button data-v="move">입출고</button><button data-v="buy">구매</button></div></div>
-    <div class="meMd hide" id="ntMsg" role="status"></div>
-    <button id="meChar">AI 어시스턴트 캐릭터<span id="meCharName"></span></button>
-    <button id="meAdmin" class="hide"><b class="lkN">관리<i class="lk" data-lk="관리자"></i></b><span>›</span></button>
-    <button id="meGuide">사용 안내<span>›</span></button>
-    <button id="meInst" class="hide">홈 화면에 앱 추가<span>›</span></button>
-    <button id="meChg">비밀번호 변경<span>›</span></button>
-    <button id="bLogout">로그아웃<span></span></button>
+<!-- 2027/1/2 해성 확정: 출입증형. 머리에 이름·오늘 출근·대휴 잔여, 그 아래 알림 → 화면 → 그 외 순서. 휴대폰은 전체 화면, PC는 오른쪽 위 펼침 창 -->
+<div class="sheet hide" id="vMe" role="dialog" aria-modal="true" aria-label="내 정보"><div class="in2">
+  <div id="meMain">
+    <div class="meBar"><button id="meClose" aria-label="닫기"><i class="ic" data-ic="back"></i></button><h3>내 정보</h3></div>
+    <div class="idCard">
+      <div class="idR"><div><b class="idN" id="meAv2"></b><span id="meRole"></span></div><img src="assets/brand/agit-192.png" alt=""></div>
+      <dl id="meFacts" class="hide"><div id="meInB" class="hide"><dt>오늘 출근</dt><dd id="meIn"></dd></div><div id="meLvB" class="hide"><dt>대휴 잔여</dt><dd id="meLv"></dd></div></dl>
+    </div>
+    <!-- 서버에 Push.gs가 있을 때만 보임 -->
+    <div class="meG hide" id="meNt">
+      <div class="meL"><i class="ic" data-ic="bell"></i><span id="meNtT">휴대폰 알림</span><em class="swT" id="ntGoT"></em><button class="swt" id="ntGo" role="switch" aria-checked="false" aria-labelledby="meNtT"></button></div>
+      <div class="meRs hide" id="ntRs">
+        <div id="ntRsOff"><div class="meRsT"><span>잠깐 쉬기</span><em>지나면 자동으로 켜짐</em></div><div class="meRsB"><button data-v="30">30분</button><button data-v="60">1시간</button><button data-v="120">2시간</button></div></div>
+        <div id="ntRsOn" class="meRsN hide"><span><b id="ntRsT"></b><small>내 근무·휴가 알림은 받습니다</small></span><button id="ntRsX">지금 켜기</button></div>
+      </div>
+      <div class="meMsg hide" id="ntMsg" role="status"></div>
+      <button class="meL" id="meNtSet"><i class="ic" data-ic="clock"></i><span>알림 설정</span><em id="meNtSetT">›</em></button>
+    </div>
+    <div class="meG">
+      <div class="meL"><span id="meFsT">글자 크기</span><div class="meSeg" id="meFs" role="group" aria-labelledby="meFsT"><button data-v="100">보통</button><button data-v="110">크게</button><button data-v="125">더 크게</button></div></div>
+      <div class="meL hide" id="meMd"><span id="meMdT">화면 모드<i class="lk" data-lk="관리자"></i></span><div class="meSeg" role="group" aria-labelledby="meMdT"><button data-v="">관리자</button><button data-v="1">직원</button></div></div>
+      <div class="meMsg hide" id="meMdN">직원 모드에서도 저장·등록은 실제로 반영됩니다.</div>
+    </div>
+    <div class="meG">
+      <button class="meL" id="meChar"><i class="ic" data-ic="face"></i><span>AI 어시스턴트 캐릭터</span><em id="meCharName"></em></button>
+      <button class="meL" id="meGuide"><i class="ic" data-ic="book"></i><span>사용 안내</span><em>›</em></button>
+      <button class="meL hide" id="meInst"><i class="ic" data-ic="addhome"></i><span>홈 화면에 앱 추가</span><em>›</em></button>
+      <button class="meL" id="meChg"><i class="ic" data-ic="key"></i><span>비밀번호 변경</span><em>›</em></button>
+      <button class="meL hide" id="meAdmin"><i class="ic" data-ic="gear"></i><span>관리<i class="lk" data-lk="관리자"></i></span><em>›</em></button>
+    </div>
+    <button class="meOut" id="bLogout">로그아웃</button>
+    <img class="ciFoot" src="assets/brand/oneens_gray.png" alt="원이앤에스">
   </div>
-  <img class="ciFoot" src="assets/brand/oneens_gray.png" alt="원이앤에스">
+  <div id="meSub" class="hide">
+    <div class="meBar"><button id="meBack" aria-label="내 정보로"><i class="ic" data-ic="back"></i></button><h3>알림 설정</h3></div>
+    <div class="meG hide" id="ntWkB"><div class="meL"><i class="ic" data-ic="clock"></i><span id="ntWkT">근무 시간에만 받기<small>퇴근 후·휴가·쉬는 날 쉼</small></span><em class="swT" id="ntWkS"></em><button class="swt" id="ntWk" role="switch" aria-checked="false" aria-labelledby="ntWkT"></button></div></div>
+    <div class="meG hide" id="ntWhat"><h4>쉬는 중에도 받는 알림</h4><p>내 근무 등록·삭제, 내 휴가 신청 결과, 내가 담당인 예정 업무</p><h4>쉬는 동안 모아 두는 알림</h4><p>자재 입출고·구매, 승인 요청, 연장근무 인정. 알림 종에는 그대로 남고, 다시 켜지면 건수를 알려 드립니다.</p></div>
+    <div class="meG"><h4>알림이 안 오나요?</h4><p id="ntHelp"></p>
+      <div class="meL"><span>시험 알림</span><button class="mini" id="ntTest">보내기</button></div>
+      <div class="meL" id="meNs"><span>앱 안 알림 소리</span><button class="mini" data-v="move">입출고</button><button class="mini" data-v="buy">구매</button></div>
+      <div class="meMsg hide" id="ntMsg2" role="status"></div></div>
+  </div>
 </div></div>
 <div class="sheet hide" id="vPick"><div class="in2">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>AI 어시스턴트 캐릭터</h3><button class="mini" id="pickClose">닫기</button></div>
@@ -1688,11 +1720,7 @@ table.jnT th.who { background: #fafbfc; }
     <div class="right">
       <button class="reBtn" id="bRe" aria-label="새로고침"><i class="ic" data-ic="refresh"></i></button>
       <button class="bell" id="bBell" aria-label="알림" aria-haspopup="dialog"><i class="ic" data-ic="bell"></i><span class="bdot hide" id="bellDot" aria-hidden="true"></span></button>
-      <button class="pfRow" id="bMe" aria-label="내 정보">
-        <span class="pfAv" id="meAv"></span>
-        <span class="pfT"><span class="pfN"><b id="meId"></b></span><span class="pfS">● 온라인</span></span>
-        <span class="pfGo">내 정보 ›</span>
-      </button>
+      <button class="meChip" id="bMe" aria-label="내 정보" aria-haspopup="dialog"><i class="ic" data-ic="user"></i><b id="meAv"></b><small class="hide" id="meChipT"></small><i class="ic pcOnly" data-ic="down"></i></button>
       <div class="links pcOnly"><button id="bAdmin" class="hide">관리<i class="lk" data-lk="관리자"></i></button></div>
     </div>
   </div>
@@ -1840,6 +1868,14 @@ table.jnT th.who { background: #fafbfc; }
       camera: sv('<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4" ' + Y + '/>'),
       phone: sv('<path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z" ' + Y + '/>'),
       plusbox: sv('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/>'),
+      user: sv('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5"/>'),
+      down: sv('<path d="m7 10 5 5 5-5"/>'),
+      back: sv('<path d="m15 5-7 7 7 7"/>'),
+      clock: sv('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+      face: sv('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5c2 2 5 2 7 0M9 10h.01M15 10h.01"/>'),
+      book: sv('<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8.5h5M9 12.5h5"/>'),
+      key: sv('<circle cx="15" cy="9" r="5"/><path d="m11.5 12.5-7 7M7 17l2.5 2.5"/>'),
+      gear: sv('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
       search: sv('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>'),
       share: sv('<path d="M8 9.5H6.5v11h11v-11H16"/><path d="M12 3.5v11M8.8 6.7L12 3.5l3.2 3.2"/>')
     };
@@ -2123,12 +2159,10 @@ table.jnT th.who { background: #fafbfc; }
   var meRank = '';
   function meFill(u) {
     var ini = String(u.nick || '?').slice(0, 3); // 닉네임 전체(시설팀은 모두 2글자)
-    ['meAv', 'meAv2'].forEach(function (k) { $(k).textContent = ini; });
-    ['meId', 'meId2'].forEach(function (k) { $(k).textContent = u.id; });
-    $('meRole').textContent = stfReal ? '관리자' : u.role;
+    $('meAv').textContent = ini; $('meAv2').textContent = u.nick || '?';
     document.body.classList.toggle('stfOn', stf);
-    $('bMe').setAttribute('aria-label', stf ? '내 정보, 직원 모드 사용 중' : '내 정보');
-    ['meMd', 'meMdN'].forEach(function (k) { $(k).classList.toggle('hide', !stfReal); });
+    $('meMd').classList.toggle('hide', !stfReal); $('meMdN').classList.toggle('hide', !stf);
+    meChip();
     $('meMd').querySelectorAll('button').forEach(function (b) { var on = !!b.dataset.v === stf; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     $('meAdmin').classList.toggle('hide', u.role !== '관리자');
   }
@@ -2175,12 +2209,32 @@ table.jnT th.who { background: #fafbfc; }
   $('bMe').onclick = function () {
     var c = INTERN_SETS.filter(function (x) { return x[0] === inKey; })[0];
     $('meCharName').textContent = (c ? c[1] : INTERN_SETS[0][1]) + ' ›';
-    $('vMe').classList.remove('hide');
+    $('meRole').textContent = '카카오 판교 아지트 ' + (mtMe ? '회의실 파트' : '시설팀') + ' · ' + (stfReal ? '관리자' : me.role);
+    meFacts(); ntSync();
+    $('vMe').classList.remove('hide'); $('vMe').querySelector('.in2').scrollTop = 0;
   };
-  function meClose() { $('vMe').classList.add('hide'); }
+  /** 출입증 아래 줄: 오늘 출근(서버 Push.gs가 알려 줄 때만)·대휴 잔여 */
+  function meFacts() {
+    var h = ntHours, left = lv && lv.ledger && lv.ledger.total;
+    $('meInB').classList.toggle('hide', h === undefined); $('meLvB').classList.toggle('hide', !left);
+    $('meFacts').classList.toggle('hide', h === undefined && !left);
+    $('meIn').textContent = h ? h[0] + '시' : '쉬는 날';
+    if (left) $('meLv').textContent = fmtDay(left.remain);
+  }
+  /** 상단 「호프」 버튼: 직원 모드·알림 쉬는 중을 함께 표시 */
+  function meChip() {
+    var t = stf ? (window.innerWidth < 900 ? '직원' : '직원 모드') : ntRest() ? ntHm(ntUntil) + '까지 쉼' : '';
+    $('meChipT').textContent = t; $('meChipT').classList.toggle('hide', !t || (!stf && window.innerWidth < 900));
+    $('bMe').setAttribute('aria-label', '내 정보' + (t ? ', ' + t : ''));
+    $('bBell').classList.toggle('rest', ntRest());
+  }
+  function meSub(on) { $('meSub').classList.toggle('hide', !on); $('meMain').classList.toggle('hide', on); $('vMe').querySelector('.in2').scrollTop = 0; }
+  $('meNtSet').onclick = function () { meSub(true); };
+  $('meBack').onclick = function () { meSub(false); };
+  function meClose() { $('vMe').classList.add('hide'); meSub(false); }
   $('meClose').onclick = meClose;
   $('vMe').onclick = function (e) { if (e.target === $('vMe')) meClose(); };
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('vMe').classList.contains('hide')) meClose(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('vMe').classList.contains('hide')) { if ($('meSub').classList.contains('hide')) meClose(); else meSub(false); } });
   /** 글자 크기: 기기별 저장. 실제 확대는 html[data-fs] 스타일이 처리 */
   function fsMark() {
     var v = document.documentElement.getAttribute('data-fs') || '100';
@@ -2405,7 +2459,7 @@ table.jnT th.who { background: #fafbfc; }
     ['vDoc', function () { vdClose(); }], ['vPhoto', function () { $('vPhoto').classList.add('hide'); }], ['vBell', function () { $('vBell').close(); }],
     ['vScan', scanClose], ['vLabels', function () { $('vLabels').classList.add('hide'); }], ['jnPanelEl', jnClose],
     ['vItem', function () { $('vItem').classList.add('hide'); }], ['vAi', aiHide], ['vCase', csHide], ['vChg', chgClose],
-    ['vPick', function () { $('vPick').classList.add('hide'); }], ['vGuide', function () { $('vGuide').classList.add('hide'); }], ['vInst', function () { $('vInst').classList.add('hide'); }], ['vMe', meClose],
+    ['vPick', function () { $('vPick').classList.add('hide'); }], ['vGuide', function () { $('vGuide').classList.add('hide'); }], ['vInst', function () { $('vInst').classList.add('hide'); }], ['meSub', function () { meSub(false); }], ['vMe', meClose],
     ['scForm', scCloseForm], ['lvCday', dayClose], ['lvReqBox', closeReq], ['dcDetail', dcCloseDetail]
   ];
   function layerOpen(id) {
@@ -8392,24 +8446,50 @@ table.jnT th.who { background: #fafbfc; }
     return !!v;
   }
   function ntSub() { return NT_ABLE ? navigator.serviceWorker.getRegistration().then(function (g) { return g ? g.pushManager.getSubscription() : null; }).catch(function () { return null; }) : Promise.resolve(null); }
-  function ntView(vac) {
-    $('meNt').classList.toggle('hide', !ntKey);
-    $('meNs').classList.toggle('hide', !ntKey);
-    $('meNv').classList.toggle('hide', !ntKey || !ntOn);
-    $('ntGo').textContent = ntOn ? '끄기' : '켜기';
-    $('ntTest').classList.toggle('hide', !ntOn);
-    $('ntAsk').classList.toggle('hide', !ntKey || ntOn);
-    if (vac !== undefined) $('meNv').querySelectorAll('button').forEach(function (b) { var on = !!b.dataset.v === !!vac; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  // 쉬기: 서버(Push.gs v0.9.53부터)가 알려 준 값. ntRule이 없으면 켜기·끄기만 보임
+  var ntRule = false, ntWork = true, ntUntil = 0, ntHours, ntRt = 0;
+  function ntRest() { return ntOn && ntUntil > Date.now(); }
+  function ntHm(t) { return new Date(t + 324e5).toISOString().slice(11, 16); }
+  function ntSw(b, t, on) { $(b).setAttribute('aria-checked', String(on)); $(t).textContent = on ? '켜짐' : '꺼짐'; $(t).classList.toggle('on', on); }
+  function ntTake(d) { // 서버 상태 반영
+    if (!d || !d.rule) return;
+    ntRule = true; ntWork = d.work; ntUntil = d.until; if (d.hours !== undefined) ntHours = d.hours;
+    clearTimeout(ntRt); if (ntUntil > Date.now()) ntRt = setTimeout(ntView, ntUntil - Date.now() + 500);
   }
-  function ntSay(t) { $('ntMsg').textContent = t; $('ntMsg').classList.toggle('hide', !t); }
+  function ntView() {
+    var rest = ntRest();
+    $('meNt').classList.toggle('hide', !ntKey);
+    ntSw('ntGo', 'ntGoT', ntOn); ntSw('ntWk', 'ntWkS', ntWork);
+    $('ntRs').classList.toggle('hide', !ntRule || !ntOn);
+    $('ntRsOff').classList.toggle('hide', rest); $('ntRsOn').classList.toggle('hide', !rest);
+    $('ntRsT').textContent = rest ? ntHm(ntUntil) + '까지 쉼' : '';
+    $('ntWkB').classList.toggle('hide', !ntRule || !ntOn); $('ntWhat').classList.toggle('hide', !ntRule || !ntOn);
+    $('meNtSetT').textContent = (ntRule && ntOn ? (ntWork ? '근무 시간에만' : '항상 받음') : '') + ' ›';
+    $('ntHelp').textContent = ntOn ? '시험 알림이 오지 않으면 휴대폰 설정 → 알림에서 이 앱이 허용되어 있는지 확인해 주세요.' : '내 정보에서 「휴대폰 알림」을 먼저 켜 주세요.';
+    $('ntTest').disabled = !ntOn;
+    $('ntAsk').classList.toggle('hide', !ntKey || ntOn);
+    meChip();
+  }
+  function ntSay(t) { ['ntMsg', 'ntMsg2'].forEach(function (k) { $(k).textContent = t; $(k).classList.toggle('hide', !t); }); }
+  /** 내 정보를 열 때: 다른 기기에서 바꾼 쉬기와 오늘 출근 시각을 다시 받음 */
+  function ntSync() {
+    ntSay('');
+    if (!ntRule) return;
+    var tk = token;
+    call('apiPushState', tk, '', true).then(function (d) { if (tk === token) { ntTake(d); ntView(); meFacts(); } }).catch(function () {});
+  }
+  function ntSet(o, msg) {
+    var tk = token;
+    return call('apiPushSet', tk, o).then(function (d) { if (tk !== token) return; ntTake(d); ntView(); ntSay(msg || ''); }).catch(function (e) { ntView(); ntSay('실패: ' + e.message); });
+  }
   function ntEnter() {
     var tk = token;
-    ntKey = ''; ntOn = false; ntSince = 0; ntSeen = {}; ntView(); ntSay('');
+    ntKey = ''; ntOn = false; ntSince = 0; ntSeen = {}; ntRule = false; ntWork = true; ntUntil = 0; ntHours = undefined; ntView(); ntSay('');
     if (IS_GAS || !me || me.role === '열람자') return;
     ntSub().then(function (s) {
       return call('apiPushState', tk, s ? s.endpoint : '').then(function (d) {
         if (tk !== token) return;
-        ntKey = d.key; ntSince = ntSince || 1; ntView(d.vac); ntPoll();
+        ntKey = d.key; ntSince = ntSince || 1; ntTake(d); ntView(); ntPoll();
         if (s && Notification.permission === 'granted' && ntFlag()) return d.on ? true : ntSave(s);
       }).then(function (ok) { if (ok && tk === token) { ntOn = true; ntView(); } });
     }).catch(function () {});
@@ -8448,14 +8528,14 @@ table.jnT th.who { background: #fafbfc; }
   }
   $('ntGo').onclick = function () {
     if (!ntOn) { ntTurnOn(this); return; }
-    ntFlag(false); ntOn = false; ntView(); ntSay('이 기기의 알림을 껐습니다.');
+    ntFlag(false); ntOn = false; ntView(); ntSay('이 기기에서는 모든 알림을 받지 않습니다. 앱 안 알림에는 남습니다.');
     ntSub().then(function (s) { if (s) return s.unsubscribe(); }).catch(function () {});
   };
   $('ntAskGo').onclick = function () { ntTurnOn(this).then(function (ok) { toast(ok ? '휴대폰 알림 켜기 완료' : $('ntMsg').textContent.replace(/^실패: /, '')); }); };
   $('ntTest').onclick = function () { call('apiPushTest', token).then(function () { ntSay('시험 알림을 보냈습니다.'); }).catch(function (e) { ntSay('실패: ' + e.message); }); };
-  $('meNv').querySelectorAll('button').forEach(function (b) {
-    b.onclick = function () { call('apiPushVac', token, !!b.dataset.v).then(function (v) { ntView(v); ntSay(v ? '휴가(종일) 날에는 휴대폰 알림을 보내지 않습니다. 앱 안 알림에는 남습니다.' : '휴가 날에도 휴대폰 알림을 보냅니다.'); }).catch(function (e) { ntSay('실패: ' + e.message); }); };
-  });
+  $('ntRsOff').querySelectorAll('button').forEach(function (b) { b.onclick = function () { ntSet({ rest: +b.dataset.v }); }; });
+  $('ntRsX').onclick = function () { ntSet({ rest: 0 }); };
+  $('ntWk').onclick = function () { var v = !ntWork; ntWork = v; ntView(); ntSet({ work: v }); };
   /** 새 알림 확인: 앱을 보고 있을 때만 15초마다. 3분 넘게 손대지 않으면 1분마다, 밤에는 쉼 */
   function ntPoll() {
     if (!ntKey || ntBusy || !reOn()) return;
@@ -8469,7 +8549,7 @@ table.jnT th.who { background: #fafbfc; }
       if (first || !a.length) return;
       if (a.some(function (n) { return n.kind === 'leave'; })) loadLeave();
       if (isMgr() && a.some(function (n) { return n.kind !== 'leave'; })) loadAlerts();
-      a.forEach(function (n) { ntQ.push(n); }); ntShow();
+      a.forEach(function (n) { if (!ntRest() || n.imp) ntQ.push(n); }); ntShow(); // 쉬는 중에는 내 근무·휴가 알림만
     }).catch(function () {}).then(function () { ntBusy = false; });
   }
   var ntAt = 0;
