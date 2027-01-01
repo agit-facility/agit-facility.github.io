@@ -3351,7 +3351,7 @@ table.jnT th.who { background: #fafbfc; }
         if (cnt) inner += '<span class="cnt">' + cnt + '명</span>';
       } else {
         var shown = [], marks = [];
-        var work = lvFlt.wk ? wkSort(wkData[d] || []) : [];
+        var work = wkSort(wkData[d] || []).filter(function (x) { return wkVac(x) ? lvFlt.vac : lvFlt.wk; });
         var events = lvFlt.sch ? (scData[d] || []).filter(function (x) { return x.st !== '취소'; }) : [];
         var pending = lvFlt.vac && pend[d];
         if (lvFlt.vac && (list.length || pending)) marks.push('#b10202');
@@ -4322,9 +4322,11 @@ table.jnT th.who { background: #fafbfc; }
       $('lvCday').classList.remove('wkOn');
       if (!list.length && !pend && !sc.length && !(wkData[d] || []).length) h += emptyIl('empty_cal.png', '이 날 등록된 일정 없음');
       // 12/22 해성: 「휴가 0명 · 휴가자 없음」처럼 두 번 쓰지 않음. 있는 것만 「휴가 2명」 머리와 목록, 다 비면 그림 한 번만 (벤치: 구글 캘린더 하루 보기)
-      if (list.length) h += '<div class="schead">휴가 ' + countOn(d) + '명</div><div>' + calLines(list, [], d, true)[0].g.map(function (g) { return '<span class="dayG">' + esc(g.who.join('·')) + ' <span class="small">' + esc(g.t) + '</span></span>'; }).join('') + '</div>';
+      var wk = (wkData[d] || []).filter(function (x) { return !wkVac(x); }), wv = (wkData[d] || []).filter(wkVac);
+      if (list.length || wv.length) h += '<div class="schead">휴가' + (list.length ? ' ' + countOn(d) + '명' : '') + '</div>';
+      if (list.length) h += '<div>' + calLines(list, [], d, true)[0].g.map(function (g) { return '<span class="dayG">' + esc(g.who.join('·')) + ' <span class="small">' + esc(g.t) + '</span></span>'; }).join('') + '</div>';
+      if (wv.length) h += moreWrap(wkDayHtml(wv), 'wv' + d);
       if (pend) h += '<div class="small" style="margin-top:6px">승인 대기 (' + esc(pend) + ')</div>';
-      var wk = wkData[d] || [];
       if (!wkOff) h += (wk.length ? '<div class="schead">근무 현황</div>' : '') + (wk.length ? moreWrap(wkDayHtml(wk), 'wk' + d) : '');
       if (!scOff && sc.length) h += '<div class="schead">예정 업무 ' + sc.length + '건</div>' + moreWrap(sc.map(function (x) { return scRowHtml(x, true); }), 'sc' + d);
       $('lvCday').innerHTML = h;
@@ -4660,11 +4662,13 @@ table.jnT th.who { background: #fafbfc; }
   function wkCat(t) {
     if (t === '휴일근무') return 'hol';
     if (t === '파견' || t === '지원') return 'out';
-    if (t === '대체근무' || WK_SHIFT.indexOf(t) >= 0) return 'chg';
-    return /반차/.test(t) ? 'half' : 'etc';
+    if (t === '대체근무') return 'chg';
+    return /반차/.test(t) || WK_SHIFT.indexOf(t) >= 0 ? 'half' : 'etc';
   }
+  /** 1/1 해성: 지연 출근·조기 퇴근은 연장근무를 쓰는 휴가라 휴가로 묶음(출근 변경은 8시·11시 자리 대체만). 그날 출근하므로 「휴가 N명」에는 세지 않음 */
+  function wkVac(x) { return wkCat(x.type) === 'half'; }
   /** 하루치 휴가·근무를 종류별 한 줄로. 같은 내용끼리 이름을 묶음 {cat, title, g: [{t, h, who}]}
-      휴가는 종일 → 오전 반차 → 오후 반차, 출근 변경은 이른 시간 → 지연·조기 순. more: 반차 뒤에 연차·대휴까지 */
+      휴가는 종일 → 오전 반차 → 오후 반차 → 지연 출근 → 조기 퇴근, 출근 변경은 이른 시간 순. more: 반차 뒤에 연차·대휴까지 */
   function calLines(vac, work, d, more) {
     var out = [], by = {};
     function put(cat, who, t, h, title) {
@@ -4682,7 +4686,7 @@ table.jnT th.who { background: #fafbfc; }
     work.forEach(function (x) {
       var cat = wkCat(x.type), t = wkTail(x).trim();
       if (x.type === '휴일근무') t = (t ? t + ' ' : '') + (lv.holidays[d] ? '공휴일' : '주말');
-      put(cat, x.who, t, cat !== 'chg' ? 0 : x.type === '대체근무' && x.time ? +x.time : 99, [wkLabelOn(x.type, d), x.who, x.time ? x.time + '시' : '', x.memo].filter(Boolean).join(' '));
+      put(cat === 'half' ? 'vac' : cat, x.who, t, cat === 'half' ? { '오전': 1, '오후': 2, '지연': 3 }[t.slice(0, 2)] || 4 : cat === 'chg' && x.time ? +x.time : 0, [wkLabelOn(x.type, d), x.who, x.time ? x.time + '시' : '', x.memo].filter(Boolean).join(' '));
     });
     out.forEach(function (l) { l.title = l.title.join(', '); l.g.sort(function (a, b) { return a.h - b.h; }); });
     return out;
@@ -4746,8 +4750,8 @@ table.jnT th.who { background: #fafbfc; }
   function wkHalfHours() { var o = []; for (var h = 7; h <= 23; h += 0.5) o.push(('0' + Math.floor(h)).slice(-2) + ':' + (h % 1 ? '30' : '00')); return o; }
   function wkTail(x) {
     if (x.type === '대체근무' && x.time) return ' ' + (+x.time) + '시';
-    if (x.type === '지연 출근') return ' 지연' + (x.hours ? ' ' + x.hours : '');
-    if (x.type === '조기 퇴근') return ' 조기' + (x.hours ? ' ' + x.hours : '');
+    if (x.type === '지연 출근') return ' 지연' + (x.hours ? ' ' + x.hours + '시간' : '');
+    if (x.type === '조기 퇴근') return ' 조기' + (x.hours ? ' ' + x.hours + '시간' : '');
     if (x.type === '오전 반차') return ' 오전 반차';
     if (x.type === '오후 반차 (점심 제외)' || x.type === '오후 반차 (점심 포함)') return ' 오후 반차';
     if (x.type === '기타') return ' ' + (x.memo || '기타');
@@ -4785,7 +4789,7 @@ table.jnT th.who { background: #fafbfc; }
     var can = wkInfo && wkInfo.canEdit;
     var rows = order.map(function (k) {
       return '<div class="scrow"><div class="when"></div><div class="tx"><span class="sctag tw tw-' + wkCat(one[k][0].type) + '">' + esc(k) + '</span>' + one[k].map(function (x) {
-        var tail = wkTail(x);
+        var tail = WK_SHIFT.indexOf(x.type) >= 0 ? (x.hours ? x.hours + '시간' : '') : wkTail(x); // 지연 출근·조기 퇴근은 앞 태그에 종류가 있어 시간만
         return '<span class="wkp' + (x.tmp ? ' pend' : '') + '"' + (x.by ? ' data-by="' + esc(x.by) + '"' : '') + '>' + esc(x.who) + (tail ? '<span class="k">' + esc(tail.trim()) + '</span>' : '') +
           (x.tmp ? ' <span class="pendTx">저장 중</span>' : can ? '<button class="x" data-wd="' + esc(x.id) + '" aria-label="' + esc(x.who) + ' 삭제" title="삭제">×</button>' : '') + '</span>';
       }).join('') + '</div></div>';
@@ -7004,7 +7008,7 @@ table.jnT th.who { background: #fafbfc; }
     if (AI_NOT.test(q)) return '';
     if (/점검/.test(q) && !mtMe && (date || /오피스|몇\s*층|어느\s*층/.test(q))) return 'ofc';
     if (/(대휴|연장)/.test(q) && /남|잔여|몇\s*(일|개|시간)/.test(q)) return 'bal';
-    if (/휴가|연차|반차|대휴|휴무|쉬(는|어|나|지|고|니)|파견|출근|(^|\s|주말|휴일)근무/.test(q)) return 'leave';
+    if (/휴가|연차|반차|대휴|휴무|지연 ?출근|조기 ?퇴근|조퇴|쉬(는|어|나|지|고|니)|파견|출근|(^|\s|주말|휴일)근무/.test(q)) return 'leave';
     if (aiMenu('tStock') && aiStock().length) {
       if (/입출고|반출|가져간|누가\s.*(가져|꺼내|꺼냈|썼|쓴|사용)/.test(q)) return 'io';
       if (/부족|떨어진|떨어졌|모자란|바닥난|최소\s*(수량|이하)|구매\s*(필요|해야|할)|발주\s*(필요|해야|할)/.test(q)) return 'low';
@@ -7046,10 +7050,11 @@ table.jnT th.who { background: #fafbfc; }
     return aiDays(r, function (d) { return (scData[d] || []).filter(function (x) { return (!ws.length || hit(x)) && (!late || scLate(x)); }); });
   }
   function aiLeave(r, who, q) {
-    var only = /파견/.test(q) ? 'out' : /출근/.test(q) ? 'chg' : /근무/.test(q) ? 'hol' : '', off = !only && /휴가|연차|반차|대휴|휴무|쉬/.test(q);
+    var sh = /지연 ?출근/.test(q) ? WK_SHIFT[0] : /조기 ?퇴근|조퇴/.test(q) ? WK_SHIFT[1] : ''; // 지연 출근·조기 퇴근만 묻는 질문
+    var only = sh ? 'half' : /파견/.test(q) ? 'out' : /출근/.test(q) ? 'chg' : /근무/.test(q) ? 'hol' : '', off = !only && /휴가|연차|반차|대휴|휴무|쉬/.test(q);
     return aiDays(r, function (d) {
       var o = only ? [] : (lvCalData[d] || []).map(function (x) { return { who: x.nick, t: x.nick + ' ' + (x.part === '종일' ? (x.kind || '휴가') : halfText(x.part) + (x.kind ? ' ' + x.kind : '')) }; });
-      if (!mtMe) wkSort(wkData[d] || []).forEach(function (x) { var c = wkCat(x.type); if (only ? c !== only : off && c !== 'half') return; o.push({ who: x.who, t: x.who + ' ' + wkLabelOn(x.type, d), s: wkTail(x).trim() }); });
+      if (!mtMe) wkSort(wkData[d] || []).forEach(function (x) { var c = wkCat(x.type); if (sh ? x.type !== sh : only ? c !== only : off && c !== 'half') return; o.push({ who: x.who, t: x.who + ' ' + wkLabelOn(x.type, d), s: wkTail(x).trim().replace(/^(지연|조기) /, '') }); });
       return o.filter(function (x) { return !who || x.who === who; }).map(function (x) { x.at = r.a === r.b ? '' : md(d); return x; });
     });
   }
@@ -7086,7 +7091,7 @@ table.jnT th.who { background: #fafbfc; }
       var V = date || (who ? { a: t, b: dAdd(t, 60) } : { a: t, b: t });
       return aiMonths(V.a, V.b, [ensureMonth, ensureWork]).then(function (ok) {
         if (!ok) return res(fail);
-        var L = aiLeave(V, who, q), nm = /파견/.test(q) ? '파견' : /출근/.test(q) ? '출근 변경' : /근무/.test(q) ? '주말·공휴일 근무' : '휴가';
+        var L = aiLeave(V, who, q), nm = /지연 ?출근/.test(q) ? '지연 출근' : /조기 ?퇴근|조퇴/.test(q) ? '조기 퇴근' : /파견/.test(q) ? '파견' : /출근/.test(q) ? '출근 변경' : /근무/.test(q) ? '주말·공휴일 근무' : '휴가';
         add('lv', nm, L, 20);
         return res((who ? who + ' · ' : '') + aiSpan(V) + (L.length ? ' ' + nm + ' ' + L.length + '건입니다.' : ' 등록된 ' + nm + ' 기록이 없습니다.'));
       });
